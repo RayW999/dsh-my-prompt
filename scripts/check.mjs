@@ -17,6 +17,7 @@ const required = [
   'src/host/storage.js',
   'src/host/export.js',
   'src/client/App.jsx',
+  'src/client/HiddenManager.jsx',
   'src/client/index.jsx',
   'src/client/styles.js',
   'locale/zh.json',

@@ -47,6 +47,18 @@ export async function apiUpdateAnnotation(id, patch) {
   })
 }
 
+export async function apiHiddenSession(sessionId, hidden) {
+  return requestJson(`${API}/hidden-session`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sessionId, hidden }),
+  })
+}
+
+export async function apiGetHidden() {
+  return requestJson(`${API}/hidden`)
+}
+
 export async function apiRefresh() {
   return requestJson(`${API}/refresh`, {
     method: 'POST',

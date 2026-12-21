@@ -55,13 +55,15 @@ export const CSS = `
 .mp-subtitle { margin: 5px 0 0; font-size: 13px; line-height: 1.55; color: var(--dsw-alias-label-secondary); }
 .mp-hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-.mp-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.mp-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 11px; }
 .mp-stat {
   display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
   padding: 11px 15px; border-radius: 13px;
   border: 1px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-layer-1);
 }
+.mp-stat-button { font: inherit; color: inherit; text-align: left; cursor: pointer; appearance: none; transition: border-color .14s ease, background-color .14s ease; }
+.mp-stat-button:hover { border-color: var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2); }
 .mp-stat-label { font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .mp-stat-value { font-size: 22px; line-height: 1.1; font-weight: 680; font-variant-numeric: tabular-nums; }
 
@@ -222,6 +224,7 @@ export const CSS = `
 
 .mp-main { min-width: 0; display: flex; flex-direction: column; gap: 11px; }
 .mp-main-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; padding: 2px 1px 0; }
+.mp-main-head-side { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 .mp-main-heading { min-width: 0; }
 .mp-kicker { margin-bottom: 4px; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--dsw-alias-label-secondary); }
 .mp-main-title { margin: 0; font-size: 19px; line-height: 1.35; font-weight: 660; overflow-wrap: anywhere; }
@@ -358,6 +361,66 @@ button.mp-tag:hover { color: var(--dsw-alias-label-primary); border-color: var(-
 .mp-toast svg { flex: none; }
 .mp-toast-success svg { color: var(--dsw-alias-state-success-primary); }
 .mp-toast-error svg { color: var(--dsw-alias-state-error-primary); }
+.mp-toast-action {
+  flex: none; margin-left: 4px; padding: 3px 10px;
+  border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-brand-primary);
+  font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.mp-toast-action:hover { border-color: var(--dsw-alias-brand-primary); }
+
+.mp-modal-backdrop {
+  position: fixed; inset: 0; z-index: 120; padding: 22px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(15, 23, 42, .42);
+}
+.mp-modal {
+  width: min(820px, 100%); max-height: min(86vh, 820px);
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 18px; border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .22);
+}
+.mp-modal-head {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  padding: 18px 20px 12px; border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+.mp-modal-head-main { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.mp-modal-icon {
+  flex: none; width: 42px; height: 42px; display: grid; place-items: center;
+  border-radius: 12px; border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-base); color: var(--dsw-alias-brand-primary);
+}
+.mp-modal-title { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 680; }
+.mp-modal-subtitle { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); }
+.mp-modal-body { overflow-y: auto; padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
+.mp-hidden-empty {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 26px 12px; color: var(--dsw-alias-label-secondary); font-size: 13px;
+}
+.mp-hidden-section { display: flex; flex-direction: column; gap: 8px; }
+.mp-hidden-section-title { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; }
+.mp-hidden-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mp-hidden-row {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 11px 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px;
+  background: var(--dsw-alias-bg-base);
+}
+.mp-hidden-row-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.mp-hidden-title { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.mp-hidden-prompt-text {
+  font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.mp-hidden-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.mp-hidden-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+.mp-hidden-badge {
+  font-size: 10.5px; padding: 1px 8px; border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-hidden-row-actions { flex: none; max-width: 46%; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.mp-hidden-hint { font-size: 10.5px; line-height: 1.4; color: var(--dsw-alias-label-secondary); text-align: right; }
 .mp-spin { animation: mp-spin .85s linear infinite; }
 .mp-loading-dot { flex: none; }
 
@@ -390,6 +453,11 @@ button.mp-tag:hover { color: var(--dsw-alias-label-primary); border-color: var(-
   .mp-spacer { display: none; }
   .mp-empty { padding: 32px 16px; }
   .mp-toast { bottom: 16px; font-size: 12px; }
+  .mp-modal-backdrop { padding: 12px; }
+  .mp-modal { max-height: 90vh; }
+  .mp-hidden-row { flex-direction: column; }
+  .mp-hidden-row-actions { align-items: flex-start; max-width: none; }
+  .mp-hidden-hint { text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mp-page *, .mp-page *::before, .mp-page *::after {

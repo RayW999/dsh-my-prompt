@@ -26,7 +26,7 @@ function makeSessionQuery() {
 }
 
 function makeStorageDomain() {
-  const maps = { annotations: new Map(), library_items: new Map() }
+  const maps = { annotations: new Map(), library_items: new Map(), hidden_sessions: new Map() }
   const table = name => ({
     entries: () => maps[name].entries(),
     get: key => maps[name].get(key),
@@ -148,4 +148,68 @@ test('host API end to end: state, annotation, export, live update, refresh', asy
   assert.equal(bad.status, 404)
   const invalid = await post('/annotation', { id: firstId, tags: 'nope' })
   assert.equal(invalid.status, 400)
+
+  // ---- hidden prompts and sessions --------------------------------------
+  const betaId = initial.body.data.items.find(item => item.text === 'hello beta').id
+  const hiddenPrompt = await post('/annotation', { id: betaId, hidden: true })
+  assert.equal(hiddenPrompt.status, 200)
+  assert.equal(hiddenPrompt.body.data.stats.hiddenPrompts, 1)
+  assert.equal(hiddenPrompt.body.data.stats.totalPrompts, 1)
+  const hiddenState = await get('/state?sort=newest')
+  assert.deepEqual(hiddenState.body.data.items.map(item => item.text), ['hello alpha'])
+  assert.equal(hiddenState.body.data.stats.hiddenPrompts, 1)
+  const hiddenExport = await fetch(`${base}/export?format=md`)
+  const hiddenMarkdown = await hiddenExport.text()
+  assert.doesNotMatch(hiddenMarkdown, /hello beta/)
+  const hiddenList = await get('/hidden')
+  assert.equal(hiddenList.body.data.prompts.length, 1)
+  assert.deepEqual(hiddenList.body.data.prompts[0].hiddenBy, { prompt: true, session: false })
+  assert.equal(hiddenList.body.data.sessions.length, 0)
+  const unhidden = await post('/annotation', { id: betaId, hidden: false })
+  assert.equal(unhidden.status, 200)
+  assert.equal(unhidden.body.data.stats.totalPrompts, 2)
+  assert.equal(unhidden.body.data.stats.hiddenPrompts, 0)
+
+  const hiddenSession = await post('/hidden-session', { sessionId: 's1', hidden: true })
+  assert.equal(hiddenSession.status, 200)
+  assert.equal(hiddenSession.body.data.stats.hiddenSessions, 1)
+  assert.equal(hiddenSession.body.data.stats.hiddenPrompts, 2)
+  const emptyState = await get('/state')
+  assert.equal(emptyState.body.data.total, 0)
+  assert.equal(emptyState.body.data.stats.totalPrompts, 0)
+  assert.equal(emptyState.body.data.sessions.length, 0)
+  const hiddenSessionsList = await get('/hidden')
+  assert.equal(hiddenSessionsList.body.data.sessions[0].id, 's1')
+  assert.equal(hiddenSessionsList.body.data.sessions[0].promptCount, 2)
+
+  // A prompt that arrives after the session was hidden stays hidden until unhide.
+  live({ id: 's1', header }, {
+    type: 'user/message', seq: 6, time: 6000,
+    data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'hello while hidden' }] },
+  })
+  const hiddenLive = await get('/state')
+  assert.equal(hiddenLive.body.data.total, 0)
+  assert.equal(hiddenLive.body.data.stats.hiddenPrompts, 3)
+
+  // Both layers on the same prompt: clearing one leaves it hidden.
+  await post('/annotation', { id: 's1:2', hidden: true })
+  const layered = await get('/hidden')
+  const layeredPrompt = layered.body.data.prompts.find(prompt => prompt.id === 's1:2')
+  assert.deepEqual(layeredPrompt.hiddenBy, { prompt: true, session: true })
+  await post('/annotation', { id: 's1:2', hidden: false })
+  assert.equal((await get('/state')).body.data.total, 0)
+  assert.equal((await get('/state')).body.data.stats.hiddenPrompts, 3)
+
+  await post('/hidden-session', { sessionId: 's1', hidden: false })
+  const restored = await get('/state')
+  assert.equal(restored.body.data.total, 3)
+  assert.deepEqual(restored.body.data.items.map(item => item.text).sort(), ['hello alpha', 'hello beta', 'hello while hidden'].sort())
+  const afterRestoreHidden = await get('/hidden')
+  assert.equal(afterRestoreHidden.body.data.prompts.length, 0)
+  assert.equal(afterRestoreHidden.body.data.sessions.length, 0)
+
+  const missingSession = await post('/hidden-session', { sessionId: 'missing', hidden: true })
+  assert.equal(missingSession.status, 404)
+  const invalidHiddenSession = await post('/hidden-session', { sessionId: 's1', hidden: 'yes' })
+  assert.equal(invalidHiddenSession.status, 400)
 })

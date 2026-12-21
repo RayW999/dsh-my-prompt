@@ -15,6 +15,7 @@ import {
   promptKey,
   queryState,
   selectPrompts,
+  serializePrompt,
 } from './src/host/archive.js'
 import { annotationHasContent, annotationView, applyAnnotationPatch } from './src/host/annotations.js'
 import { renderJson, renderMarkdown } from './src/host/export.js'
@@ -115,7 +116,9 @@ function parseFilters(url) {
 export function apply(ctx) {
   let archive = new Map()
   const annotations = new Map()
+  const hiddenSessions = new Map()
   let annotationsTable = null
+  let hiddenSessionsTable = null
   let domain = null
   let storageError = null
   let disposed = false
@@ -144,11 +147,17 @@ export function apply(ctx) {
       }
       domain = opened
       annotationsTable = domain.table('annotations')
+      hiddenSessionsTable = domain.table('hidden_sessions')
       // The schema also reserves `library_items` for the personal prompt
       // library module described in ROADMAP.md; it is not wired up in v0.1.
       for (const [id, record] of annotationsTable.entries()) {
         const view = annotationView(record)
         if (view && annotationHasContent(view)) annotations.set(id, view)
+      }
+      for (const [id, record] of hiddenSessionsTable.entries()) {
+        if (record && typeof record === 'object' && typeof record.hiddenAt === 'number') {
+          hiddenSessions.set(id, record)
+        }
       }
     } catch (error) {
       storageError = errorMessage(error)
@@ -368,7 +377,7 @@ export function apply(ctx) {
   }
 
   async function stateFor(filters, page, pageSize) {
-    const state = queryState(archive, annotations, filters, page, pageSize)
+    const state = queryState(archive, annotations, filters, page, pageSize, hiddenSessions)
     return {
       ...state,
       storageAvailable: annotationsTable !== null,
@@ -391,11 +400,11 @@ export function apply(ctx) {
       throw new ApiError('storage_unavailable', storageError ?? '本地整理数据不可用，无法保存收藏、标签或备注。', 503)
     }
     const patch = {}
-    for (const key of ['favorite', 'tags', 'note']) {
+    for (const key of ['favorite', 'tags', 'note', 'hidden']) {
       if (Object.prototype.hasOwnProperty.call(body, key)) patch[key] = body[key]
     }
     if (Object.keys(patch).length === 0) {
-      throw new ApiError('invalid_annotation', '没有要保存的收藏、标签或备注。', 400)
+      throw new ApiError('invalid_annotation', '没有要保存的更改。', 400)
     }
     let next
     try {
@@ -410,9 +419,72 @@ export function apply(ctx) {
       await annotationsTable.put(body.id, next)
       annotations.set(body.id, next)
     }
-    const facets = buildFacets(archive, annotations)
+    const facets = buildFacets(archive, annotations, hiddenSessions)
     broadcast()
     return { annotation: annotationView(next), stats: facets.stats, tagCounts: facets.tagCounts }
+  }
+
+  function hiddenSessionList() {
+    const list = []
+    for (const [sessionId, record] of hiddenSessions.entries()) {
+      const session = archive.get(sessionId)
+      list.push({
+        id: sessionId,
+        title: session?.title || (typeof record?.title === 'string' ? record.title : ''),
+        cwd: session?.cwd ?? (typeof record?.cwd === 'string' ? record.cwd : null),
+        hiddenAt: typeof record?.hiddenAt === 'number' ? record.hiddenAt : 0,
+        promptCount: Array.isArray(session?.prompts) ? session.prompts.length : 0,
+      })
+    }
+    list.sort((a, b) => b.hiddenAt - a.hiddenAt || a.id.localeCompare(b.id))
+    return list
+  }
+
+  function hiddenOverview() {
+    const prompts = []
+    for (const session of archive.values()) {
+      const sessionHidden = hiddenSessions.has(session.id)
+      for (const prompt of session.prompts) {
+        const annotation = annotations.get(prompt.id) ?? null
+        const promptHidden = annotation?.hidden === true
+        if (!sessionHidden && !promptHidden) continue
+        prompts.push({
+          ...serializePrompt({ prompt, session, annotation }),
+          hiddenBy: { prompt: promptHidden, session: sessionHidden },
+        })
+      }
+    }
+    prompts.sort((a, b) => b.time - a.time || a.id.localeCompare(b.id))
+    const facets = buildFacets(archive, annotations, hiddenSessions)
+    return { sessions: hiddenSessionList(), prompts, stats: facets.stats }
+  }
+
+  async function updateHiddenSession(body) {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new ApiError('invalid_hidden_session', '请求内容格式不正确。', 400)
+    }
+    if (typeof body.sessionId !== 'string' || body.sessionId === '') {
+      throw new ApiError('invalid_hidden_session', '缺少会话 ID。', 400)
+    }
+    if (typeof body.hidden !== 'boolean') {
+      throw new ApiError('invalid_hidden_session', 'hidden 必须是布尔值。', 400)
+    }
+    if (hiddenSessionsTable === null) {
+      throw new ApiError('storage_unavailable', storageError ?? '本地整理数据不可用，无法保存屏蔽状态。', 503)
+    }
+    if (body.hidden) {
+      const session = archive.get(body.sessionId)
+      if (!session) throw new ApiError('not_found', '找不到这个会话，档案可能已刷新。', 404)
+      const record = { hiddenAt: Date.now(), title: session.title || '', cwd: session.cwd ?? null }
+      await hiddenSessionsTable.put(body.sessionId, record)
+      hiddenSessions.set(body.sessionId, record)
+    } else {
+      await hiddenSessionsTable.delete(body.sessionId)
+      hiddenSessions.delete(body.sessionId)
+    }
+    const facets = buildFacets(archive, annotations, hiddenSessions)
+    broadcast()
+    return { stats: facets.stats, tagCounts: facets.tagCounts, hiddenSessions: hiddenSessionList() }
   }
 
   // ------------------------------------------------------------- HTTP
@@ -438,6 +510,18 @@ export function apply(ctx) {
       sendData(res, await updateAnnotation(await readJson(req)))
       return
     }
+    if (sub === '/hidden') {
+      if (method !== 'GET') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      await initPromise
+      sendData(res, hiddenOverview())
+      return
+    }
+    if (sub === '/hidden-session') {
+      if (method !== 'POST') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      await initPromise
+      sendData(res, await updateHiddenSession(await readJson(req)))
+      return
+    }
     if (sub === '/refresh') {
       if (method !== 'POST') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
       await initPromise
@@ -450,7 +534,7 @@ export function apply(ctx) {
       await initPromise
       const format = url.searchParams.get('format') === 'json' ? 'json' : 'md'
       const filters = parseFilters(url)
-      const selected = selectPrompts(archive, annotations, filters)
+      const selected = selectPrompts(archive, annotations, filters, hiddenSessions)
       const exportedAt = Date.now()
       const text = format === 'json'
         ? renderJson(selected.items, { exportedAt, filters })

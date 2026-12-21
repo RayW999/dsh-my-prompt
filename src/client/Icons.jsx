@@ -91,6 +91,26 @@ export function NoteIcon(props) {
   )
 }
 
+export function EyeIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M2.4 12c1-1.8 4.4-6.2 9.6-6.2s8.6 4.4 9.6 6.2c.3.6.3 1.4 0 2-1 1.8-4.4 6.2-9.6 6.2s-8.6-4.4-9.6-6.2a2.2 2.2 0 0 1 0-2Z" />
+      <circle cx="12" cy="12" r="2.7" />
+    </Svg>
+  )
+}
+
+export function EyeOffIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="m3 3 18 18" />
+      <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+      <path d="M9.9 5.1A9.8 9.8 0 0 1 12 4.8c5.2 0 8.6 4.4 9.6 6.2.3.6.3 1.4 0 2-.4.8-1.3 2.1-2.6 3.3" />
+      <path d="M6.6 6.7C4.8 8 3.5 9.8 2.4 11c-.3.6-.3 1.4 0 2 1 1.8 4.4 6.2 9.6 6.2 1.4 0 2.7-.3 3.9-.8" />
+    </Svg>
+  )
+}
+
 export function ExternalIcon(props) {
   return (
     <Svg {...props}>

@@ -41,12 +41,14 @@ export function annotationProblem(value) {
     if (!Array.isArray(value.tags) || value.tags.some(tag => typeof tag !== 'string')) return 'tags must be a string array'
   }
   if (value.note !== undefined && typeof value.note !== 'string') return 'note must be a string'
+  if (value.hidden !== undefined && typeof value.hidden !== 'boolean') return 'hidden must be a boolean'
   if (value.updatedAt !== undefined && typeof value.updatedAt !== 'number') return 'updatedAt must be a number'
   return null
 }
 
 export function annotationHasContent(annotation) {
   return annotation?.favorite === true
+    || annotation?.hidden === true
     || (Array.isArray(annotation?.tags) && annotation.tags.length > 0)
     || (typeof annotation?.note === 'string' && annotation.note.trim() !== '')
 }
@@ -59,7 +61,7 @@ export function annotationHasContent(annotation) {
  */
 export function applyAnnotationPatch(existing, patch) {
   if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) throw new Error('annotation payload must be an object')
-  const allowed = new Set(['favorite', 'tags', 'note'])
+  const allowed = new Set(['favorite', 'tags', 'note', 'hidden'])
   for (const key of Object.keys(patch)) {
     if (!allowed.has(key)) throw new Error(`unsupported annotation field: ${key}`)
   }
@@ -67,6 +69,7 @@ export function applyAnnotationPatch(existing, patch) {
     favorite: existing?.favorite === true,
     tags: Array.isArray(existing?.tags) ? existing.tags : [],
     note: typeof existing?.note === 'string' ? existing.note : '',
+    hidden: existing?.hidden === true,
   }
   if (Object.prototype.hasOwnProperty.call(patch, 'favorite')) {
     if (typeof patch.favorite !== 'boolean') throw new Error('favorite must be a boolean')
@@ -74,8 +77,12 @@ export function applyAnnotationPatch(existing, patch) {
   }
   if (Object.prototype.hasOwnProperty.call(patch, 'tags')) next.tags = normalizeTags(patch.tags)
   if (Object.prototype.hasOwnProperty.call(patch, 'note')) next.note = normalizeNote(patch.note)
+  if (Object.prototype.hasOwnProperty.call(patch, 'hidden')) {
+    if (typeof patch.hidden !== 'boolean') throw new Error('hidden must be a boolean')
+    next.hidden = patch.hidden
+  }
   if (!annotationHasContent(next)) return null
-  return { favorite: next.favorite, tags: next.tags, note: next.note, updatedAt: Date.now() }
+  return { favorite: next.favorite, tags: next.tags, note: next.note, hidden: next.hidden, updatedAt: Date.now() }
 }
 
 /** Public shape sent to the page. Older stored rows receive safe defaults. */
@@ -85,6 +92,7 @@ export function annotationView(annotation) {
     favorite: annotation.favorite === true,
     tags: Array.isArray(annotation.tags) ? annotation.tags : [],
     note: typeof annotation.note === 'string' ? annotation.note : '',
+    hidden: annotation.hidden === true,
     updatedAt: typeof annotation.updatedAt === 'number' ? annotation.updatedAt : 0,
   }
 }

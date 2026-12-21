@@ -3,6 +3,7 @@ import {
   AlertIcon,
   CheckIcon,
   DownloadIcon,
+  EyeOffIcon,
   FolderIcon,
   InboxIcon,
   RefreshIcon,
@@ -11,8 +12,9 @@ import {
   StarIcon,
   XIcon,
 } from './Icons.jsx'
+import { HiddenManager } from './HiddenManager.jsx'
 import { PromptCard } from './PromptCard.jsx'
-import { apiExport, apiGetState, apiRefresh, apiUpdateAnnotation } from './api.js'
+import { apiExport, apiGetState, apiHiddenSession, apiRefresh, apiUpdateAnnotation } from './api.js'
 import { CSS } from './styles.js'
 import {
   copyText,
@@ -25,7 +27,7 @@ import {
 } from './utils.js'
 
 const PAGE_SIZE = 40
-const EMPTY_STATS = { totalPrompts: 0, totalSessions: 0, favorites: 0, tags: 0 }
+const EMPTY_STATS = { totalPrompts: 0, totalSessions: 0, favorites: 0, tags: 0, hiddenPrompts: 0, hiddenSessions: 0 }
 
 function StatCard({ label, value }) {
   return (
@@ -70,6 +72,7 @@ export function App({ t, openSession }) {
   const [reloadKey, setReloadKey] = useState(0)
   const [toast, setToast] = useState(null)
   const [copiedId, setCopiedId] = useState(null)
+  const [hiddenOpen, setHiddenOpen] = useState(false)
 
   const searchRef = useRef(null)
   const requestSeq = useRef(0)
@@ -110,10 +113,10 @@ export function App({ t, openSession }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  const showToast = useCallback((message, tone = 'success') => {
-    setToast({ message, tone })
+  const showToast = useCallback((message, tone = 'success', action = null) => {
+    setToast({ message, tone, action })
     clearTimeout(toastTimer.current)
-    toastTimer.current = setTimeout(() => setToast(null), 2600)
+    toastTimer.current = setTimeout(() => setToast(null), action ? 6500 : 2600)
   }, [])
 
   const filters = useMemo(() => ({
@@ -158,6 +161,11 @@ export function App({ t, openSession }) {
       controller.abort()
     }
   }, [filters, reloadKey, t])
+
+  useEffect(() => {
+    if (!data || sessionId === null) return
+    if (!data.sessions.some(session => session.id === sessionId)) setSessionId(null)
+  }, [data, sessionId])
 
   useEffect(() => {
     let source = null
@@ -228,6 +236,53 @@ export function App({ t, openSession }) {
       return false
     }
   }, [favoriteOnly, tag, showToast, t])
+
+  const handleUnhidePrompt = useCallback(async (id) => {
+    try {
+      await apiUpdateAnnotation(id, { hidden: false })
+      setReloadKey(key => key + 1)
+      showToast(t('unhideLayerDone'), 'success')
+    } catch (unhideError) {
+      showToast(unhideError?.message || t('saveFailed'), 'error')
+    }
+  }, [showToast, t])
+
+  const handleHidePrompt = useCallback(async (item) => {
+    try {
+      await apiUpdateAnnotation(item.id, { hidden: true })
+      setReloadKey(key => key + 1)
+      showToast(t('hiddenPromptToast'), 'success', {
+        label: t('undo'),
+        onClick: () => { void handleUnhidePrompt(item.id) },
+      })
+    } catch (hideError) {
+      showToast(hideError?.message || t('saveFailed'), 'error')
+    }
+  }, [handleUnhidePrompt, showToast, t])
+
+  const handleUnhideSession = useCallback(async (id) => {
+    try {
+      await apiHiddenSession(id, false)
+      setReloadKey(key => key + 1)
+      showToast(t('unhideSessionDone'), 'success')
+    } catch (unhideError) {
+      showToast(unhideError?.message || t('saveFailed'), 'error')
+    }
+  }, [showToast, t])
+
+  const handleHideSession = useCallback(async (id) => {
+    try {
+      await apiHiddenSession(id, true)
+      setSessionId(current => current === id ? null : current)
+      setReloadKey(key => key + 1)
+      showToast(t('hiddenSessionToast'), 'success', {
+        label: t('undo'),
+        onClick: () => { void handleUnhideSession(id) },
+      })
+    } catch (hideError) {
+      showToast(hideError?.message || t('saveFailed'), 'error')
+    }
+  }, [handleUnhideSession, showToast, t])
 
   const handleCopy = useCallback(async (item) => {
     if (!item.text) {
@@ -313,7 +368,8 @@ export function App({ t, openSession }) {
   const showInitialLoading = loading && !data
   const showErrorState = error !== '' && !hasItems
   const showEmptyState = !loading && !error && !hasItems && data !== null
-  const archiveEmpty = showEmptyState && data.stats.totalPrompts === 0 && !hasActiveFilters
+  const allHidden = showEmptyState && !hasActiveFilters && data.stats.totalPrompts === 0 && (data.stats.hiddenPrompts || 0) > 0
+  const archiveEmpty = showEmptyState && data.stats.totalPrompts === 0 && !hasActiveFilters && !allHidden
 
   return (
     <div className="mp-page">
@@ -376,6 +432,15 @@ export function App({ t, openSession }) {
           <StatCard label={t('statsSessions')} value={stats.totalSessions} />
           <StatCard label={t('statsFavorites')} value={stats.favorites} />
           <StatCard label={t('statsTags')} value={stats.tags} />
+          <button
+            type="button"
+            className="mp-stat mp-stat-button"
+            onClick={() => setHiddenOpen(true)}
+            title={t('hiddenStatsHint')}
+          >
+            <span className="mp-stat-label">{t('statsHidden')}</span>
+            <strong className="mp-stat-value">{stats.hiddenPrompts || 0}</strong>
+          </button>
         </section>
 
         <section className="mp-toolbar" aria-label={t('searchAria')}>
@@ -520,7 +585,7 @@ export function App({ t, openSession }) {
                   <span className="mp-count-badge">{session.matchedCount}</span>
                 </button>
               ))}
-              {data && sessions.length === 0 ? <div className="mp-side-empty">{t('emptyTitle')}</div> : null}
+              {data && sessions.length === 0 ? <div className="mp-side-empty">{allHidden ? t('allHiddenSide') : t('emptyTitle')}</div> : null}
               {data && sessions.length > 0 && visibleSessions.length === 0 ? (
                 <div className="mp-side-empty">{t('noSessionMatches')}</div>
               ) : null}
@@ -539,15 +604,29 @@ export function App({ t, openSession }) {
                   </div>
                 ) : null}
               </div>
-              <div className="mp-result-meta" aria-live="polite">
-                {loading && data ? <span className="mp-loading-dot" aria-hidden="true" /> : null}
-                <span>
-                  {!data
-                    ? t('loadingHistory')
-                    : hasActiveFilters
-                      ? t('matchedCount').replace('{n}', String(data.total))
-                      : t('promptsCount').replace('{n}', String(data.total))}
-                </span>
+              <div className="mp-main-head-side">
+                {selectedSession ? (
+                  <button
+                    type="button"
+                    className="mp-btn mp-btn-ghost"
+                    onClick={() => void handleHideSession(selectedSession.id)}
+                    disabled={data?.storageAvailable === false}
+                    title={data?.storageAvailable === false ? t('storageUnavailableTitle') : t('hideSession')}
+                  >
+                    <EyeOffIcon size={16} />
+                    <span>{t('hideSession')}</span>
+                  </button>
+                ) : null}
+                <div className="mp-result-meta" aria-live="polite">
+                  {loading && data ? <span className="mp-loading-dot" aria-hidden="true" /> : null}
+                  <span>
+                    {!data
+                      ? t('loadingHistory')
+                      : hasActiveFilters
+                        ? t('matchedCount').replace('{n}', String(data.total))
+                        : t('promptsCount').replace('{n}', String(data.total))}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -566,10 +645,14 @@ export function App({ t, openSession }) {
 
             {showEmptyState ? (
               <div className="mp-empty">
-                <div className="mp-empty-icon"><InboxIcon size={26} /></div>
-                <h3 className="mp-empty-title">{archiveEmpty ? t('emptyTitle') : t('emptyFilteredTitle')}</h3>
-                <p className="mp-empty-body">{archiveEmpty ? t('emptyBody') : t('emptyFilteredBody')}</p>
-                {!archiveEmpty ? (
+                <div className="mp-empty-icon">{allHidden ? <EyeOffIcon size={26} /> : <InboxIcon size={26} />}</div>
+                <h3 className="mp-empty-title">{allHidden ? t('allHiddenTitle') : archiveEmpty ? t('emptyTitle') : t('emptyFilteredTitle')}</h3>
+                <p className="mp-empty-body">{allHidden ? t('allHiddenBody').replace('{n}', String(stats.hiddenPrompts || 0)) : archiveEmpty ? t('emptyBody') : t('emptyFilteredBody')}</p>
+                {allHidden ? (
+                  <button type="button" className="mp-btn mp-btn-primary" onClick={() => setHiddenOpen(true)}>
+                    {t('openHiddenManager')}
+                  </button>
+                ) : !archiveEmpty ? (
                   <button type="button" className="mp-btn mp-btn-primary" onClick={clearFilters}>{t('clearFilters')}</button>
                 ) : (
                   <button type="button" className="mp-btn mp-btn-primary" onClick={handleRefresh} disabled={refreshing}>
@@ -591,6 +674,7 @@ export function App({ t, openSession }) {
                     storageAvailable={data?.storageAvailable !== false}
                     onCopy={handleCopy}
                     onPatch={handleAnnotation}
+                    onHide={handleHidePrompt}
                     onOpen={handleOpen}
                     onTagClick={handleTagClick}
                   />
@@ -618,8 +702,32 @@ export function App({ t, openSession }) {
         <div className={`mp-toast mp-toast-${toast.tone}`} role={toast.tone === 'error' ? 'alert' : 'status'} aria-live="polite">
           {toast.tone === 'success' ? <CheckIcon size={17} /> : <AlertIcon size={17} />}
           <span>{toast.message}</span>
+          {toast.action ? (
+            <button
+              type="button"
+              className="mp-toast-action"
+              onClick={() => {
+                const action = toast.action
+                clearTimeout(toastTimer.current)
+                setToast(null)
+                action.onClick()
+              }}
+            >
+              {toast.action.label}
+            </button>
+          ) : null}
         </div>
       ) : null}
+
+      <HiddenManager
+        t={t}
+        open={hiddenOpen}
+        onClose={() => setHiddenOpen(false)}
+        reloadKey={reloadKey}
+        storageAvailable={data?.storageAvailable !== false}
+        onUnhidePrompt={handleUnhidePrompt}
+        onUnhideSession={handleUnhideSession}
+      />
     </div>
   )
 }

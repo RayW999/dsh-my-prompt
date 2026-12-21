@@ -41,10 +41,10 @@ __export(index_exports, {
   default: () => index_default
 });
 module.exports = __toCommonJS(index_exports);
-var import_react4 = __toESM(require("react"), 1);
+var import_react5 = __toESM(require("react"), 1);
 
 // src/client/App.jsx
-var import_react3 = __toESM(require("react"), 1);
+var import_react4 = __toESM(require("react"), 1);
 
 // src/client/Icons.jsx
 var import_react = __toESM(require("react"), 1);
@@ -100,6 +100,12 @@ function TagIcon(props) {
 function NoteIcon(props) {
   return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "M5 4h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 16h-7.3l-4.2 3.5V16H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 4Z" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M8 8h8M8 11.5h5" }));
 }
+function EyeIcon(props) {
+  return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "M2.4 12c1-1.8 4.4-6.2 9.6-6.2s8.6 4.4 9.6 6.2c.3.6.3 1.4 0 2-1 1.8-4.4 6.2-9.6 6.2s-8.6-4.4-9.6-6.2a2.2 2.2 0 0 1 0-2Z" }), /* @__PURE__ */ import_react.default.createElement("circle", { cx: "12", cy: "12", r: "2.7" }));
+}
+function EyeOffIcon(props) {
+  return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "m3 3 18 18" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M10.6 10.6a2 2 0 0 0 2.8 2.8" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M9.9 5.1A9.8 9.8 0 0 1 12 4.8c5.2 0 8.6 4.4 9.6 6.2.3.6.3 1.4 0 2-.4.8-1.3 2.1-2.6 3.3" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M6.6 6.7C4.8 8 3.5 9.8 2.4 11c-.3.6-.3 1.4 0 2 1 1.8 4.4 6.2 9.6 6.2 1.4 0 2.7-.3 3.9-.8" }));
+}
 function ExternalIcon(props) {
   return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "M13 5h6v6" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M19 5 10.5 13.5" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M18 14.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3.5" }));
 }
@@ -122,8 +128,76 @@ function PanelIcon({ size = 22 }) {
   return /* @__PURE__ */ import_react.default.createElement(Svg, { size }, /* @__PURE__ */ import_react.default.createElement("rect", { x: "4", y: "3.5", width: "16", height: "17", rx: "3.2" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M8 7.6h4.5M8 11.2h8M8 14.8h8M8 18.2h5", opacity: ".9" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M14.8 7.1c.9.2 1.5.9 1.6 1.9", opacity: ".7" }));
 }
 
-// src/client/PromptCard.jsx
+// src/client/HiddenManager.jsx
 var import_react2 = __toESM(require("react"), 1);
+
+// src/client/api.js
+var API = "/dsh-my-prompt/api";
+function queryParams(filters = {}, page = 1, pageSize = 40) {
+  const params = new URLSearchParams();
+  if (filters.q) params.set("q", filters.q);
+  if (filters.sessionId) params.set("sessionId", filters.sessionId);
+  if (filters.workspace) params.set("workspace", filters.workspace);
+  if (filters.tag) params.set("tag", filters.tag);
+  if (filters.days && Number(filters.days) > 0) params.set("days", String(filters.days));
+  if (filters.favoriteOnly) params.set("favorite", "1");
+  if (filters.sort) params.set("sort", filters.sort);
+  params.set("page", String(page));
+  params.set("pageSize", String(pageSize));
+  return params;
+}
+async function parseError(response) {
+  try {
+    const payload = await response.json();
+    if (payload?.error?.message) return new Error(payload.error.message);
+  } catch {
+  }
+  return new Error(`Request failed with HTTP ${response.status}`);
+}
+async function requestJson(url, init) {
+  const response = await fetch(url, { credentials: "same-origin", ...init });
+  if (!response.ok) throw await parseError(response);
+  const payload = await response.json();
+  if (!payload || payload.ok !== true) {
+    throw new Error(payload?.error?.message || "Unexpected response from the prompt archive service.");
+  }
+  return payload.data;
+}
+async function apiGetState(filters, page, pageSize, signal) {
+  const params = queryParams(filters, page, pageSize);
+  return requestJson(`${API}/state?${params.toString()}`, { signal });
+}
+async function apiUpdateAnnotation(id, patch) {
+  return requestJson(`${API}/annotation`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id, ...patch })
+  });
+}
+async function apiHiddenSession(sessionId, hidden) {
+  return requestJson(`${API}/hidden-session`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ sessionId, hidden })
+  });
+}
+async function apiGetHidden() {
+  return requestJson(`${API}/hidden`);
+}
+async function apiRefresh() {
+  return requestJson(`${API}/refresh`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}"
+  });
+}
+async function apiExport(filters, format) {
+  const params = queryParams(filters, 1, 100);
+  params.set("format", format);
+  const response = await fetch(`${API}/export?${params.toString()}`, { credentials: "same-origin" });
+  if (!response.ok) throw await parseError(response);
+  return await response.text();
+}
 
 // src/client/utils.js
 function formatFullTime(ms) {
@@ -248,11 +322,96 @@ function isEditableTarget(target) {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable === true;
 }
 
+// src/client/HiddenManager.jsx
+function HiddenManager({
+  t,
+  open,
+  onClose,
+  reloadKey,
+  storageAvailable,
+  onUnhidePrompt,
+  onUnhideSession
+}) {
+  const [data, setData] = (0, import_react2.useState)(null);
+  const [loading, setLoading] = (0, import_react2.useState)(false);
+  const [error, setError] = (0, import_react2.useState)("");
+  const [retryKey, setRetryKey] = (0, import_react2.useState)(0);
+  (0, import_react2.useEffect)(() => {
+    if (!open) return void 0;
+    let active = true;
+    setLoading(true);
+    setError("");
+    apiGetHidden().then((result) => {
+      if (active) setData(result);
+    }).catch((loadError) => {
+      if (active) setError(loadError?.message || t("hiddenLoadFailed"));
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [open, reloadKey, retryKey, t]);
+  (0, import_react2.useEffect)(() => {
+    if (!open) return void 0;
+    function onKeyDown(event) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+  if (!open) return null;
+  const sessions = data?.sessions || [];
+  const prompts = data?.prompts || [];
+  const empty = data !== null && sessions.length === 0 && prompts.length === 0;
+  return /* @__PURE__ */ import_react2.default.createElement(
+    "div",
+    {
+      className: "mp-modal-backdrop",
+      onMouseDown: (event) => {
+        if (event.target === event.currentTarget) onClose();
+      }
+    },
+    /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-modal", role: "dialog", "aria-modal": "true", "aria-label": t("hiddenManagerTitle") }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-modal-head" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-modal-head-main" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-modal-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react2.default.createElement(EyeOffIcon, { size: 22 })), /* @__PURE__ */ import_react2.default.createElement("div", null, /* @__PURE__ */ import_react2.default.createElement("h2", { className: "mp-modal-title" }, t("hiddenManagerTitle")), /* @__PURE__ */ import_react2.default.createElement("p", { className: "mp-modal-subtitle" }, t("hiddenManagerSubtitle")))), /* @__PURE__ */ import_react2.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: "mp-btn mp-btn-ghost",
+        onClick: onClose,
+        "aria-label": t("close"),
+        title: t("close")
+      },
+      /* @__PURE__ */ import_react2.default.createElement(XIcon, { size: 17 })
+    )), /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-modal-body" }, loading && data === null ? /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-muted" }, t("loading")) : null, error !== "" ? /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-banner mp-banner-error", role: "alert" }, /* @__PURE__ */ import_react2.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react2.default.createElement("div", null, /* @__PURE__ */ import_react2.default.createElement("strong", null, t("hiddenLoadFailed")), /* @__PURE__ */ import_react2.default.createElement("p", null, error)), /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setRetryKey((key) => key + 1) }, t("retry"))) : null, empty ? /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-hidden-empty" }, /* @__PURE__ */ import_react2.default.createElement(EyeIcon, { size: 22 }), /* @__PURE__ */ import_react2.default.createElement("span", null, t("hiddenEmpty"))) : null, sessions.length > 0 ? /* @__PURE__ */ import_react2.default.createElement("section", { className: "mp-hidden-section" }, /* @__PURE__ */ import_react2.default.createElement("h3", { className: "mp-hidden-section-title" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("hiddenSessionsTitle")), /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-count-badge" }, sessions.length)), /* @__PURE__ */ import_react2.default.createElement("ul", { className: "mp-hidden-list" }, sessions.map((session) => /* @__PURE__ */ import_react2.default.createElement("li", { className: "mp-hidden-row", key: session.id }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-hidden-row-main" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-hidden-title" }, session.title || t("untitledSession")), /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-hidden-meta" }, /* @__PURE__ */ import_react2.default.createElement("span", null, shortWorkspace(session.cwd, t)), /* @__PURE__ */ import_react2.default.createElement("span", { "aria-hidden": "true" }, "·"), /* @__PURE__ */ import_react2.default.createElement("span", null, t("hiddenSessionPromptCount").replace("{n}", String(session.promptCount))), session.hiddenAt ? /* @__PURE__ */ import_react2.default.createElement(import_react2.default.Fragment, null, /* @__PURE__ */ import_react2.default.createElement("span", { "aria-hidden": "true" }, "·"), /* @__PURE__ */ import_react2.default.createElement("span", null, formatRelative(session.hiddenAt, t))) : null)), /* @__PURE__ */ import_react2.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: "mp-btn",
+        disabled: !storageAvailable,
+        onClick: () => void onUnhideSession(session.id)
+      },
+      /* @__PURE__ */ import_react2.default.createElement(EyeIcon, { size: 15 }),
+      /* @__PURE__ */ import_react2.default.createElement("span", null, t("unhideSession"))
+    ))))) : null, prompts.length > 0 ? /* @__PURE__ */ import_react2.default.createElement("section", { className: "mp-hidden-section" }, /* @__PURE__ */ import_react2.default.createElement("h3", { className: "mp-hidden-section-title" }, /* @__PURE__ */ import_react2.default.createElement("span", null, t("hiddenPromptsTitle")), /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-count-badge" }, prompts.length)), /* @__PURE__ */ import_react2.default.createElement("ul", { className: "mp-hidden-list" }, prompts.map((prompt) => /* @__PURE__ */ import_react2.default.createElement("li", { className: "mp-hidden-row", key: prompt.id }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-hidden-row-main" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-hidden-prompt-text" }, prompt.text || t("noText")), /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-hidden-meta" }, /* @__PURE__ */ import_react2.default.createElement("span", null, prompt.sessionTitle || t("untitledSession")), /* @__PURE__ */ import_react2.default.createElement("span", { "aria-hidden": "true" }, "·"), /* @__PURE__ */ import_react2.default.createElement("span", null, formatRelative(prompt.time, t))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-hidden-badges" }, prompt.hiddenBy?.prompt ? /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-hidden-badge" }, t("hiddenByPrompt")) : null, prompt.hiddenBy?.session ? /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-hidden-badge" }, t("hiddenBySession")) : null)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-hidden-row-actions" }, prompt.hiddenBy?.prompt ? /* @__PURE__ */ import_react2.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: "mp-btn",
+        disabled: !storageAvailable,
+        onClick: () => void onUnhidePrompt(prompt.id)
+      },
+      /* @__PURE__ */ import_react2.default.createElement(EyeIcon, { size: 15 }),
+      /* @__PURE__ */ import_react2.default.createElement("span", null, t("unhidePrompt"))
+    ) : null, prompt.hiddenBy?.session ? /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-hidden-hint" }, t("hiddenBySessionHint")) : null))))) : null))
+  );
+}
+
 // src/client/PromptCard.jsx
+var import_react3 = __toESM(require("react"), 1);
 var EMPTY_ANNOTATION = { favorite: false, tags: [], note: "" };
 function HighlightedText({ text, terms }) {
-  const parts = (0, import_react2.useMemo)(() => splitHighlight(text, terms), [text, terms]);
-  return parts.map((part, index) => part.hit ? /* @__PURE__ */ import_react2.default.createElement("mark", { key: index, className: "mp-mark" }, part.text) : /* @__PURE__ */ import_react2.default.createElement(import_react2.default.Fragment, { key: index }, part.text));
+  const parts = (0, import_react3.useMemo)(() => splitHighlight(text, terms), [text, terms]);
+  return parts.map((part, index) => part.hit ? /* @__PURE__ */ import_react3.default.createElement("mark", { key: index, className: "mp-mark" }, part.text) : /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, { key: index }, part.text));
 }
 function PromptCard({
   item,
@@ -262,19 +421,20 @@ function PromptCard({
   storageAvailable,
   onCopy,
   onPatch,
+  onHide,
   onOpen,
   onTagClick
 }) {
   const annotation = item.annotation || EMPTY_ANNOTATION;
   const tags = Array.isArray(annotation.tags) ? annotation.tags : [];
-  const [expanded, setExpanded] = (0, import_react2.useState)(false);
-  const [tagsOpen, setTagsOpen] = (0, import_react2.useState)(false);
-  const [tagInput, setTagInput] = (0, import_react2.useState)("");
-  const [tagError, setTagError] = (0, import_react2.useState)("");
-  const [noteOpen, setNoteOpen] = (0, import_react2.useState)(false);
-  const [noteDraft, setNoteDraft] = (0, import_react2.useState)(annotation.note || "");
-  const [busy, setBusy] = (0, import_react2.useState)("");
-  (0, import_react2.useEffect)(() => {
+  const [expanded, setExpanded] = (0, import_react3.useState)(false);
+  const [tagsOpen, setTagsOpen] = (0, import_react3.useState)(false);
+  const [tagInput, setTagInput] = (0, import_react3.useState)("");
+  const [tagError, setTagError] = (0, import_react3.useState)("");
+  const [noteOpen, setNoteOpen] = (0, import_react3.useState)(false);
+  const [noteDraft, setNoteDraft] = (0, import_react3.useState)(annotation.note || "");
+  const [busy, setBusy] = (0, import_react3.useState)("");
+  (0, import_react3.useEffect)(() => {
     if (!noteOpen) setNoteDraft(annotation.note || "");
   }, [annotation.note, noteOpen]);
   const hasText = item.text.length > 0;
@@ -329,7 +489,7 @@ function PromptCard({
     setNoteOpen(false);
   }
   const sessionTitle = item.sessionTitle || t("untitledSession");
-  return /* @__PURE__ */ import_react2.default.createElement("article", { className: "mp-card" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-card-head" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-card-meta" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-seq" }, "#", item.promptIndex), /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-meta-time", title: formatFullTime(item.time) }, /* @__PURE__ */ import_react2.default.createElement(ClockIcon, { size: 13 }), formatRelative(item.time, t)), /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-meta-sep", "aria-hidden": "true" }, "·"), /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-session-tag", title: item.cwd ? `${sessionTitle} — ${item.cwd}` : sessionTitle }, sessionTitle), item.cwd ? /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-card-workspace", title: item.cwd }, shortWorkspace(item.cwd, t)) : null), item.attachments > 0 ? /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-attach" }, t("attachmentCount").replace("{n}", String(item.attachments))) : null), /* @__PURE__ */ import_react2.default.createElement("div", { className: `mp-prompt-text ${expanded ? "is-expanded" : isLong ? "is-collapsed" : ""}` }, hasText ? /* @__PURE__ */ import_react2.default.createElement(HighlightedText, { text: item.text, terms }) : /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-muted" }, t("noText"))), isLong ? /* @__PURE__ */ import_react2.default.createElement(
+  return /* @__PURE__ */ import_react3.default.createElement("article", { className: "mp-card" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-card-head" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-card-meta" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-seq" }, "#", item.promptIndex), /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-meta-time", title: formatFullTime(item.time) }, /* @__PURE__ */ import_react3.default.createElement(ClockIcon, { size: 13 }), formatRelative(item.time, t)), /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-meta-sep", "aria-hidden": "true" }, "·"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-session-tag", title: item.cwd ? `${sessionTitle} — ${item.cwd}` : sessionTitle }, sessionTitle), item.cwd ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-card-workspace", title: item.cwd }, shortWorkspace(item.cwd, t)) : null), item.attachments > 0 ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-attach" }, t("attachmentCount").replace("{n}", String(item.attachments))) : null), /* @__PURE__ */ import_react3.default.createElement("div", { className: `mp-prompt-text ${expanded ? "is-expanded" : isLong ? "is-collapsed" : ""}` }, hasText ? /* @__PURE__ */ import_react3.default.createElement(HighlightedText, { text: item.text, terms }) : /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-muted" }, t("noText"))), isLong ? /* @__PURE__ */ import_react3.default.createElement(
     "button",
     {
       type: "button",
@@ -338,7 +498,7 @@ function PromptCard({
       "aria-expanded": expanded
     },
     expanded ? t("collapse") : t("expand")
-  ) : null, /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-card-actions" }, /* @__PURE__ */ import_react2.default.createElement(
+  ) : null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-card-actions" }, /* @__PURE__ */ import_react3.default.createElement(
     "button",
     {
       type: "button",
@@ -347,9 +507,9 @@ function PromptCard({
       disabled: !hasText,
       title: hasText ? t("copy") : t("noTextToCopy")
     },
-    copied ? /* @__PURE__ */ import_react2.default.createElement(CheckIcon, { size: 16 }) : /* @__PURE__ */ import_react2.default.createElement(CopyIcon, { size: 16 }),
-    /* @__PURE__ */ import_react2.default.createElement("span", null, copied ? t("copied") : t("copy"))
-  ), /* @__PURE__ */ import_react2.default.createElement(
+    copied ? /* @__PURE__ */ import_react3.default.createElement(CheckIcon, { size: 16 }) : /* @__PURE__ */ import_react3.default.createElement(CopyIcon, { size: 16 }),
+    /* @__PURE__ */ import_react3.default.createElement("span", null, copied ? t("copied") : t("copy"))
+  ), /* @__PURE__ */ import_react3.default.createElement(
     "button",
     {
       type: "button",
@@ -360,9 +520,9 @@ function PromptCard({
       title: storageAvailable ? favorite ? t("removeFavorite") : t("addFavorite") : t("storageUnavailableTitle"),
       onClick: () => onPatch(item, { favorite: !favorite })
     },
-    /* @__PURE__ */ import_react2.default.createElement(StarIcon, { size: 16, filled: favorite }),
-    /* @__PURE__ */ import_react2.default.createElement("span", null, favorite ? t("favorited") : t("favorite"))
-  ), /* @__PURE__ */ import_react2.default.createElement(
+    /* @__PURE__ */ import_react3.default.createElement(StarIcon, { size: 16, filled: favorite }),
+    /* @__PURE__ */ import_react3.default.createElement("span", null, favorite ? t("favorited") : t("favorite"))
+  ), /* @__PURE__ */ import_react3.default.createElement(
     "button",
     {
       type: "button",
@@ -372,10 +532,10 @@ function PromptCard({
       title: storageAvailable ? t("tags") : t("storageUnavailableTitle"),
       onClick: toggleTags
     },
-    /* @__PURE__ */ import_react2.default.createElement(TagIcon, { size: 16 }),
-    /* @__PURE__ */ import_react2.default.createElement("span", null, t("tags")),
-    tags.length > 0 ? /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-btn-count" }, tags.length) : null
-  ), /* @__PURE__ */ import_react2.default.createElement(
+    /* @__PURE__ */ import_react3.default.createElement(TagIcon, { size: 16 }),
+    /* @__PURE__ */ import_react3.default.createElement("span", null, t("tags")),
+    tags.length > 0 ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-btn-count" }, tags.length) : null
+  ), /* @__PURE__ */ import_react3.default.createElement(
     "button",
     {
       type: "button",
@@ -385,9 +545,20 @@ function PromptCard({
       title: storageAvailable ? t("note") : t("storageUnavailableTitle"),
       onClick: toggleNote
     },
-    /* @__PURE__ */ import_react2.default.createElement(NoteIcon, { size: 16 }),
-    /* @__PURE__ */ import_react2.default.createElement("span", null, t("note"))
-  ), /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-spacer" }), /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "mp-btn mp-btn-ghost", onClick: () => onOpen(item) }, /* @__PURE__ */ import_react2.default.createElement(ExternalIcon, { size: 16 }), /* @__PURE__ */ import_react2.default.createElement("span", null, t("openSession")))), tags.length > 0 && !tagsOpen ? /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-card-tags" }, tags.map((tag) => /* @__PURE__ */ import_react2.default.createElement(
+    /* @__PURE__ */ import_react3.default.createElement(NoteIcon, { size: 16 }),
+    /* @__PURE__ */ import_react3.default.createElement("span", null, t("note"))
+  ), /* @__PURE__ */ import_react3.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-btn mp-btn-ghost",
+      disabled: !storageAvailable,
+      title: storageAvailable ? t("hidePrompt") : t("storageUnavailableTitle"),
+      onClick: () => onHide(item)
+    },
+    /* @__PURE__ */ import_react3.default.createElement(EyeOffIcon, { size: 16 }),
+    /* @__PURE__ */ import_react3.default.createElement("span", null, t("hidePrompt"))
+  ), /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-spacer" }), /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "mp-btn mp-btn-ghost", onClick: () => onOpen(item) }, /* @__PURE__ */ import_react3.default.createElement(ExternalIcon, { size: 16 }), /* @__PURE__ */ import_react3.default.createElement("span", null, t("openSession")))), tags.length > 0 && !tagsOpen ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-card-tags" }, tags.map((tag) => /* @__PURE__ */ import_react3.default.createElement(
     "button",
     {
       key: tag,
@@ -397,7 +568,7 @@ function PromptCard({
       onClick: () => onTagClick(tag)
     },
     tag
-  ))) : null, tagsOpen ? /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-editor mp-tag-editor" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-editor-label" }, t("tags")), /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-tag-list" }, tags.length === 0 ? /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-muted" }, t("tagsEmpty")) : tags.map((tag) => /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-tag mp-tag-editable", key: tag }, tag, /* @__PURE__ */ import_react2.default.createElement(
+  ))) : null, tagsOpen ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-editor mp-tag-editor" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-editor-label" }, t("tags")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-tag-list" }, tags.length === 0 ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-muted" }, t("tagsEmpty")) : tags.map((tag) => /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-tag mp-tag-editable", key: tag }, tag, /* @__PURE__ */ import_react3.default.createElement(
     "button",
     {
       type: "button",
@@ -407,8 +578,8 @@ function PromptCard({
       disabled: busy === "tag",
       onClick: () => removeTag(tag)
     },
-    /* @__PURE__ */ import_react2.default.createElement(XIcon, { size: 12 })
-  )))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-tag-add-row" }, /* @__PURE__ */ import_react2.default.createElement(
+    /* @__PURE__ */ import_react3.default.createElement(XIcon, { size: 12 })
+  )))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-tag-add-row" }, /* @__PURE__ */ import_react3.default.createElement(
     "input",
     {
       className: "mp-input",
@@ -428,7 +599,7 @@ function PromptCard({
       disabled: busy === "tag",
       "aria-label": t("tagInputPlaceholder")
     }
-  ), /* @__PURE__ */ import_react2.default.createElement(
+  ), /* @__PURE__ */ import_react3.default.createElement(
     "button",
     {
       type: "button",
@@ -437,7 +608,7 @@ function PromptCard({
       disabled: busy === "tag" || tagInput.trim() === ""
     },
     t("addTag")
-  )), tagError ? /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-error-text", role: "alert" }, tagError) : null, /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-hint" }, t("tagEditorHint"))) : null, noteOpen ? /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-editor mp-note-editor" }, /* @__PURE__ */ import_react2.default.createElement("label", { className: "mp-editor-label", htmlFor: `mp-note-${item.id}` }, t("noteLabel")), /* @__PURE__ */ import_react2.default.createElement(
+  )), tagError ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-error-text", role: "alert" }, tagError) : null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-hint" }, t("tagEditorHint"))) : null, noteOpen ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-editor mp-note-editor" }, /* @__PURE__ */ import_react3.default.createElement("label", { className: "mp-editor-label", htmlFor: `mp-note-${item.id}` }, t("noteLabel")), /* @__PURE__ */ import_react3.default.createElement(
     "textarea",
     {
       id: `mp-note-${item.id}`,
@@ -449,7 +620,7 @@ function PromptCard({
       maxLength: 4e3,
       disabled: busy === "note"
     }
-  ), /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-editor-actions" }, /* @__PURE__ */ import_react2.default.createElement(
+  ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-editor-actions" }, /* @__PURE__ */ import_react3.default.createElement(
     "button",
     {
       type: "button",
@@ -458,65 +629,7 @@ function PromptCard({
       disabled: busy === "note"
     },
     busy === "note" ? t("saving") : t("save")
-  ), /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "mp-btn", onClick: cancelNote, disabled: busy === "note" }, t("cancel")), /* @__PURE__ */ import_react2.default.createElement("span", { className: "mp-char-count" }, noteDraft.length, "/4000"))) : null, annotation.note && !noteOpen ? /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-note" }, /* @__PURE__ */ import_react2.default.createElement(NoteIcon, { size: 15 }), /* @__PURE__ */ import_react2.default.createElement("div", null, /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-note-label" }, t("noteLabel")), /* @__PURE__ */ import_react2.default.createElement("div", { className: "mp-note-text" }, annotation.note))) : null);
-}
-
-// src/client/api.js
-var API = "/dsh-my-prompt/api";
-function queryParams(filters = {}, page = 1, pageSize = 40) {
-  const params = new URLSearchParams();
-  if (filters.q) params.set("q", filters.q);
-  if (filters.sessionId) params.set("sessionId", filters.sessionId);
-  if (filters.workspace) params.set("workspace", filters.workspace);
-  if (filters.tag) params.set("tag", filters.tag);
-  if (filters.days && Number(filters.days) > 0) params.set("days", String(filters.days));
-  if (filters.favoriteOnly) params.set("favorite", "1");
-  if (filters.sort) params.set("sort", filters.sort);
-  params.set("page", String(page));
-  params.set("pageSize", String(pageSize));
-  return params;
-}
-async function parseError(response) {
-  try {
-    const payload = await response.json();
-    if (payload?.error?.message) return new Error(payload.error.message);
-  } catch {
-  }
-  return new Error(`Request failed with HTTP ${response.status}`);
-}
-async function requestJson(url, init) {
-  const response = await fetch(url, { credentials: "same-origin", ...init });
-  if (!response.ok) throw await parseError(response);
-  const payload = await response.json();
-  if (!payload || payload.ok !== true) {
-    throw new Error(payload?.error?.message || "Unexpected response from the prompt archive service.");
-  }
-  return payload.data;
-}
-async function apiGetState(filters, page, pageSize, signal) {
-  const params = queryParams(filters, page, pageSize);
-  return requestJson(`${API}/state?${params.toString()}`, { signal });
-}
-async function apiUpdateAnnotation(id, patch) {
-  return requestJson(`${API}/annotation`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ id, ...patch })
-  });
-}
-async function apiRefresh() {
-  return requestJson(`${API}/refresh`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: "{}"
-  });
-}
-async function apiExport(filters, format) {
-  const params = queryParams(filters, 1, 100);
-  params.set("format", format);
-  const response = await fetch(`${API}/export?${params.toString()}`, { credentials: "same-origin" });
-  if (!response.ok) throw await parseError(response);
-  return await response.text();
+  ), /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "mp-btn", onClick: cancelNote, disabled: busy === "note" }, t("cancel")), /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-char-count" }, noteDraft.length, "/4000"))) : null, annotation.note && !noteOpen ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-note" }, /* @__PURE__ */ import_react3.default.createElement(NoteIcon, { size: 15 }), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-note-label" }, t("noteLabel")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-note-text" }, annotation.note))) : null);
 }
 
 // src/client/styles.js
@@ -577,13 +690,15 @@ var CSS = `
 .mp-subtitle { margin: 5px 0 0; font-size: 13px; line-height: 1.55; color: var(--dsw-alias-label-secondary); }
 .mp-hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-.mp-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.mp-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 11px; }
 .mp-stat {
   display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
   padding: 11px 15px; border-radius: 13px;
   border: 1px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-layer-1);
 }
+.mp-stat-button { font: inherit; color: inherit; text-align: left; cursor: pointer; appearance: none; transition: border-color .14s ease, background-color .14s ease; }
+.mp-stat-button:hover { border-color: var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2); }
 .mp-stat-label { font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .mp-stat-value { font-size: 22px; line-height: 1.1; font-weight: 680; font-variant-numeric: tabular-nums; }
 
@@ -744,6 +859,7 @@ var CSS = `
 
 .mp-main { min-width: 0; display: flex; flex-direction: column; gap: 11px; }
 .mp-main-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; padding: 2px 1px 0; }
+.mp-main-head-side { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 .mp-main-heading { min-width: 0; }
 .mp-kicker { margin-bottom: 4px; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--dsw-alias-label-secondary); }
 .mp-main-title { margin: 0; font-size: 19px; line-height: 1.35; font-weight: 660; overflow-wrap: anywhere; }
@@ -880,6 +996,66 @@ button.mp-tag:hover { color: var(--dsw-alias-label-primary); border-color: var(-
 .mp-toast svg { flex: none; }
 .mp-toast-success svg { color: var(--dsw-alias-state-success-primary); }
 .mp-toast-error svg { color: var(--dsw-alias-state-error-primary); }
+.mp-toast-action {
+  flex: none; margin-left: 4px; padding: 3px 10px;
+  border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-brand-primary);
+  font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.mp-toast-action:hover { border-color: var(--dsw-alias-brand-primary); }
+
+.mp-modal-backdrop {
+  position: fixed; inset: 0; z-index: 120; padding: 22px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(15, 23, 42, .42);
+}
+.mp-modal {
+  width: min(820px, 100%); max-height: min(86vh, 820px);
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 18px; border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .22);
+}
+.mp-modal-head {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  padding: 18px 20px 12px; border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+.mp-modal-head-main { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.mp-modal-icon {
+  flex: none; width: 42px; height: 42px; display: grid; place-items: center;
+  border-radius: 12px; border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-base); color: var(--dsw-alias-brand-primary);
+}
+.mp-modal-title { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 680; }
+.mp-modal-subtitle { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); }
+.mp-modal-body { overflow-y: auto; padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
+.mp-hidden-empty {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 26px 12px; color: var(--dsw-alias-label-secondary); font-size: 13px;
+}
+.mp-hidden-section { display: flex; flex-direction: column; gap: 8px; }
+.mp-hidden-section-title { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; }
+.mp-hidden-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mp-hidden-row {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 11px 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px;
+  background: var(--dsw-alias-bg-base);
+}
+.mp-hidden-row-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.mp-hidden-title { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.mp-hidden-prompt-text {
+  font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.mp-hidden-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.mp-hidden-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+.mp-hidden-badge {
+  font-size: 10.5px; padding: 1px 8px; border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-hidden-row-actions { flex: none; max-width: 46%; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.mp-hidden-hint { font-size: 10.5px; line-height: 1.4; color: var(--dsw-alias-label-secondary); text-align: right; }
 .mp-spin { animation: mp-spin .85s linear infinite; }
 .mp-loading-dot { flex: none; }
 
@@ -912,6 +1088,11 @@ button.mp-tag:hover { color: var(--dsw-alias-label-primary); border-color: var(-
   .mp-spacer { display: none; }
   .mp-empty { padding: 32px 16px; }
   .mp-toast { bottom: 16px; font-size: 12px; }
+  .mp-modal-backdrop { padding: 12px; }
+  .mp-modal { max-height: 90vh; }
+  .mp-hidden-row { flex-direction: column; }
+  .mp-hidden-row-actions { align-items: flex-start; max-width: none; }
+  .mp-hidden-hint { text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mp-page *, .mp-page *::before, .mp-page *::after {
@@ -924,47 +1105,48 @@ button.mp-tag:hover { color: var(--dsw-alias-label-primary); border-color: var(-
 
 // src/client/App.jsx
 var PAGE_SIZE = 40;
-var EMPTY_STATS = { totalPrompts: 0, totalSessions: 0, favorites: 0, tags: 0 };
+var EMPTY_STATS = { totalPrompts: 0, totalSessions: 0, favorites: 0, tags: 0, hiddenPrompts: 0, hiddenSessions: 0 };
 function StatCard({ label, value }) {
-  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-stat-label" }, label), /* @__PURE__ */ import_react3.default.createElement("strong", { className: "mp-stat-value" }, value));
+  return /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-stat-label" }, label), /* @__PURE__ */ import_react4.default.createElement("strong", { className: "mp-stat-value" }, value));
 }
 function SkeletonCards({ t }) {
-  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-skeletons", "aria-label": t("loadingHistory"), "aria-busy": "true" }, [0, 1, 2].map((index) => /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-skeleton-card", key: index }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-skeleton-line mp-skeleton-meta" }), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-skeleton-line mp-skeleton-wide" }), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-skeleton-line mp-skeleton-mid" }), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-skeleton-line mp-skeleton-short" }))));
+  return /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-skeletons", "aria-label": t("loadingHistory"), "aria-busy": "true" }, [0, 1, 2].map((index) => /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-skeleton-card", key: index }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-skeleton-line mp-skeleton-meta" }), /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-skeleton-line mp-skeleton-wide" }), /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-skeleton-line mp-skeleton-mid" }), /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-skeleton-line mp-skeleton-short" }))));
 }
 function App({ t, openSession }) {
-  const [queryInput, setQueryInput] = (0, import_react3.useState)("");
-  const [query, setQuery] = (0, import_react3.useState)("");
-  const [sessionId, setSessionId] = (0, import_react3.useState)(null);
-  const [workspace, setWorkspace] = (0, import_react3.useState)("");
-  const [days, setDays] = (0, import_react3.useState)("0");
-  const [tag, setTag] = (0, import_react3.useState)("");
-  const [favoriteOnly, setFavoriteOnly] = (0, import_react3.useState)(false);
-  const [sort, setSort] = (0, import_react3.useState)("newest");
-  const [data, setData] = (0, import_react3.useState)(null);
-  const [items, setItems] = (0, import_react3.useState)([]);
-  const [page, setPage] = (0, import_react3.useState)(1);
-  const [loading, setLoading] = (0, import_react3.useState)(true);
-  const [loadingMore, setLoadingMore] = (0, import_react3.useState)(false);
-  const [refreshing, setRefreshing] = (0, import_react3.useState)(false);
-  const [error, setError] = (0, import_react3.useState)("");
-  const [reloadKey, setReloadKey] = (0, import_react3.useState)(0);
-  const [toast, setToast] = (0, import_react3.useState)(null);
-  const [copiedId, setCopiedId] = (0, import_react3.useState)(null);
-  const searchRef = (0, import_react3.useRef)(null);
-  const requestSeq = (0, import_react3.useRef)(0);
-  const copiedTimer = (0, import_react3.useRef)(null);
-  const toastTimer = (0, import_react3.useRef)(null);
-  const sseTimer = (0, import_react3.useRef)(null);
-  (0, import_react3.useEffect)(() => {
+  const [queryInput, setQueryInput] = (0, import_react4.useState)("");
+  const [query, setQuery] = (0, import_react4.useState)("");
+  const [sessionId, setSessionId] = (0, import_react4.useState)(null);
+  const [workspace, setWorkspace] = (0, import_react4.useState)("");
+  const [days, setDays] = (0, import_react4.useState)("0");
+  const [tag, setTag] = (0, import_react4.useState)("");
+  const [favoriteOnly, setFavoriteOnly] = (0, import_react4.useState)(false);
+  const [sort, setSort] = (0, import_react4.useState)("newest");
+  const [data, setData] = (0, import_react4.useState)(null);
+  const [items, setItems] = (0, import_react4.useState)([]);
+  const [page, setPage] = (0, import_react4.useState)(1);
+  const [loading, setLoading] = (0, import_react4.useState)(true);
+  const [loadingMore, setLoadingMore] = (0, import_react4.useState)(false);
+  const [refreshing, setRefreshing] = (0, import_react4.useState)(false);
+  const [error, setError] = (0, import_react4.useState)("");
+  const [reloadKey, setReloadKey] = (0, import_react4.useState)(0);
+  const [toast, setToast] = (0, import_react4.useState)(null);
+  const [copiedId, setCopiedId] = (0, import_react4.useState)(null);
+  const [hiddenOpen, setHiddenOpen] = (0, import_react4.useState)(false);
+  const searchRef = (0, import_react4.useRef)(null);
+  const requestSeq = (0, import_react4.useRef)(0);
+  const copiedTimer = (0, import_react4.useRef)(null);
+  const toastTimer = (0, import_react4.useRef)(null);
+  const sseTimer = (0, import_react4.useRef)(null);
+  (0, import_react4.useEffect)(() => {
     const timer = setTimeout(() => setQuery(queryInput.trim()), 220);
     return () => clearTimeout(timer);
   }, [queryInput]);
-  (0, import_react3.useEffect)(() => () => {
+  (0, import_react4.useEffect)(() => () => {
     clearTimeout(copiedTimer.current);
     clearTimeout(toastTimer.current);
     clearTimeout(sseTimer.current);
   }, []);
-  (0, import_react3.useEffect)(() => {
+  (0, import_react4.useEffect)(() => {
     function onKeyDown(event) {
       if ((event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === "k") {
         event.preventDefault();
@@ -985,12 +1167,12 @@ function App({ t, openSession }) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
-  const showToast = (0, import_react3.useCallback)((message, tone = "success") => {
-    setToast({ message, tone });
+  const showToast = (0, import_react4.useCallback)((message, tone = "success", action = null) => {
+    setToast({ message, tone, action });
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
+    toastTimer.current = setTimeout(() => setToast(null), action ? 6500 : 2600);
   }, []);
-  const filters = (0, import_react3.useMemo)(() => ({
+  const filters = (0, import_react4.useMemo)(() => ({
     q: query,
     sessionId,
     workspace,
@@ -1000,7 +1182,7 @@ function App({ t, openSession }) {
     sort
   }), [query, sessionId, workspace, tag, days, favoriteOnly, sort]);
   const hasActiveFilters = query !== "" || sessionId !== null || workspace !== "" || days !== "0" || tag !== "" || favoriteOnly;
-  (0, import_react3.useEffect)(() => {
+  (0, import_react4.useEffect)(() => {
     let active = true;
     const controller = new AbortController();
     const seq = ++requestSeq.current;
@@ -1022,7 +1204,11 @@ function App({ t, openSession }) {
       controller.abort();
     };
   }, [filters, reloadKey, t]);
-  (0, import_react3.useEffect)(() => {
+  (0, import_react4.useEffect)(() => {
+    if (!data || sessionId === null) return;
+    if (!data.sessions.some((session) => session.id === sessionId)) setSessionId(null);
+  }, [data, sessionId]);
+  (0, import_react4.useEffect)(() => {
     let source = null;
     let closed = false;
     try {
@@ -1041,7 +1227,7 @@ function App({ t, openSession }) {
       if (source !== null) source.close();
     };
   }, []);
-  const handleLoadMore = (0, import_react3.useCallback)(async () => {
+  const handleLoadMore = (0, import_react4.useCallback)(async () => {
     if (loadingMore || loading || !data?.hasMore) return;
     setLoadingMore(true);
     try {
@@ -1056,7 +1242,7 @@ function App({ t, openSession }) {
       setLoadingMore(false);
     }
   }, [data, filters, loading, loadingMore, page, showToast, t]);
-  const handleRefresh = (0, import_react3.useCallback)(async () => {
+  const handleRefresh = (0, import_react4.useCallback)(async () => {
     if (refreshing) return;
     setRefreshing(true);
     try {
@@ -1069,7 +1255,7 @@ function App({ t, openSession }) {
       setRefreshing(false);
     }
   }, [refreshing, showToast, t]);
-  const handleAnnotation = (0, import_react3.useCallback)(async (item, patch) => {
+  const handleAnnotation = (0, import_react4.useCallback)(async (item, patch) => {
     try {
       const result = await apiUpdateAnnotation(item.id, patch);
       setItems((previous) => previous.map((entry) => entry.id === item.id ? { ...entry, annotation: result.annotation } : entry));
@@ -1086,7 +1272,54 @@ function App({ t, openSession }) {
       return false;
     }
   }, [favoriteOnly, tag, showToast, t]);
-  const handleCopy = (0, import_react3.useCallback)(async (item) => {
+  const handleUnhidePrompt = (0, import_react4.useCallback)(async (id) => {
+    try {
+      await apiUpdateAnnotation(id, { hidden: false });
+      setReloadKey((key) => key + 1);
+      showToast(t("unhideLayerDone"), "success");
+    } catch (unhideError) {
+      showToast(unhideError?.message || t("saveFailed"), "error");
+    }
+  }, [showToast, t]);
+  const handleHidePrompt = (0, import_react4.useCallback)(async (item) => {
+    try {
+      await apiUpdateAnnotation(item.id, { hidden: true });
+      setReloadKey((key) => key + 1);
+      showToast(t("hiddenPromptToast"), "success", {
+        label: t("undo"),
+        onClick: () => {
+          void handleUnhidePrompt(item.id);
+        }
+      });
+    } catch (hideError) {
+      showToast(hideError?.message || t("saveFailed"), "error");
+    }
+  }, [handleUnhidePrompt, showToast, t]);
+  const handleUnhideSession = (0, import_react4.useCallback)(async (id) => {
+    try {
+      await apiHiddenSession(id, false);
+      setReloadKey((key) => key + 1);
+      showToast(t("unhideSessionDone"), "success");
+    } catch (unhideError) {
+      showToast(unhideError?.message || t("saveFailed"), "error");
+    }
+  }, [showToast, t]);
+  const handleHideSession = (0, import_react4.useCallback)(async (id) => {
+    try {
+      await apiHiddenSession(id, true);
+      setSessionId((current) => current === id ? null : current);
+      setReloadKey((key) => key + 1);
+      showToast(t("hiddenSessionToast"), "success", {
+        label: t("undo"),
+        onClick: () => {
+          void handleUnhideSession(id);
+        }
+      });
+    } catch (hideError) {
+      showToast(hideError?.message || t("saveFailed"), "error");
+    }
+  }, [handleUnhideSession, showToast, t]);
+  const handleCopy = (0, import_react4.useCallback)(async (item) => {
     if (!item.text) {
       showToast(t("copyFailed"), "error");
       return;
@@ -1101,7 +1334,7 @@ function App({ t, openSession }) {
       showToast(t("copyFailed"), "error");
     }
   }, [showToast, t]);
-  const handleOpen = (0, import_react3.useCallback)((item) => {
+  const handleOpen = (0, import_react4.useCallback)((item) => {
     try {
       const opened = typeof openSession === "function" ? openSession(item.sessionId) : false;
       if (!opened) showToast(t("openSessionFailed"), "error");
@@ -1109,7 +1342,7 @@ function App({ t, openSession }) {
       showToast(t("openSessionFailed"), "error");
     }
   }, [openSession, showToast, t]);
-  const handleExport = (0, import_react3.useCallback)(async (format) => {
+  const handleExport = (0, import_react4.useCallback)(async (format) => {
     try {
       const content = await apiExport(filters, format);
       downloadText(
@@ -1122,7 +1355,7 @@ function App({ t, openSession }) {
       showToast(exportError?.message || t("exportFailed"), "error");
     }
   }, [filters, showToast, t]);
-  const clearFilters = (0, import_react3.useCallback)(() => {
+  const clearFilters = (0, import_react4.useCallback)(() => {
     setQueryInput("");
     setQuery("");
     setSessionId(null);
@@ -1131,10 +1364,10 @@ function App({ t, openSession }) {
     setTag("");
     setFavoriteOnly(false);
   }, []);
-  const handleTagClick = (0, import_react3.useCallback)((nextTag) => {
+  const handleTagClick = (0, import_react4.useCallback)((nextTag) => {
     setTag((current) => current === nextTag ? "" : nextTag);
   }, []);
-  const handleTagSelect = (0, import_react3.useCallback)((event) => {
+  const handleTagSelect = (0, import_react4.useCallback)((event) => {
     const value = event.target.value;
     setTag(value);
   }, []);
@@ -1156,8 +1389,9 @@ function App({ t, openSession }) {
   const showInitialLoading = loading && !data;
   const showErrorState = error !== "" && !hasItems;
   const showEmptyState = !loading && !error && !hasItems && data !== null;
-  const archiveEmpty = showEmptyState && data.stats.totalPrompts === 0 && !hasActiveFilters;
-  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-page" }, /* @__PURE__ */ import_react3.default.createElement("style", null, CSS), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-shell" }, /* @__PURE__ */ import_react3.default.createElement("header", { className: "mp-hero" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-hero-main" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-hero-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react3.default.createElement(SparkIcon, { size: 26 })), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-hero-copy" }, /* @__PURE__ */ import_react3.default.createElement("h1", { className: "mp-title" }, t("title")), /* @__PURE__ */ import_react3.default.createElement("p", { className: "mp-subtitle" }, t("subtitle")))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-hero-actions" }, /* @__PURE__ */ import_react3.default.createElement(
+  const allHidden = showEmptyState && !hasActiveFilters && data.stats.totalPrompts === 0 && (data.stats.hiddenPrompts || 0) > 0;
+  const archiveEmpty = showEmptyState && data.stats.totalPrompts === 0 && !hasActiveFilters && !allHidden;
+  return /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-page" }, /* @__PURE__ */ import_react4.default.createElement("style", null, CSS), /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-shell" }, /* @__PURE__ */ import_react4.default.createElement("header", { className: "mp-hero" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-hero-main" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-hero-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react4.default.createElement(SparkIcon, { size: 26 })), /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-hero-copy" }, /* @__PURE__ */ import_react4.default.createElement("h1", { className: "mp-title" }, t("title")), /* @__PURE__ */ import_react4.default.createElement("p", { className: "mp-subtitle" }, t("subtitle")))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-hero-actions" }, /* @__PURE__ */ import_react4.default.createElement(
     "button",
     {
       type: "button",
@@ -1166,9 +1400,9 @@ function App({ t, openSession }) {
       disabled: refreshing,
       title: t("refresh")
     },
-    /* @__PURE__ */ import_react3.default.createElement(RefreshIcon, { size: 17, className: refreshing ? "mp-spin" : "" }),
-    /* @__PURE__ */ import_react3.default.createElement("span", null, refreshing ? t("refreshing") : t("refresh"))
-  ), /* @__PURE__ */ import_react3.default.createElement("details", { className: "mp-export" }, /* @__PURE__ */ import_react3.default.createElement("summary", { className: "mp-btn mp-btn-ghost" }, /* @__PURE__ */ import_react3.default.createElement(DownloadIcon, { size: 17 }), /* @__PURE__ */ import_react3.default.createElement("span", null, t("export"))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-export-menu" }, /* @__PURE__ */ import_react3.default.createElement(
+    /* @__PURE__ */ import_react4.default.createElement(RefreshIcon, { size: 17, className: refreshing ? "mp-spin" : "" }),
+    /* @__PURE__ */ import_react4.default.createElement("span", null, refreshing ? t("refreshing") : t("refresh"))
+  ), /* @__PURE__ */ import_react4.default.createElement("details", { className: "mp-export" }, /* @__PURE__ */ import_react4.default.createElement("summary", { className: "mp-btn mp-btn-ghost" }, /* @__PURE__ */ import_react4.default.createElement(DownloadIcon, { size: 17 }), /* @__PURE__ */ import_react4.default.createElement("span", null, t("export"))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-export-menu" }, /* @__PURE__ */ import_react4.default.createElement(
     "button",
     {
       type: "button",
@@ -1180,7 +1414,7 @@ function App({ t, openSession }) {
       }
     },
     t("exportMd")
-  ), /* @__PURE__ */ import_react3.default.createElement(
+  ), /* @__PURE__ */ import_react4.default.createElement(
     "button",
     {
       type: "button",
@@ -1192,7 +1426,17 @@ function App({ t, openSession }) {
       }
     },
     t("exportJson")
-  ))))), /* @__PURE__ */ import_react3.default.createElement("section", { className: "mp-stats", "aria-label": t("title") }, /* @__PURE__ */ import_react3.default.createElement(StatCard, { label: t("statsPrompts"), value: stats.totalPrompts }), /* @__PURE__ */ import_react3.default.createElement(StatCard, { label: t("statsSessions"), value: stats.totalSessions }), /* @__PURE__ */ import_react3.default.createElement(StatCard, { label: t("statsFavorites"), value: stats.favorites }), /* @__PURE__ */ import_react3.default.createElement(StatCard, { label: t("statsTags"), value: stats.tags })), /* @__PURE__ */ import_react3.default.createElement("section", { className: "mp-toolbar", "aria-label": t("searchAria") }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-search-row" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-search-wrap" }, /* @__PURE__ */ import_react3.default.createElement(SearchIcon, { size: 18, className: "mp-search-icon" }), /* @__PURE__ */ import_react3.default.createElement(
+  ))))), /* @__PURE__ */ import_react4.default.createElement("section", { className: "mp-stats", "aria-label": t("title") }, /* @__PURE__ */ import_react4.default.createElement(StatCard, { label: t("statsPrompts"), value: stats.totalPrompts }), /* @__PURE__ */ import_react4.default.createElement(StatCard, { label: t("statsSessions"), value: stats.totalSessions }), /* @__PURE__ */ import_react4.default.createElement(StatCard, { label: t("statsFavorites"), value: stats.favorites }), /* @__PURE__ */ import_react4.default.createElement(StatCard, { label: t("statsTags"), value: stats.tags }), /* @__PURE__ */ import_react4.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-stat mp-stat-button",
+      onClick: () => setHiddenOpen(true),
+      title: t("hiddenStatsHint")
+    },
+    /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-stat-label" }, t("statsHidden")),
+    /* @__PURE__ */ import_react4.default.createElement("strong", { className: "mp-stat-value" }, stats.hiddenPrompts || 0)
+  )), /* @__PURE__ */ import_react4.default.createElement("section", { className: "mp-toolbar", "aria-label": t("searchAria") }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-search-row" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-search-wrap" }, /* @__PURE__ */ import_react4.default.createElement(SearchIcon, { size: 18, className: "mp-search-icon" }), /* @__PURE__ */ import_react4.default.createElement(
     "input",
     {
       ref: searchRef,
@@ -1205,7 +1449,7 @@ function App({ t, openSession }) {
       autoComplete: "off",
       spellCheck: "false"
     }
-  ), queryInput !== "" ? /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "mp-search-clear", onClick: clearSearch, "aria-label": t("clearSearch"), title: t("clearSearch") }, /* @__PURE__ */ import_react3.default.createElement(XIcon, { size: 15 })) : null, /* @__PURE__ */ import_react3.default.createElement("kbd", { className: "mp-kbd", "aria-hidden": "true" }, shortcutLabel())), /* @__PURE__ */ import_react3.default.createElement("label", { className: "mp-sort" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-sr-only" }, t("sort")), /* @__PURE__ */ import_react3.default.createElement("select", { className: "mp-select", value: sort, onChange: (event) => setSort(event.target.value), "aria-label": t("sort") }, /* @__PURE__ */ import_react3.default.createElement("option", { value: "newest" }, t("sortNewest")), /* @__PURE__ */ import_react3.default.createElement("option", { value: "oldest" }, t("sortOldest")), /* @__PURE__ */ import_react3.default.createElement("option", { value: "relevance" }, t("sortRelevance"))))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-filter-row" }, /* @__PURE__ */ import_react3.default.createElement(
+  ), queryInput !== "" ? /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "mp-search-clear", onClick: clearSearch, "aria-label": t("clearSearch"), title: t("clearSearch") }, /* @__PURE__ */ import_react4.default.createElement(XIcon, { size: 15 })) : null, /* @__PURE__ */ import_react4.default.createElement("kbd", { className: "mp-kbd", "aria-hidden": "true" }, shortcutLabel())), /* @__PURE__ */ import_react4.default.createElement("label", { className: "mp-sort" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-sr-only" }, t("sort")), /* @__PURE__ */ import_react4.default.createElement("select", { className: "mp-select", value: sort, onChange: (event) => setSort(event.target.value), "aria-label": t("sort") }, /* @__PURE__ */ import_react4.default.createElement("option", { value: "newest" }, t("sortNewest")), /* @__PURE__ */ import_react4.default.createElement("option", { value: "oldest" }, t("sortOldest")), /* @__PURE__ */ import_react4.default.createElement("option", { value: "relevance" }, t("sortRelevance"))))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-filter-row" }, /* @__PURE__ */ import_react4.default.createElement(
     "select",
     {
       className: "mp-select mp-select-wide",
@@ -1213,9 +1457,9 @@ function App({ t, openSession }) {
       onChange: (event) => setWorkspace(event.target.value),
       "aria-label": t("workspace")
     },
-    /* @__PURE__ */ import_react3.default.createElement("option", { value: "" }, t("allWorkspaces")),
-    workspaceOptions.map((option) => /* @__PURE__ */ import_react3.default.createElement("option", { key: option.path, value: option.path }, shortWorkspace(option.path, t), " (", option.count, ")"))
-  ), /* @__PURE__ */ import_react3.default.createElement("select", { className: "mp-select", value: days, onChange: (event) => setDays(event.target.value), "aria-label": t("time") }, /* @__PURE__ */ import_react3.default.createElement("option", { value: "0" }, t("allTime")), /* @__PURE__ */ import_react3.default.createElement("option", { value: "7" }, t("last7")), /* @__PURE__ */ import_react3.default.createElement("option", { value: "30" }, t("last30")), /* @__PURE__ */ import_react3.default.createElement("option", { value: "90" }, t("last90"))), /* @__PURE__ */ import_react3.default.createElement("select", { className: "mp-select", value: tag, onChange: handleTagSelect, "aria-label": t("tagsFilter") }, /* @__PURE__ */ import_react3.default.createElement("option", { value: "" }, t("allTags")), tagOptions.map((option) => /* @__PURE__ */ import_react3.default.createElement("option", { key: option.tag, value: option.tag }, option.tag, " (", option.count, ")"))), /* @__PURE__ */ import_react3.default.createElement(
+    /* @__PURE__ */ import_react4.default.createElement("option", { value: "" }, t("allWorkspaces")),
+    workspaceOptions.map((option) => /* @__PURE__ */ import_react4.default.createElement("option", { key: option.path, value: option.path }, shortWorkspace(option.path, t), " (", option.count, ")"))
+  ), /* @__PURE__ */ import_react4.default.createElement("select", { className: "mp-select", value: days, onChange: (event) => setDays(event.target.value), "aria-label": t("time") }, /* @__PURE__ */ import_react4.default.createElement("option", { value: "0" }, t("allTime")), /* @__PURE__ */ import_react4.default.createElement("option", { value: "7" }, t("last7")), /* @__PURE__ */ import_react4.default.createElement("option", { value: "30" }, t("last30")), /* @__PURE__ */ import_react4.default.createElement("option", { value: "90" }, t("last90"))), /* @__PURE__ */ import_react4.default.createElement("select", { className: "mp-select", value: tag, onChange: handleTagSelect, "aria-label": t("tagsFilter") }, /* @__PURE__ */ import_react4.default.createElement("option", { value: "" }, t("allTags")), tagOptions.map((option) => /* @__PURE__ */ import_react4.default.createElement("option", { key: option.tag, value: option.tag }, option.tag, " (", option.count, ")"))), /* @__PURE__ */ import_react4.default.createElement(
     "button",
     {
       type: "button",
@@ -1223,9 +1467,9 @@ function App({ t, openSession }) {
       "aria-pressed": favoriteOnly,
       onClick: () => setFavoriteOnly((value) => !value)
     },
-    /* @__PURE__ */ import_react3.default.createElement(StarIcon, { size: 15, filled: favoriteOnly }),
-    /* @__PURE__ */ import_react3.default.createElement("span", null, t("onlyFavorites"))
-  ), hasActiveFilters ? /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "mp-link-btn", onClick: clearFilters }, t("clearFilters")) : null)), data && data.storageAvailable === false ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-banner mp-banner-warn", role: "status" }, /* @__PURE__ */ import_react3.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("strong", null, t("storageUnavailableTitle")), /* @__PURE__ */ import_react3.default.createElement("p", null, t("storageUnavailableBody").replace("{detail}", data.storageError || "")))) : null, data?.syncError ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react3.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("strong", null, t("syncErrorTitle")), /* @__PURE__ */ import_react3.default.createElement("p", null, t("syncErrorBody").replace("{detail}", data.syncError))), /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "mp-btn", onClick: handleRefresh, disabled: refreshing }, t("retry"))) : null, error !== "" && hasItems ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react3.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("strong", null, t("errorTitle")), /* @__PURE__ */ import_react3.default.createElement("p", null, error)), /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-layout" }, /* @__PURE__ */ import_react3.default.createElement("aside", { className: "mp-sessions", "aria-label": t("sessions") }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-panel-head" }, /* @__PURE__ */ import_react3.default.createElement("span", null, t("sessions")), hasActiveFilters ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-panel-hint" }, t("matchedSessionsHint")) : null), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-session-list" }, /* @__PURE__ */ import_react3.default.createElement(
+    /* @__PURE__ */ import_react4.default.createElement(StarIcon, { size: 15, filled: favoriteOnly }),
+    /* @__PURE__ */ import_react4.default.createElement("span", null, t("onlyFavorites"))
+  ), hasActiveFilters ? /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "mp-link-btn", onClick: clearFilters }, t("clearFilters")) : null)), data && data.storageAvailable === false ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-banner mp-banner-warn", role: "status" }, /* @__PURE__ */ import_react4.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("strong", null, t("storageUnavailableTitle")), /* @__PURE__ */ import_react4.default.createElement("p", null, t("storageUnavailableBody").replace("{detail}", data.storageError || "")))) : null, data?.syncError ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react4.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("strong", null, t("syncErrorTitle")), /* @__PURE__ */ import_react4.default.createElement("p", null, t("syncErrorBody").replace("{detail}", data.syncError))), /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "mp-btn", onClick: handleRefresh, disabled: refreshing }, t("retry"))) : null, error !== "" && hasItems ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react4.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("strong", null, t("errorTitle")), /* @__PURE__ */ import_react4.default.createElement("p", null, error)), /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-layout" }, /* @__PURE__ */ import_react4.default.createElement("aside", { className: "mp-sessions", "aria-label": t("sessions") }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-panel-head" }, /* @__PURE__ */ import_react4.default.createElement("span", null, t("sessions")), hasActiveFilters ? /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-panel-hint" }, t("matchedSessionsHint")) : null), /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-session-list" }, /* @__PURE__ */ import_react4.default.createElement(
     "button",
     {
       type: "button",
@@ -1233,9 +1477,9 @@ function App({ t, openSession }) {
       onClick: () => setSessionId(null),
       "aria-pressed": sessionId === null
     },
-    /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-session-main" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-session-title" }, t("allSessions"))),
-    /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-count-badge" }, data ? data.allMatchedTotal : "—")
-  ), visibleSessions.map((session) => /* @__PURE__ */ import_react3.default.createElement(
+    /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-session-main" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-session-title" }, t("allSessions"))),
+    /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-count-badge" }, data ? data.allMatchedTotal : "—")
+  ), visibleSessions.map((session) => /* @__PURE__ */ import_react4.default.createElement(
     "button",
     {
       type: "button",
@@ -1245,9 +1489,20 @@ function App({ t, openSession }) {
       "aria-pressed": sessionId === session.id,
       title: session.cwd ? `${session.title || t("untitledSession")} — ${session.cwd}` : session.title || t("untitledSession")
     },
-    /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-session-main" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-session-title" }, session.title || t("untitledSession")), /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-session-meta" }, shortWorkspace(session.cwd, t), " · ", formatRelative(session.lastAt, t))),
-    /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-count-badge" }, session.matchedCount)
-  )), data && sessions.length === 0 ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-side-empty" }, t("emptyTitle")) : null, data && sessions.length > 0 && visibleSessions.length === 0 ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-side-empty" }, t("noSessionMatches")) : null)), /* @__PURE__ */ import_react3.default.createElement("main", { className: "mp-main" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-main-head" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-main-heading" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-kicker" }, sessionId ? t("sessionLabel") : t("archiveKicker")), /* @__PURE__ */ import_react3.default.createElement("h2", { className: "mp-main-title", title: selectedTitle }, selectedTitle), selectedSession?.cwd ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-workspace", title: selectedSession.cwd }, /* @__PURE__ */ import_react3.default.createElement(FolderIcon, { size: 14 }), /* @__PURE__ */ import_react3.default.createElement("span", null, selectedSession.cwd)) : null), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-result-meta", "aria-live": "polite" }, loading && data ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-loading-dot", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react3.default.createElement("span", null, !data ? t("loadingHistory") : hasActiveFilters ? t("matchedCount").replace("{n}", String(data.total)) : t("promptsCount").replace("{n}", String(data.total))))), showInitialLoading ? /* @__PURE__ */ import_react3.default.createElement(SkeletonCards, { t }) : null, showErrorState ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-empty", role: "alert" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react3.default.createElement(AlertIcon, { size: 24 })), /* @__PURE__ */ import_react3.default.createElement("h3", { className: "mp-empty-title" }, t("errorTitle")), /* @__PURE__ */ import_react3.default.createElement("p", { className: "mp-empty-body" }, error || t("errorBody")), /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, showEmptyState ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-empty" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react3.default.createElement(InboxIcon, { size: 26 })), /* @__PURE__ */ import_react3.default.createElement("h3", { className: "mp-empty-title" }, archiveEmpty ? t("emptyTitle") : t("emptyFilteredTitle")), /* @__PURE__ */ import_react3.default.createElement("p", { className: "mp-empty-body" }, archiveEmpty ? t("emptyBody") : t("emptyFilteredBody")), !archiveEmpty ? /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: clearFilters }, t("clearFilters")) : /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: handleRefresh, disabled: refreshing }, refreshing ? t("refreshing") : t("refresh"))) : null, hasItems ? /* @__PURE__ */ import_react3.default.createElement("div", { className: `mp-card-list${loading ? " is-refreshing" : ""}` }, items.map((item) => /* @__PURE__ */ import_react3.default.createElement(
+    /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-session-main" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-session-title" }, session.title || t("untitledSession")), /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-session-meta" }, shortWorkspace(session.cwd, t), " · ", formatRelative(session.lastAt, t))),
+    /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-count-badge" }, session.matchedCount)
+  )), data && sessions.length === 0 ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-side-empty" }, allHidden ? t("allHiddenSide") : t("emptyTitle")) : null, data && sessions.length > 0 && visibleSessions.length === 0 ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-side-empty" }, t("noSessionMatches")) : null)), /* @__PURE__ */ import_react4.default.createElement("main", { className: "mp-main" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-main-head" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-main-heading" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-kicker" }, sessionId ? t("sessionLabel") : t("archiveKicker")), /* @__PURE__ */ import_react4.default.createElement("h2", { className: "mp-main-title", title: selectedTitle }, selectedTitle), selectedSession?.cwd ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-workspace", title: selectedSession.cwd }, /* @__PURE__ */ import_react4.default.createElement(FolderIcon, { size: 14 }), /* @__PURE__ */ import_react4.default.createElement("span", null, selectedSession.cwd)) : null), /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-main-head-side" }, selectedSession ? /* @__PURE__ */ import_react4.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-btn mp-btn-ghost",
+      onClick: () => void handleHideSession(selectedSession.id),
+      disabled: data?.storageAvailable === false,
+      title: data?.storageAvailable === false ? t("storageUnavailableTitle") : t("hideSession")
+    },
+    /* @__PURE__ */ import_react4.default.createElement(EyeOffIcon, { size: 16 }),
+    /* @__PURE__ */ import_react4.default.createElement("span", null, t("hideSession"))
+  ) : null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-result-meta", "aria-live": "polite" }, loading && data ? /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-loading-dot", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react4.default.createElement("span", null, !data ? t("loadingHistory") : hasActiveFilters ? t("matchedCount").replace("{n}", String(data.total)) : t("promptsCount").replace("{n}", String(data.total)))))), showInitialLoading ? /* @__PURE__ */ import_react4.default.createElement(SkeletonCards, { t }) : null, showErrorState ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-empty", role: "alert" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react4.default.createElement(AlertIcon, { size: 24 })), /* @__PURE__ */ import_react4.default.createElement("h3", { className: "mp-empty-title" }, t("errorTitle")), /* @__PURE__ */ import_react4.default.createElement("p", { className: "mp-empty-body" }, error || t("errorBody")), /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, showEmptyState ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-empty" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-empty-icon" }, allHidden ? /* @__PURE__ */ import_react4.default.createElement(EyeOffIcon, { size: 26 }) : /* @__PURE__ */ import_react4.default.createElement(InboxIcon, { size: 26 })), /* @__PURE__ */ import_react4.default.createElement("h3", { className: "mp-empty-title" }, allHidden ? t("allHiddenTitle") : archiveEmpty ? t("emptyTitle") : t("emptyFilteredTitle")), /* @__PURE__ */ import_react4.default.createElement("p", { className: "mp-empty-body" }, allHidden ? t("allHiddenBody").replace("{n}", String(stats.hiddenPrompts || 0)) : archiveEmpty ? t("emptyBody") : t("emptyFilteredBody")), allHidden ? /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => setHiddenOpen(true) }, t("openHiddenManager")) : !archiveEmpty ? /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: clearFilters }, t("clearFilters")) : /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: handleRefresh, disabled: refreshing }, refreshing ? t("refreshing") : t("refresh"))) : null, hasItems ? /* @__PURE__ */ import_react4.default.createElement("div", { className: `mp-card-list${loading ? " is-refreshing" : ""}` }, items.map((item) => /* @__PURE__ */ import_react4.default.createElement(
     PromptCard,
     {
       key: item.id,
@@ -1258,10 +1513,35 @@ function App({ t, openSession }) {
       storageAvailable: data?.storageAvailable !== false,
       onCopy: handleCopy,
       onPatch: handleAnnotation,
+      onHide: handleHidePrompt,
       onOpen: handleOpen,
       onTagClick: handleTagClick
     }
-  ))) : null, hasItems && data?.hasMore ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-load-more-wrap" }, /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "mp-btn mp-load-more", onClick: () => void handleLoadMore(), disabled: loadingMore || loading }, loadingMore ? t("loadingMore") : t("loadMore"))) : null, hasItems && data && !data.hasMore && !loading ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-end" }, t("endOfList")) : null)), /* @__PURE__ */ import_react3.default.createElement("footer", { className: "mp-footer" }, t("archiveFooter"))), toast ? /* @__PURE__ */ import_react3.default.createElement("div", { className: `mp-toast mp-toast-${toast.tone}`, role: toast.tone === "error" ? "alert" : "status", "aria-live": "polite" }, toast.tone === "success" ? /* @__PURE__ */ import_react3.default.createElement(CheckIcon, { size: 17 }) : /* @__PURE__ */ import_react3.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react3.default.createElement("span", null, toast.message)) : null);
+  ))) : null, hasItems && data?.hasMore ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-load-more-wrap" }, /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "mp-btn mp-load-more", onClick: () => void handleLoadMore(), disabled: loadingMore || loading }, loadingMore ? t("loadingMore") : t("loadMore"))) : null, hasItems && data && !data.hasMore && !loading ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-end" }, t("endOfList")) : null)), /* @__PURE__ */ import_react4.default.createElement("footer", { className: "mp-footer" }, t("archiveFooter"))), toast ? /* @__PURE__ */ import_react4.default.createElement("div", { className: `mp-toast mp-toast-${toast.tone}`, role: toast.tone === "error" ? "alert" : "status", "aria-live": "polite" }, toast.tone === "success" ? /* @__PURE__ */ import_react4.default.createElement(CheckIcon, { size: 17 }) : /* @__PURE__ */ import_react4.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react4.default.createElement("span", null, toast.message), toast.action ? /* @__PURE__ */ import_react4.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-toast-action",
+      onClick: () => {
+        const action = toast.action;
+        clearTimeout(toastTimer.current);
+        setToast(null);
+        action.onClick();
+      }
+    },
+    toast.action.label
+  ) : null) : null, /* @__PURE__ */ import_react4.default.createElement(
+    HiddenManager,
+    {
+      t,
+      open: hiddenOpen,
+      onClose: () => setHiddenOpen(false),
+      reloadKey,
+      storageAvailable: data?.storageAvailable !== false,
+      onUnhidePrompt: handleUnhidePrompt,
+      onUnhideSession: handleUnhideSession
+    }
+  ));
 }
 
 // src/client/locales.js
@@ -1363,7 +1643,33 @@ var zh = {
   archiveFooter: "提示词原文以 DSH 会话日志为准；收藏、标签和备注仅保存在本机。",
   matchedSessionsHint: "只显示命中的会话",
   searchClearHint: "按 Esc 清除",
-  tagsEmpty: "还没有标签，点卡片上的“标签”添加。"
+  tagsEmpty: "还没有标签，点卡片上的“标签”添加。",
+  statsHidden: "已屏蔽",
+  hiddenStatsHint: "查看并恢复已屏蔽的提示词和会话",
+  hidePrompt: "屏蔽此提示词",
+  hideSession: "屏蔽这个会话",
+  hiddenPromptToast: "已屏蔽此提示词",
+  hiddenSessionToast: "已屏蔽这个会话",
+  undo: "撤销",
+  unhideLayerDone: "已取消这层屏蔽",
+  unhideSessionDone: "已取消会话屏蔽",
+  hiddenManagerTitle: "已屏蔽",
+  hiddenManagerSubtitle: "被屏蔽的提示词和会话不会出现在列表、搜索、统计和导出里；在这里可以取消屏蔽。",
+  hiddenLoadFailed: "加载已屏蔽内容失败",
+  hiddenEmpty: "没有被屏蔽的提示词或会话。",
+  hiddenSessionsTitle: "已屏蔽的会话",
+  hiddenPromptsTitle: "已屏蔽的提示词",
+  hiddenSessionPromptCount: "{n} 条提示词",
+  unhideSession: "取消会话屏蔽",
+  unhidePrompt: "取消提示词屏蔽",
+  hiddenByPrompt: "提示词屏蔽",
+  hiddenBySession: "会话屏蔽",
+  hiddenBySessionHint: "所属会话已屏蔽，需先取消会话屏蔽",
+  allHiddenTitle: "提示词都被屏蔽了",
+  allHiddenBody: "当前有 {n} 条提示词被屏蔽，所以这里看起来是空的。可以在“已屏蔽”里恢复。",
+  allHiddenSide: "提示词都被屏蔽了",
+  openHiddenManager: "查看已屏蔽",
+  close: "关闭"
 };
 var en = {
   panel: "My prompts",
@@ -1463,7 +1769,33 @@ var en = {
   archiveFooter: "Prompt text comes from DSH session logs; favorites, tags and notes stay on this machine.",
   matchedSessionsHint: "Only matching sessions are shown",
   searchClearHint: "Press Esc to clear",
-  tagsEmpty: "No tags yet. Use “Tags” on a prompt card to add one."
+  tagsEmpty: "No tags yet. Use “Tags” on a prompt card to add one.",
+  statsHidden: "Hidden",
+  hiddenStatsHint: "View and restore hidden prompts and sessions",
+  hidePrompt: "Hide prompt",
+  hideSession: "Hide session",
+  hiddenPromptToast: "Prompt hidden",
+  hiddenSessionToast: "Session hidden",
+  undo: "Undo",
+  unhideLayerDone: "This layer of hiding was removed",
+  unhideSessionDone: "Session unhidden",
+  hiddenManagerTitle: "Hidden items",
+  hiddenManagerSubtitle: "Hidden prompts and sessions are left out of the list, search, stats and export. Restore them here.",
+  hiddenLoadFailed: "Could not load hidden items",
+  hiddenEmpty: "No hidden prompts or sessions.",
+  hiddenSessionsTitle: "Hidden sessions",
+  hiddenPromptsTitle: "Hidden prompts",
+  hiddenSessionPromptCount: "{n} prompts",
+  unhideSession: "Unhide session",
+  unhidePrompt: "Unhide prompt",
+  hiddenByPrompt: "Hidden prompt",
+  hiddenBySession: "Hidden session",
+  hiddenBySessionHint: "The session is hidden — unhide the session first",
+  allHiddenTitle: "All prompts are hidden",
+  allHiddenBody: "{n} prompts are hidden, so the archive looks empty. Restore them from Hidden items.",
+  allHiddenSide: "All prompts are hidden",
+  openHiddenManager: "View hidden",
+  close: "Close"
 };
 
 // src/client/index.jsx

@@ -135,6 +135,15 @@ export function parseTerms(query) {
   return unique.slice(0, 12)
 }
 
+export function isSessionHidden(sessionId, hiddenSessions) {
+  return hiddenSessions != null && typeof hiddenSessions.has === 'function' && hiddenSessions.has(sessionId) === true
+}
+
+/** True when either the prompt itself or its whole session is hidden. */
+export function isPromptHidden(prompt, annotation, hiddenSessions) {
+  return annotation?.hidden === true || isSessionHidden(prompt.sessionId, hiddenSessions)
+}
+
 function matchesPrompt(prompt, session, annotation, filters, lowerTerms) {
   const workspace = filters.workspace
   if (typeof workspace === 'string' && workspace !== '' && (session.cwd ?? '') !== workspace) return false
@@ -187,7 +196,7 @@ function sortMatched(matched, sort, terms) {
  * except the selected session, so the left rail can show match counts while
  * one session is open.
  */
-export function selectPrompts(sessions, annotations, filters = {}) {
+export function selectPrompts(sessions, annotations, filters = {}, hiddenSessions = null) {
   const terms = Array.isArray(filters.terms) ? filters.terms : parseTerms(filters.q)
   const lowerTerms = terms.map(term => term.toLowerCase())
   const selectedSession = typeof filters.sessionId === 'string' && filters.sessionId !== '' ? filters.sessionId : null
@@ -196,8 +205,11 @@ export function selectPrompts(sessions, annotations, filters = {}) {
   let allMatchedTotal = 0
   for (const session of sessions.values()) {
     if (!session.prompts || session.prompts.length === 0) continue
+    if (isSessionHidden(session.id, hiddenSessions)) continue
+    const visiblePrompts = session.prompts.filter(prompt => annotations.get(prompt.id)?.hidden !== true)
+    if (visiblePrompts.length === 0) continue
     let count = 0
-    for (const prompt of session.prompts) {
+    for (const prompt of visiblePrompts) {
       const annotation = annotations.get(prompt.id) ?? null
       if (!matchesPrompt(prompt, session, annotation, filters, lowerTerms)) continue
       count += 1
@@ -212,7 +224,7 @@ export function selectPrompts(sessions, annotations, filters = {}) {
       cwd: session.cwd ?? null,
       createdAt: session.createdAt,
       lastAt: session.lastAt,
-      promptCount: session.prompts.length,
+      promptCount: visiblePrompts.length,
       matchedCount: count,
     })
   }
@@ -238,23 +250,37 @@ export function serializePrompt(item) {
 }
 
 /** Global counts and filter options for the page chrome. */
-export function buildFacets(sessions, annotations) {
+export function buildFacets(sessions, annotations, hiddenSessions = null) {
   let totalPrompts = 0
   let totalSessions = 0
   let favorites = 0
+  let hiddenPrompts = 0
+  let hiddenSessionCount = 0
   const tagCounts = new Map()
   const workspaceCounts = new Map()
   for (const session of sessions.values()) {
     const prompts = Array.isArray(session.prompts) ? session.prompts : []
     if (prompts.length === 0) continue
-    totalSessions += 1
-    totalPrompts += prompts.length
-    if (session.cwd) workspaceCounts.set(session.cwd, (workspaceCounts.get(session.cwd) ?? 0) + prompts.length)
+    if (isSessionHidden(session.id, hiddenSessions)) {
+      hiddenSessionCount += 1
+      hiddenPrompts += prompts.length
+      continue
+    }
+    let visiblePrompts = 0
     for (const prompt of prompts) {
       const annotation = annotations.get(prompt.id)
+      if (annotation?.hidden === true) {
+        hiddenPrompts += 1
+        continue
+      }
+      visiblePrompts += 1
       if (annotation?.favorite === true) favorites += 1
       for (const tag of annotation?.tags ?? []) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1)
     }
+    if (visiblePrompts === 0) continue
+    totalSessions += 1
+    totalPrompts += visiblePrompts
+    if (session.cwd) workspaceCounts.set(session.cwd, (workspaceCounts.get(session.cwd) ?? 0) + visiblePrompts)
   }
   const tags = [...tagCounts.entries()]
     .map(([tag, count]) => ({ tag, count }))
@@ -263,19 +289,19 @@ export function buildFacets(sessions, annotations) {
     .map(([path, count]) => ({ path, count }))
     .sort((a, b) => a.path.localeCompare(b.path))
   return {
-    stats: { totalPrompts, totalSessions, favorites, tags: tags.length },
+    stats: { totalPrompts, totalSessions, favorites, tags: tags.length, hiddenPrompts, hiddenSessions: hiddenSessionCount },
     tagCounts: tags,
     workspaces,
   }
 }
 
-export function queryState(sessions, annotations, filters, page = 1, pageSize = 40) {
-  const result = selectPrompts(sessions, annotations, filters)
+export function queryState(sessions, annotations, filters, page = 1, pageSize = 40, hiddenSessions = null) {
+  const result = selectPrompts(sessions, annotations, filters, hiddenSessions)
   const safePageSize = Math.min(100, Math.max(1, Number(pageSize) || 40))
   const safePage = Math.min(1_000_000, Math.max(1, Number(page) || 1))
   const start = (safePage - 1) * safePageSize
   const items = result.items.slice(start, start + safePageSize).map(serializePrompt)
-  const facets = buildFacets(sessions, annotations)
+  const facets = buildFacets(sessions, annotations, hiddenSessions)
   return {
     items,
     total: result.total,

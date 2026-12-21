@@ -24,7 +24,7 @@ test('applies patches, removes empty annotations, and serializes views', () => {
   assert.deepEqual(added.tags, ['code'])
   assert.equal(added.note, 'remember this')
   assert.equal(typeof added.updatedAt, 'number')
-  assert.deepEqual(annotationView(added), { favorite: true, tags: ['code'], note: 'remember this', updatedAt: added.updatedAt })
+  assert.deepEqual(annotationView(added), { favorite: true, tags: ['code'], note: 'remember this', hidden: false, updatedAt: added.updatedAt })
   assert.equal(annotationHasContent(added), true)
   const changed = applyAnnotationPatch(added, { favorite: false, note: '' })
   assert.deepEqual(changed.tags, ['code'])
@@ -33,6 +33,22 @@ test('applies patches, removes empty annotations, and serializes views', () => {
   const cleared = applyAnnotationPatch(changed, { tags: [] })
   assert.equal(cleared, null)
   assert.equal(annotationView(null), null)
+})
+
+test('supports hidden-only annotations and keeps them until cleared', () => {
+  const hidden = applyAnnotationPatch(undefined, { hidden: true })
+  assert.equal(hidden.hidden, true)
+  assert.equal(hidden.favorite, false)
+  assert.equal(annotationHasContent(hidden), true)
+  assert.equal(annotationView(hidden).hidden, true)
+  assert.equal(annotationProblem({ hidden: true }), null)
+  assert.match(annotationProblem({ hidden: 'yes' }), /boolean/)
+  assert.throws(() => applyAnnotationPatch(undefined, { hidden: 'yes' }), /boolean/)
+  const withNote = applyAnnotationPatch(hidden, { note: 'keep' })
+  const unhidden = applyAnnotationPatch(withNote, { hidden: false })
+  assert.equal(unhidden.hidden, false)
+  assert.equal(unhidden.note, 'keep')
+  assert.equal(applyAnnotationPatch(hidden, { hidden: false }), null)
 })
 
 test('rejects unknown fields and invalid stored data', () => {

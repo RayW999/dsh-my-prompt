@@ -4,6 +4,7 @@ import {
   ClockIcon,
   CopyIcon,
   ExternalIcon,
+  EyeOffIcon,
   NoteIcon,
   StarIcon,
   TagIcon,
@@ -29,6 +30,7 @@ export function PromptCard({
   storageAvailable,
   onCopy,
   onPatch,
+  onHide,
   onOpen,
   onTagClick,
 }) {
@@ -192,6 +194,16 @@ export function PromptCard({
         >
           <NoteIcon size={16} />
           <span>{t('note')}</span>
+        </button>
+        <button
+          type="button"
+          className="mp-btn mp-btn-ghost"
+          disabled={!storageAvailable}
+          title={storageAvailable ? t('hidePrompt') : t('storageUnavailableTitle')}
+          onClick={() => onHide(item)}
+        >
+          <EyeOffIcon size={16} />
+          <span>{t('hidePrompt')}</span>
         </button>
         <span className="mp-spacer" />
         <button type="button" className="mp-btn mp-btn-ghost" onClick={() => onOpen(item)}>
