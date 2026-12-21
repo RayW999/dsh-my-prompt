@@ -6,6 +6,16 @@
 
 [中文说明](README.zh-CN.md) · [Roadmap](ROADMAP.md) · [Details](docs/DETAIL.md)
 
+## Screenshots
+
+Synthetic demo data, rendered from the real plugin UI in an isolated local harness.
+
+![Prompt archive overview](assets/screenshots/archive-overview.png)
+
+![Search results with highlighted matches](assets/screenshots/search-results.png)
+
+![English UI](assets/screenshots/archive-overview-en.png)
+
 ## What it does
 
 - **Builds the archive automatically** from every session in the current DSH profile. Only human prompts (`user/message` with `source.kind === "user"`) are included; assistant replies, tool results, system injections and subagent prompts are left out.
@@ -18,9 +28,23 @@
 
 ## Install
 
-> Status: 0.1.0, developed and tested against DSH `0.3.0-rc.4` on Windows. Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). It is not published to npm yet.
+> Status: 0.1.0, developed and tested against DSH `0.3.0-rc.4` on Windows. Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). Published on npm as [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt).
 
-For local development, install this folder through DSH's plugin manager as a local bundle. After publishing to npm, install `dsh-my-prompt` through the DSH plugin manager.
+### From npm
+
+```sh
+dsh plugin --profile desktop add dsh-my-prompt
+```
+
+You can also install it from DSH's plugin manager. If the newest release is not picked up yet (pnpm ignores versions published in the last 24 hours), pin the version:
+
+```sh
+dsh plugin --profile desktop add dsh-my-prompt@0.1.0
+```
+
+### From a local checkout
+
+For local development, install this folder through DSH's plugin manager as a local bundle.
 
 Requirements:
 
@@ -84,9 +108,9 @@ No runtime dependencies are loaded besides React from DSH's own module table. Th
 ## Status and roadmap
 
 - `0.1.0` — archive, search, one-click copy, favorites/tags/notes, export, live update.
-- Next: personal prompt library (`0.2`), bundled curated prompt packs (`0.3`), richer search and batch tools (`0.4`).
+- Next: noise reduction and hiding (`0.2`), personal prompt library (`0.3`), bundled curated prompt packs (`0.4`), richer search and batch tools (`0.5`), workflow integrations (`0.6`).
 
-See [ROADMAP.md](ROADMAP.md) for the planned module boundaries and what is intentionally out of scope. The project is not listed in `awesome-dsh-plugin` yet; the repository URL is set, but sanitized screenshots and the awesome-list contribution requirements still need to be completed (including the repository-age rule and YAML-only entry).
+See [ROADMAP.md](ROADMAP.md) for the planned module boundaries and what is intentionally out of scope. The project is not listed in `awesome-dsh-plugin` yet; the entry is prepared and the repository-age rule is the remaining gate.
 
 ## License
 

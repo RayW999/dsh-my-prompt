@@ -6,6 +6,16 @@
 
 [English README](README.md) · [路线图](ROADMAP.md) · [功能详情](docs/DETAIL.md)
 
+## 截图
+
+以下截图使用合成演示数据，由真实的插件界面在本地隔离环境中渲染。
+
+![提示词档案总览](assets/screenshots/archive-overview.png)
+
+![搜索结果与命中高亮](assets/screenshots/search-results.png)
+
+![英文界面](assets/screenshots/archive-overview-en.png)
+
 ## 功能介绍
 
 - **自动归档**：读取当前 DSH profile 的所有会话，只收录人工发出的提示词（`user/message` 且 `source.kind === "user"`）；助手回复、工具结果、系统注入和子 Agent 的提示词不会混进来。
@@ -18,9 +28,23 @@
 
 ## 安装
 
-> 当前版本 `0.1.0`，在 Windows 上针对 DSH `0.3.0-rc.4` 开发和验证。代码仓库：[RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt)。**尚未发布到 npm**。
+> 当前版本 `0.1.0`，在 Windows 上针对 DSH `0.3.0-rc.4` 开发和验证。代码仓库：[RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt)。已发布到 npm：[`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt)。
 
-本地开发时，用 DSH 的插件管理器把这个目录作为本地 bundle 安装。发布到 npm 之后，在插件管理器里安装 `dsh-my-prompt` 即可。
+### 从 npm 安装
+
+```sh
+dsh plugin --profile desktop add dsh-my-prompt
+```
+
+也可以在 DSH 的插件管理器里安装。如果刚发布的版本还没被选到（pnpm 会忽略发布未满 24 小时的版本），请指定版本号：
+
+```sh
+dsh plugin --profile desktop add dsh-my-prompt@0.1.0
+```
+
+### 从本地目录安装
+
+本地开发时，用 DSH 的插件管理器把这个目录作为本地 bundle 安装。
 
 依赖：
 
@@ -82,9 +106,9 @@ tests/                       node:test 单元测试和 HTTP 集成测试
 ## 状态和后续计划
 
 - `0.1.0`：历史归档、搜索、一键复制、收藏/标签/备注、导出、实时更新。
-- 下一步：个人提示词库（0.2）、随包发布的精选提示词包（0.3）、更丰富的检索与批量操作（0.4）。
+- 下一步：屏蔽与降噪（0.2）、个人提示词库（0.3）、随包发布的精选提示词包（0.4）、更丰富的检索与批量操作（0.5）、工作流集成与多来源（0.6）。
 
-具体模块边界、预留字段与社区投稿前检查见 [ROADMAP.md](ROADMAP.md)。代码仓库已经建立；本插件尚未提交到 `awesome-dsh-plugin`，投稿前还需要提供脱敏后的截图，并核对届时最新的贡献指南（含仓库创建时长、只改 YAML 条目、位图图标等要求）。
+具体模块边界、预留字段与社区投稿前检查见 [ROADMAP.md](ROADMAP.md)。代码仓库已经建立；截图与 awesome 投稿条目已准备好，本插件尚未提交到 `awesome-dsh-plugin`（需等仓库创建满 1 天）。
 
 ## 许可证
 
