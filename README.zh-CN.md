@@ -28,11 +28,11 @@
 
 ## 安装
 
-> 当前版本 `0.1.0`，在 Windows 上针对 DSH `0.3.0-rc.4` 开发和验证。代码仓库：[RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt)。npm 包 [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) 的发布待完成一次性浏览器验证。
+> 当前版本 `0.1.0`，在 Windows 上针对 DSH `0.3.0-rc.4` 开发和验证。代码仓库：[RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt)。已发布到 npm：[`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt)（0.1.0）。
 
 ### 从 npm 安装
 
-npm 发布完成后，用下面的命令安装：
+用下面的命令安装：
 
 ```sh
 dsh plugin --profile desktop add dsh-my-prompt

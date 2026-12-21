@@ -28,11 +28,11 @@ Synthetic demo data, rendered from the real plugin UI in an isolated local harne
 
 ## Install
 
-> Status: 0.1.0, developed and tested against DSH `0.3.0-rc.4` on Windows. Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). npm publication of [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) is pending a one-time browser verification.
+> Status: 0.1.0, developed and tested against DSH `0.3.0-rc.4` on Windows. Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). Published on npm as [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) (0.1.0).
 
 ### From npm
 
-Once the npm release is live, install it with:
+Install it with:
 
 ```sh
 dsh plugin --profile desktop add dsh-my-prompt
