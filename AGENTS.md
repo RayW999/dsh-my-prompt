@@ -20,5 +20,5 @@ Read `ROADMAP.md` before adding a feature (module boundaries and reserved storag
 
 - `npm run build` — rebuild `client.js` from `src/client/*.jsx`.
 - `npm run check` — manifest, locale, bundle and registration checks.
-- `npm test` — host unit + HTTP integration tests (16 at the 0.1.0 baseline). In the Windows DSH sandbox the test runner's child-process spawn fails with `EPERM`; run the same suite in-process with `node --test --test-isolation=none tests/*.test.mjs`.
-- Baseline: version 0.1.0 at commit `dfa5f12` (2026-12-22), Node 24 / npm 11, only devDependency is esbuild.
+- `npm test` — host unit + HTTP integration tests (22 at the 0.1.1 baseline). In the Windows DSH sandbox the test runner's child-process spawn fails with `EPERM`; run the same suite in-process with `node --test --test-isolation=none tests/*.test.mjs`.
+- Baseline: version 0.1.1 (2026-12-22), Node 24 / npm 11, only devDependency is esbuild.
