@@ -2,7 +2,7 @@
 
 Maintenance home: this repository (workspace `dsh-my-prompt`) is the single maintenance workspace and conversation for the `dsh-my-prompt` DSH plugin. `origin` is https://github.com/RayW999/dsh-my-prompt; work lands on `main`.
 
-Read `ROADMAP.md` before adding a feature (module boundaries and reserved storage fields) and `docs/DETAIL.md` for the user-facing contract.
+Read `ROADMAP.md` before adding a feature (module boundaries and reserved storage fields) and `docs/DETAIL.md` for the user-facing contract. Before a release or community submission, read `docs/RELEASE_CHECKLIST.md` for verified state, gaps, exact dates and the validated awesome-list entry.
 
 ## Product contract
 

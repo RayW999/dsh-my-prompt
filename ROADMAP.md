@@ -76,7 +76,7 @@ src/client/Icons.jsx 等     样式、图标、文案、API 封装
 
 - [x] 仓库已创建：[RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt)；`package.json` 已填 `repository` / `homepage` / `bugs`。
 - [x] Git 仓库加上 `dsh-plugin` topic（见仓库页面）。
-- 用干净 profile 实测安装与卸载；补充真实截图（需要先把个人数据替换成演示数据）。
-- 仓库创建于 2026-12-21，至少满 1 天后才能投稿。
+- 用干净 profile 实测安装与卸载；用合成演示数据制作公开截图（不截取真实用户数据或真实界面）。详见 `docs/RELEASE_CHECKLIST.md`。
+- 仓库创建于 2026-12-21T15:55:28Z，至少满 1 天后才能投稿（最早 2026-12-22T15:55:28Z，北京时间 23:55:28）。
 - 投稿时只改 `data/plugins/<owner>__dsh-my-prompt.yml`，不要手改自动生成的 README。
 - 按 awesome 列表当前贡献指南核对图标（GitHub 托管的位图 PNG）、描述（单行、句号结尾）、分类（暂定 `session`）以及是否与已有插件差异化。
