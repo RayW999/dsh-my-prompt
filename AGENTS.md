@@ -4,6 +4,8 @@ Maintenance home: this repository (workspace `dsh-my-prompt`) is the single main
 
 Read `ROADMAP.md` before adding a feature (module boundaries and reserved storage fields) and `docs/DETAIL.md` for the user-facing contract. Before a release or community submission, read `docs/RELEASE_CHECKLIST.md` for verified state, gaps, exact dates and the validated awesome-list entry.
 
+`local/` is a gitignored, local-only planning and communication folder (user directions, evaluations, upgrade plan). Never commit it or copy its contents into public files unless the user explicitly approves.
+
 ## Product contract
 
 - Session logs are read-only: the plugin never appends to or deletes sessions; the archive index is derived in memory.
