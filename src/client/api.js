@@ -1,0 +1,64 @@
+const API = '/dsh-my-prompt/api'
+
+function queryParams(filters = {}, page = 1, pageSize = 40) {
+  const params = new URLSearchParams()
+  if (filters.q) params.set('q', filters.q)
+  if (filters.sessionId) params.set('sessionId', filters.sessionId)
+  if (filters.workspace) params.set('workspace', filters.workspace)
+  if (filters.tag) params.set('tag', filters.tag)
+  if (filters.days && Number(filters.days) > 0) params.set('days', String(filters.days))
+  if (filters.favoriteOnly) params.set('favorite', '1')
+  if (filters.sort) params.set('sort', filters.sort)
+  params.set('page', String(page))
+  params.set('pageSize', String(pageSize))
+  return params
+}
+
+async function parseError(response) {
+  try {
+    const payload = await response.json()
+    if (payload?.error?.message) return new Error(payload.error.message)
+  } catch {
+    // fall through to the status line
+  }
+  return new Error(`Request failed with HTTP ${response.status}`)
+}
+
+async function requestJson(url, init) {
+  const response = await fetch(url, { credentials: 'same-origin', ...init })
+  if (!response.ok) throw await parseError(response)
+  const payload = await response.json()
+  if (!payload || payload.ok !== true) {
+    throw new Error(payload?.error?.message || 'Unexpected response from the prompt archive service.')
+  }
+  return payload.data
+}
+
+export async function apiGetState(filters, page, pageSize, signal) {
+  const params = queryParams(filters, page, pageSize)
+  return requestJson(`${API}/state?${params.toString()}`, { signal })
+}
+
+export async function apiUpdateAnnotation(id, patch) {
+  return requestJson(`${API}/annotation`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ id, ...patch }),
+  })
+}
+
+export async function apiRefresh() {
+  return requestJson(`${API}/refresh`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+  })
+}
+
+export async function apiExport(filters, format) {
+  const params = queryParams(filters, 1, 100)
+  params.set('format', format)
+  const response = await fetch(`${API}/export?${params.toString()}`, { credentials: 'same-origin' })
+  if (!response.ok) throw await parseError(response)
+  return await response.text()
+}

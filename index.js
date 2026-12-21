@@ -1,0 +1,492 @@
+/**
+ * dsh-my-prompt — Host half.
+ *
+ * Keeps a derived, in-memory archive of human prompts and the small amount of
+ * plugin-owned metadata needed to organize them. Session logs stay untouched:
+ * reading uses the public sessionQuery service, while favorites, tags and
+ * notes live in the plugin's own storage domain.
+ */
+
+import { Buffer } from 'node:buffer'
+import {
+  buildFacets,
+  buildSessionArchive,
+  extractUserPrompt,
+  promptKey,
+  queryState,
+  selectPrompts,
+} from './src/host/archive.js'
+import { annotationHasContent, annotationView, applyAnnotationPatch } from './src/host/annotations.js'
+import { renderJson, renderMarkdown } from './src/host/export.js'
+import { DOMAIN_SPEC } from './src/host/storage.js'
+
+/** Bundle row id. */
+export const name = 'dsh-my-prompt'
+
+/** sessionQuery is the archive source; webServer exposes the owner-only API. */
+export const inject = ['webServer', 'sessionQuery']
+
+const ROUTE_PREFIX = '/dsh-my-prompt'
+const API_PREFIX = '/api'
+const MAX_BODY_BYTES = 64 * 1024
+const PAGE_SIZE_DEFAULT = 40
+const PAGE_SIZE_MAX = 100
+
+class ApiError extends Error {
+  constructor(code, message, status = 400) {
+    super(message)
+    this.name = 'ApiError'
+    this.code = code
+    this.status = status
+  }
+}
+
+function errorMessage(error) {
+  return String(error?.message ?? error)
+}
+
+function sendJson(res, status, payload) {
+  res.statusCode = status
+  res.setHeader('content-type', 'application/json; charset=utf-8')
+  res.setHeader('cache-control', 'no-store')
+  res.end(JSON.stringify(payload))
+}
+
+function sendData(res, data) {
+  sendJson(res, 200, { ok: true, data })
+}
+
+function sendFailure(res, error) {
+  if (error instanceof ApiError) {
+    sendJson(res, error.status, { ok: false, error: { code: error.code, message: error.message } })
+    return
+  }
+  sendJson(res, 500, { ok: false, error: { code: 'internal_error', message: '服务器内部错误，请稍后重试。' } })
+}
+
+async function readJson(req) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > MAX_BODY_BYTES) throw new ApiError('body_too_large', '请求内容太大。', 413)
+    chunks.push(chunk)
+  }
+  if (size === 0) return {}
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  } catch {
+    throw new ApiError('invalid_json', '请求内容不是有效的 JSON。', 400)
+  }
+}
+
+function optionalNumber(value) {
+  if (value === null || value === '') return undefined
+  const number = Number(value)
+  return Number.isFinite(number) ? number : undefined
+}
+
+function parseFilters(url) {
+  const sortParam = url.searchParams.get('sort')
+  const sort = sortParam === 'oldest' || sortParam === 'relevance' ? sortParam : 'newest'
+  const days = optionalNumber(url.searchParams.get('days'))
+  let from = optionalNumber(url.searchParams.get('from'))
+  let to = optionalNumber(url.searchParams.get('to'))
+  if (days !== undefined && days > 0) {
+    from = Date.now() - days * 24 * 60 * 60 * 1000
+    to = undefined
+  }
+  return {
+    q: (url.searchParams.get('q') ?? '').slice(0, 1000),
+    sessionId: (url.searchParams.get('sessionId') ?? '').trim() || null,
+    workspace: (url.searchParams.get('workspace') ?? '').trim() || null,
+    tag: (url.searchParams.get('tag') ?? '').trim() || null,
+    sort,
+    favoriteOnly: url.searchParams.get('favorite') === '1',
+    from,
+    to,
+  }
+}
+
+/**
+ * Mount the archive service, its live update stream and the owner-only API.
+ * @param ctx - the Host plugin context.
+ */
+export function apply(ctx) {
+  let archive = new Map()
+  const annotations = new Map()
+  let annotationsTable = null
+  let domain = null
+  let storageError = null
+  let disposed = false
+  let ready = false
+  let syncPromise = null
+  let queuedResync = false
+  let lastSyncAt = 0
+  let syncError = null
+  const sseClients = new Set()
+  const refreshingSessions = new Set()
+  let heartbeat = null
+
+  // ------------------------------------------------------------- storage
+
+  async function openStorage() {
+    const storage = ctx.get('storageDomain')
+    if (!storage || typeof storage.open !== 'function') {
+      storageError = '当前 DSH 未提供本地存储服务'
+      return
+    }
+    try {
+      const opened = await storage.open(DOMAIN_SPEC)
+      if (disposed) {
+        await opened.close?.().catch(() => {})
+        return
+      }
+      domain = opened
+      annotationsTable = domain.table('annotations')
+      // The schema also reserves `library_items` for the personal prompt
+      // library module described in ROADMAP.md; it is not wired up in v0.1.
+      for (const [id, record] of annotationsTable.entries()) {
+        const view = annotationView(record)
+        if (view && annotationHasContent(view)) annotations.set(id, view)
+      }
+    } catch (error) {
+      storageError = errorMessage(error)
+      ctx.logger.warn(`dsh-my-prompt: 本地整理数据不可用：${storageError}`)
+    }
+  }
+
+  ctx.effect(() => () => {
+    disposed = true
+    if (heartbeat !== null) clearInterval(heartbeat)
+    for (const client of sseClients) {
+      try { client.end() } catch { /* already closed */ }
+    }
+    sseClients.clear()
+    if (domain !== null) void domain.close().catch(() => {})
+  }, 'dsh-my-prompt: cleanup')
+
+  // ------------------------------------------------------------- SSE
+
+  function broadcast() {
+    if (sseClients.size === 0) return
+    const message = `event: changed\ndata: ${JSON.stringify({ at: Date.now() })}\n\n`
+    for (const client of [...sseClients]) {
+      try {
+        client.write(message)
+      } catch {
+        sseClients.delete(client)
+      }
+    }
+  }
+
+  heartbeat = setInterval(() => {
+    for (const client of [...sseClients]) {
+      try { client.write(': ping\n\n') } catch { sseClients.delete(client) }
+    }
+  }, 20_000)
+  heartbeat.unref?.()
+
+  function openEventStream(req, res) {
+    res.statusCode = 200
+    res.setHeader('content-type', 'text/event-stream; charset=utf-8')
+    res.setHeader('cache-control', 'no-store, no-transform')
+    res.setHeader('connection', 'keep-alive')
+    res.setHeader('x-accel-buffering', 'no')
+    res.write(`event: connected\ndata: ${JSON.stringify({ at: Date.now() })}\n\n`)
+    sseClients.add(res)
+    const close = () => { sseClients.delete(res) }
+    req.on('close', close)
+    req.on('aborted', close)
+  }
+
+  // ------------------------------------------------------------- archive sync
+
+  async function readArchive() {
+    const records = await ctx.sessionQuery.listSessions()
+    const candidates = records.filter(record =>
+      record?.header && typeof record.header.id === 'string' && record.header.origin !== 'subagent')
+    const next = new Map()
+    let cursor = 0
+    let errors = 0
+    const workers = Math.min(4, Math.max(1, candidates.length))
+    async function worker() {
+      while (cursor < candidates.length) {
+        const index = cursor
+        cursor += 1
+        const record = candidates[index]
+        try {
+          const snapshot = await ctx.sessionQuery.readSession(record.header.id)
+          const built = buildSessionArchive(record, snapshot)
+          if (built !== null) next.set(built.id, built)
+        } catch (error) {
+          errors += 1
+          ctx.logger.warn(`dsh-my-prompt: 读取会话 ${record.header.id} 失败：${errorMessage(error)}`)
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: workers }, () => worker()))
+    return { next, errors, scanned: candidates.length }
+  }
+
+  async function syncOnce() {
+    try {
+      const { next, errors } = await readArchive()
+      archive = next
+      lastSyncAt = Date.now()
+      syncError = errors > 0 ? `${errors} 个会话读取失败，部分历史提示词可能没有显示。` : null
+      broadcast()
+    } catch (error) {
+      syncError = errorMessage(error)
+      ctx.logger.warn(`dsh-my-prompt: 同步提示词档案失败：${syncError}`)
+    }
+  }
+
+  function syncAll() {
+    if (syncPromise !== null) {
+      queuedResync = true
+      return syncPromise
+    }
+    syncPromise = (async () => {
+      try {
+        do {
+          queuedResync = false
+          await syncOnce()
+        } while (queuedResync)
+      } finally {
+        syncPromise = null
+        if (queuedResync) {
+          queuedResync = false
+          void syncAll()
+        }
+      }
+    })()
+    return syncPromise
+  }
+
+  async function refreshSession(sessionId) {
+    if (syncPromise !== null) {
+      queuedResync = true
+      return
+    }
+    if (refreshingSessions.has(sessionId)) return
+    refreshingSessions.add(sessionId)
+    try {
+      const records = await ctx.sessionQuery.listSessions()
+      const record = records.find(item => item?.header?.id === sessionId)
+      if (!record || record.header.origin === 'subagent') {
+        if (archive.delete(sessionId)) broadcast()
+        return
+      }
+      const snapshot = await ctx.sessionQuery.readSession(sessionId)
+      const built = buildSessionArchive(record, snapshot)
+      if (built !== null) archive.set(sessionId, built)
+      else archive.delete(sessionId)
+      broadcast()
+    } catch (error) {
+      ctx.logger.warn(`dsh-my-prompt: 刷新会话 ${sessionId} 失败：${errorMessage(error)}`)
+    } finally {
+      refreshingSessions.delete(sessionId)
+    }
+  }
+
+  const initPromise = (async () => {
+    await openStorage()
+    await syncAll()
+    ready = true
+    broadcast()
+  })().catch((error) => {
+    syncError = errorMessage(error)
+    ready = true
+    ctx.logger.warn(`dsh-my-prompt: 初始化失败：${syncError}`)
+    broadcast()
+  })
+
+  // ------------------------------------------------------------- live events
+
+  ctx.on('session/event', (session, event) => {
+    if (disposed || !session?.header || session.header.origin === 'subagent') return
+    if (!ready || syncPromise !== null) {
+      if (syncPromise !== null) queuedResync = true
+      return
+    }
+    const sessionId = session.id ?? session.header.id
+    if (typeof sessionId !== 'string') return
+    const existing = archive.get(sessionId)
+    if (!existing) {
+      // A new session, or a seeded fork whose inherited prefix was not indexed yet.
+      if (event?.type === 'user/message' || event?.type === 'session/title') void refreshSession(sessionId)
+      return
+    }
+    if (event?.type === 'user/message') {
+      const extracted = extractUserPrompt(event)
+      if (extracted === null) return
+      const id = promptKey(sessionId, event.seq)
+      let prompt = existing.prompts.find(item => item.id === id)
+      const time = Number.isFinite(Number(event.time)) ? Number(event.time) : Date.now()
+      if (prompt === undefined) {
+        prompt = {
+          id,
+          sessionId,
+          seq: event.seq,
+          promptIndex: existing.prompts.length + 1,
+          text: extracted.text,
+          textLower: extracted.text.toLowerCase(),
+          attachments: extracted.attachments,
+          time,
+        }
+        existing.prompts.push(prompt)
+      } else {
+        prompt.text = extracted.text
+        prompt.textLower = extracted.text.toLowerCase()
+        prompt.attachments = extracted.attachments
+        prompt.time = time
+      }
+      existing.prompts.sort((a, b) => a.seq - b.seq)
+      existing.prompts.forEach((item, index) => { item.promptIndex = index + 1 })
+      existing.lastAt = existing.prompts.reduce((latest, item) => Math.max(latest, item.time), 0)
+      broadcast()
+      return
+    }
+    if (event?.type === 'session/title') {
+      const title = typeof event.data?.title === 'string' ? event.data.title : ''
+      if (existing.title !== title) {
+        existing.title = title
+        broadcast()
+      }
+    }
+  })
+
+  // ------------------------------------------------------------- queries
+
+  function findPrompt(id) {
+    for (const session of archive.values()) {
+      const prompt = session.prompts.find(item => item.id === id)
+      if (prompt !== undefined) return { prompt, session }
+    }
+    return null
+  }
+
+  async function stateFor(filters, page, pageSize) {
+    const state = queryState(archive, annotations, filters, page, pageSize)
+    return {
+      ...state,
+      storageAvailable: annotationsTable !== null,
+      storageError,
+      syncing: syncPromise !== null,
+      lastSyncAt,
+      syncError,
+    }
+  }
+
+  async function updateAnnotation(body) {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new ApiError('invalid_annotation', '请求内容格式不正确。', 400)
+    }
+    if (typeof body.id !== 'string' || body.id === '') {
+      throw new ApiError('invalid_annotation', '缺少提示词 ID。', 400)
+    }
+    if (findPrompt(body.id) === null) throw new ApiError('not_found', '找不到这条提示词，档案可能已刷新。', 404)
+    if (annotationsTable === null) {
+      throw new ApiError('storage_unavailable', storageError ?? '本地整理数据不可用，无法保存收藏、标签或备注。', 503)
+    }
+    const patch = {}
+    for (const key of ['favorite', 'tags', 'note']) {
+      if (Object.prototype.hasOwnProperty.call(body, key)) patch[key] = body[key]
+    }
+    if (Object.keys(patch).length === 0) {
+      throw new ApiError('invalid_annotation', '没有要保存的收藏、标签或备注。', 400)
+    }
+    let next
+    try {
+      next = applyAnnotationPatch(annotations.get(body.id), patch)
+    } catch (error) {
+      throw new ApiError('invalid_annotation', errorMessage(error), 400)
+    }
+    if (next === null) {
+      await annotationsTable.delete(body.id)
+      annotations.delete(body.id)
+    } else {
+      await annotationsTable.put(body.id, next)
+      annotations.set(body.id, next)
+    }
+    const facets = buildFacets(archive, annotations)
+    broadcast()
+    return { annotation: annotationView(next), stats: facets.stats, tagCounts: facets.tagCounts }
+  }
+
+  // ------------------------------------------------------------- HTTP
+
+  async function dispatch(method, sub, url, req, res) {
+    if (sub === '/events') {
+      if (method !== 'GET') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      openEventStream(req, res)
+      return
+    }
+    if (sub === '/state') {
+      if (method !== 'GET') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      await initPromise
+      const page = Number(url.searchParams.get('page')) || 1
+      const pageSize = Math.min(PAGE_SIZE_MAX, Math.max(1, Number(url.searchParams.get('pageSize')) || PAGE_SIZE_DEFAULT))
+      const data = await stateFor(parseFilters(url), page, pageSize)
+      sendData(res, data)
+      return
+    }
+    if (sub === '/annotation') {
+      if (method !== 'POST') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      await initPromise
+      sendData(res, await updateAnnotation(await readJson(req)))
+      return
+    }
+    if (sub === '/refresh') {
+      if (method !== 'POST') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      await initPromise
+      await syncAll()
+      sendData(res, { lastSyncAt, syncError, syncing: syncPromise !== null })
+      return
+    }
+    if (sub === '/export') {
+      if (method !== 'GET') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      await initPromise
+      const format = url.searchParams.get('format') === 'json' ? 'json' : 'md'
+      const filters = parseFilters(url)
+      const selected = selectPrompts(archive, annotations, filters)
+      const exportedAt = Date.now()
+      const text = format === 'json'
+        ? renderJson(selected.items, { exportedAt, filters })
+        : renderMarkdown(selected.items, { exportedAt })
+      res.statusCode = 200
+      res.setHeader('content-type', format === 'json' ? 'application/json; charset=utf-8' : 'text/markdown; charset=utf-8')
+      res.setHeader('cache-control', 'no-store')
+      res.end(text)
+      return
+    }
+    throw new ApiError('not_found', `没有这个接口：${sub}`, 404)
+  }
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'prefix',
+    auth: 'required',
+    path: ROUTE_PREFIX,
+    handler: async (req, res, peer) => {
+      if (peer?.principal.kind !== 'owner') {
+        sendJson(res, 403, { ok: false, error: { code: 'forbidden', message: 'owner access required' } })
+        return
+      }
+      const url = new URL(String(req.url), 'http://localhost')
+      const prefix = `${ROUTE_PREFIX}${API_PREFIX}`
+      if (!url.pathname.startsWith(prefix)) {
+        sendJson(res, 404, { ok: false, error: { code: 'not_found', message: 'unknown route' } })
+        return
+      }
+      const sub = url.pathname.slice(prefix.length) || '/'
+      try {
+        await dispatch(String(req.method ?? 'GET').toUpperCase(), sub, url, req, res)
+      } catch (error) {
+        if (!(error instanceof ApiError)) ctx.logger.error(error)
+        if (!res.headersSent) sendFailure(res, error)
+        else res.end()
+      }
+    },
+  }), `dsh-my-prompt: ${ROUTE_PREFIX}${API_PREFIX}`)
+}
