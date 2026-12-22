@@ -39,7 +39,7 @@ Synthetic demo data, rendered from the real plugin UI in an isolated local harne
 
 ## Install
 
-> Status: 0.3.0, developed and tested against DSH `0.3.0-rc.4` on Windows. Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). Published on npm as [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) (0.3.0).
+> Status: 0.3.1, developed and tested against DSH `0.3.0-rc.4` on Windows. Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). Published on npm as [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) (0.3.1).
 
 ### From npm
 
@@ -52,7 +52,7 @@ dsh plugin --profile desktop add dsh-my-prompt
 You can also install it from DSH's plugin manager. If the newest release is not picked up yet (pnpm ignores versions published in the last 24 hours), pin the version:
 
 ```sh
-dsh plugin --profile desktop add dsh-my-prompt@0.3.0
+dsh plugin --profile desktop add dsh-my-prompt@0.3.1
 ```
 
 ### From a local checkout
@@ -64,7 +64,7 @@ Requirements:
 - DSH with the `sessionQuery` and `webServer` services (included in the standard web/desktop profile).
 - `storageDomain` for durable favorites, tags, notes, hidden state and the prompt library. Without it, browsing/search/copy/export still work; organizing and library controls become read-only with a visible notice.
 
-After reloading, open **My prompts** (我的提示词) or **Prompt library** (我的提示词库) from the sidebar; the library page has tabs for **My library** and **Curated packs**. If you just created a session or sent prompts, the archive page updates from live session events; **Refresh** performs a full rescan.
+After reloading, open **My prompts** (我的提示词) from the sidebar — it is the only sidebar entry. Use **My library** (我的提示词库) in the page header to switch to the library, which has **My library** and **Curated packs** tabs; **Back to archive** returns. If you just created a session or sent prompts, the archive page updates from live session events; **Refresh** performs a full rescan.
 
 ## Using it
 
@@ -76,10 +76,10 @@ After reloading, open **My prompts** (我的提示词) or **Prompt library** (�
 | Copy exact text | The clipboard receives only the prompt's original text, even when search highlighting is shown. |
 | Organize | Use **Favorite**, **Tags** and **Note** on a card. Tags apply immediately; notes save with the Save button. |
 | Hide noise | Use **Hide prompt** on a card or **Hide session** next to the selected session title. Hidden items leave the list, search, stats and exports; restore them from the **Hidden** stat card. |
-| Build your library | Open **Prompt library** in the sidebar. Use **New prompt** to write one, or **Save to library** on an archive card to create an independent snapshot with its source. |
+| Build your library | Open **My prompts**, then click **My library** in the page header. Use **New prompt** to write one, or **Save to library** on an archive card to create an independent snapshot with its source. |
 | Organize the library | Edit title, text, category, tags, note and favorite; search covers all of those fields; filter by category, tag or favorites and sort by newest, oldest or title. |
 | Back up or restore the library | Export Markdown or JSON from the library page. Import a JSON export; when an item ID already exists, choose **Skip existing** or **Overwrite existing**. |
-| Browse curated packs | Open **Prompt library** → **Curated packs**. Six Chinese packs ship with the plugin; open one to search, copy prompts, or import one prompt / all / current results into **My library**. |
+| Browse curated packs | Open **My prompts** → **My library** → **Curated packs**. Six Chinese packs ship with the plugin; open one to search, copy prompts, or import one prompt / all / current results into **My library**. |
 | Update an imported pack copy | When a pack changes, untouched copies show **Update to latest**; edited copies show a notice and are kept as-is. |
 | Export | Open **Export** → Markdown or JSON for the currently filtered archive set. |
 | Open the source chat | Click **Open session**; DSH switches to that session. Scrolling to the exact message is not guaranteed in 0.1. |
@@ -133,6 +133,7 @@ No runtime dependencies are loaded besides React from DSH's own module table. Th
 
 ## Status and roadmap
 
+- `0.3.1` — single sidebar entry: the library is opened from the My prompts page header.
 - `0.3.0` — curated Chinese prompt packs: six offline packs, pack browsing/search, import into the library, update detection.
 - `0.2.0` — personal prompt library: create/edit/delete, archive snapshots, search and filters, JSON/Markdown export and JSON import with conflict choice.
 - `0.1.1` — hide prompts or whole sessions, restore them from the Hidden panel.

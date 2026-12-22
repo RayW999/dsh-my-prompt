@@ -174,6 +174,15 @@ export function SparkIcon(props) {
   )
 }
 
+export function ArrowLeftIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M19 12H5" />
+      <path d="m11 6-6 6 6 6" />
+    </Svg>
+  )
+}
+
 export function PlusIcon(props) {
   return <Svg {...props}><path d="M12 5v14M5 12h14" /></Svg>
 }

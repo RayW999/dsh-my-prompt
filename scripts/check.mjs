@@ -107,8 +107,8 @@ plugin.apply({
 })
 if (!registered.some(item => item.name === 'main' && item.key === 'my-prompt')) throw new Error('main slot was not registered')
 if (!registered.some(item => item.name === 'sidebar.panellist' && item.id === 'my-prompt')) throw new Error('sidebar entry was not registered')
-if (!registered.some(item => item.name === 'main' && item.key === 'my-prompt-library')) throw new Error('library main slot was not registered')
-if (!registered.some(item => item.name === 'sidebar.panellist' && item.id === 'my-prompt-library')) throw new Error('library sidebar entry was not registered')
+if (registered.filter(item => item.name === 'main').length !== 1) throw new Error('only one main slot should be registered')
+if (registered.filter(item => item.name === 'sidebar.panellist').length !== 1) throw new Error('only one sidebar entry should be registered')
 
 const loadedPacks = await loadPacksFromDirectory()
 if (loadedPacks.warnings.length > 0) throw new Error(`curated pack validation failed: ${loadedPacks.warnings.join('; ')}`)

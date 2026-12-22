@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CSS } from './styles.js'
 import {
   AlertIcon,
+  ArrowLeftIcon,
   CheckIcon,
   DownloadIcon,
   InboxIcon,
@@ -30,7 +31,7 @@ import { copyText, downloadText, fileTimestamp, isEditableTarget, shortcutLabel 
 const PAGE_SIZE = 40
 const EMPTY_STATS = { total: 0, favorites: 0, categories: 0, tags: 0 }
 
-export function LibraryApp({ t }) {
+export function LibraryApp({ t, onBack }) {
   const [view, setView] = useState('library')
   const [queryInput, setQueryInput] = useState('')
   const [query, setQuery] = useState('')
@@ -326,6 +327,17 @@ export function LibraryApp({ t }) {
             </div>
           </div>
           <div className="mp-hero-actions">
+            {onBack ? (
+              <button
+                type="button"
+                className="mp-btn mp-btn-ghost"
+                onClick={onBack}
+                title={t('backToArchive')}
+              >
+                <ArrowLeftIcon size={17} />
+                <span>{t('backToArchive')}</span>
+              </button>
+            ) : null}
             {view === 'library' ? (
               <>
             <button

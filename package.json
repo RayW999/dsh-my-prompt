@@ -1,6 +1,6 @@
 {
   "name": "dsh-my-prompt",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Search, browse, copy and organize your past prompts from every DeepSeek Harness session, with a personal prompt library and curated Chinese prompt packs.",
   "license": "MIT",
   "repository": {

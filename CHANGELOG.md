@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here.
 
+## [0.3.1] - 2026-12-22
+
+### Changed
+
+- Merged the prompt library into the **My prompts** page. The sidebar now has only one entry (`我的提示词`); a **My library** button in the page header opens the library, and **Back to archive** returns.
+- Removed the second main slot and sidebar entry (`my-prompt-library`). Curated packs remain the second tab inside the library view.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added

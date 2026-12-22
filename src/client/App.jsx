@@ -6,6 +6,7 @@ import {
   EyeOffIcon,
   FolderIcon,
   InboxIcon,
+  LibraryIcon,
   RefreshIcon,
   SearchIcon,
   SparkIcon,
@@ -13,6 +14,7 @@ import {
   XIcon,
 } from './Icons.jsx'
 import { HiddenManager } from './HiddenManager.jsx'
+import { LibraryApp } from './LibraryApp.jsx'
 import { PromptCard } from './PromptCard.jsx'
 import { apiExport, apiGetState, apiHiddenSession, apiLibraryFromPrompt, apiRefresh, apiUpdateAnnotation } from './api.js'
 import { CSS } from './styles.js'
@@ -73,6 +75,7 @@ export function App({ t, openSession }) {
   const [toast, setToast] = useState(null)
   const [copiedId, setCopiedId] = useState(null)
   const [hiddenOpen, setHiddenOpen] = useState(false)
+  const [view, setView] = useState('archive')
 
   const searchRef = useRef(null)
   const requestSeq = useRef(0)
@@ -380,6 +383,10 @@ export function App({ t, openSession }) {
   const allHidden = showEmptyState && !hasActiveFilters && data.stats.totalPrompts === 0 && (data.stats.hiddenPrompts || 0) > 0
   const archiveEmpty = showEmptyState && data.stats.totalPrompts === 0 && !hasActiveFilters && !allHidden
 
+  if (view === 'library') {
+    return <LibraryApp t={t} onBack={() => setView('archive')} />
+  }
+
   return (
     <div className="mp-page">
       <style>{CSS}</style>
@@ -393,6 +400,15 @@ export function App({ t, openSession }) {
             </div>
           </div>
           <div className="mp-hero-actions">
+            <button
+              type="button"
+              className="mp-btn mp-btn-primary"
+              onClick={() => setView('library')}
+              title={t('libraryPanel')}
+            >
+              <LibraryIcon size={17} />
+              <span>{t('libraryPanel')}</span>
+            </button>
             <button
               type="button"
               className="mp-btn mp-btn-ghost"
