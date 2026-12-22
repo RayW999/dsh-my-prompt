@@ -1,7 +1,7 @@
 {
   "name": "dsh-my-prompt",
   "version": "0.4.0",
-  "description": "A local prompt workspace for DeepSeek Harness: search your prompt history, keep one saved collection from history and curated Chinese prompts, copy exactly and export.",
+  "description": "A local prompt workspace for DeepSeek Harness: search your prompt history, keep one saved collection from history and open-source Chinese prompt packs, copy exactly, export, and optimize drafts in the composer.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -21,6 +21,7 @@
     "prompts",
     "prompt-library",
     "prompt-packs",
+    "prompt-optimizer",
     "search"
   ],
   "exports": {
@@ -58,6 +59,7 @@
       "immediately": true,
       "inject": [
         "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-slots"
       ]

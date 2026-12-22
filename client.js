@@ -41,7 +41,7 @@ __export(index_exports, {
   default: () => index_default
 });
 module.exports = __toCommonJS(index_exports);
-var import_react9 = __toESM(require("react"), 1);
+var import_react10 = __toESM(require("react"), 1);
 
 // src/client/App.jsx
 var import_react8 = __toESM(require("react"), 1);
@@ -275,6 +275,14 @@ async function apiGetPack(id, filters = {}) {
   if (filters.pageSize) params.set("pageSize", String(filters.pageSize));
   const query = params.toString();
   return requestJson(`${API}/packs/${encodeURIComponent(id)}${query ? `?${query}` : ""}`);
+}
+async function apiOptimizePrompt(sessionId, text, signal) {
+  return requestJson(`${API}/optimize`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ sessionId, text }),
+    signal
+  });
 }
 async function apiLibraryFromPack(packId, itemIds, update = false) {
   const body = { packId };
@@ -2278,6 +2286,91 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
     scroll-behavior: auto !important;
   }
 }
+
+/* ---- composer prompt optimizer ------------------------------------------ */
+.mp-opt-anchor { display: inline-flex; align-items: center; }
+.mp-opt-trigger {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 30px; padding: 0 9px; border-radius: 9px;
+  border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; font-weight: 650;
+  cursor: pointer; white-space: nowrap; transition: border-color .14s ease, color .14s ease, background-color .14s ease;
+}
+.mp-opt-trigger:hover:not(:disabled) {
+  border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-bg-layer-2);
+}
+.mp-opt-trigger:disabled { opacity: .42; cursor: not-allowed; }
+.mp-opt-overlay {
+  position: fixed; inset: 0; z-index: 10000; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: rgba(15, 23, 42, .42); backdrop-filter: blur(2px);
+}
+.mp-opt-panel {
+  box-sizing: border-box; width: min(1000px, 100%); max-height: calc(100vh - 48px); overflow: auto;
+  padding: 18px 20px 16px; border-radius: 18px;
+  border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary); box-shadow: 0 24px 70px rgba(15, 23, 42, .28);
+  font-family: inherit; font-size: 13px; line-height: 1.55;
+}
+.mp-opt-panel *, .mp-opt-panel *::before, .mp-opt-panel *::after { box-sizing: border-box; }
+.mp-opt-panel button { font-family: inherit; }
+.mp-opt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.mp-opt-heading { display: flex; align-items: flex-start; gap: 11px; min-width: 0; }
+.mp-opt-icon {
+  flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px;
+  border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base); color: var(--dsw-alias-brand-primary);
+}
+.mp-opt-title { margin: 0; font-size: 17px; line-height: 1.3; font-weight: 680; letter-spacing: -0.01em; }
+.mp-opt-sub { margin: 4px 0 0; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.mp-opt-close {
+  flex: none; width: 30px; height: 30px; display: grid; place-items: center; padding: 0;
+  border: 1px solid transparent; border-radius: 9px; background: transparent;
+  color: var(--dsw-alias-label-secondary); cursor: pointer;
+}
+.mp-opt-close:hover { border-color: var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+.mp-opt-meta { display: flex; justify-content: flex-end; margin: -4px 0 8px; font-size: 11px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
+.mp-opt-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.mp-opt-section { min-width: 0; padding: 11px 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; background: var(--dsw-alias-bg-base); }
+.mp-opt-section-result { border-color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-bg-layer-1); }
+.mp-opt-label { margin: 0 0 7px; font-size: 11.5px; font-weight: 650; color: var(--dsw-alias-label-secondary); letter-spacing: .02em; }
+.mp-opt-text {
+  margin: 0; max-height: 300px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  font-family: inherit; font-size: 12.5px; line-height: 1.65; color: var(--dsw-alias-label-primary);
+}
+.mp-opt-notes { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; background: var(--dsw-alias-bg-base); }
+.mp-opt-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dsw-alias-label-primary); }
+.mp-opt-list li::marker { color: var(--dsw-alias-label-secondary); }
+.mp-opt-command { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 5px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-brand-primary); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+.mp-opt-loading { padding: 4px 0; }
+.mp-opt-loading-head { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; color: var(--dsw-alias-brand-primary); font-size: 12.5px; font-weight: 600; }
+.mp-opt-loading .mp-opt-text { padding: 11px 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; background: var(--dsw-alias-bg-base); }
+.mp-opt-error {
+  display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--dsw-alias-state-error-primary); background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-state-error-primary);
+}
+.mp-opt-error > svg { flex: none; margin-top: 1px; }
+.mp-opt-error strong { display: block; font-size: 12.5px; margin-bottom: 2px; }
+.mp-opt-error p { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
+.mp-opt-actions { display: flex; align-items: center; justify-content: flex-end; gap: 7px; flex-wrap: wrap; margin-top: 14px; }
+.mp-opt-actions .mp-btn { font-size: 12px; }
+.mp-opt-notice {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 10001;
+  padding: 8px 14px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, .18); font-size: 12px; font-weight: 600; pointer-events: none;
+}
+@media (max-width: 760px) {
+  .mp-opt-overlay { padding: 10px; align-items: flex-end; }
+  .mp-opt-panel { max-height: calc(100vh - 20px); padding: 14px; border-radius: 16px; }
+  .mp-opt-columns { grid-template-columns: 1fr; }
+  .mp-opt-text { max-height: 180px; }
+  .mp-opt-actions { justify-content: stretch; }
+  .mp-opt-actions .mp-btn { flex: 1 1 auto; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-opt-trigger { transition: none; }
+}
 `;
 
 // src/client/App.jsx
@@ -2742,8 +2835,167 @@ function App({ t, openSession, initialView = "library" }) {
   ));
 }
 
+// src/client/OptimizeInput.jsx
+var import_react9 = __toESM(require("react"), 1);
+function deriveTitle(text) {
+  const first = text.split(/\r?\n/).map((line) => line.replace(/^#+\s*/, "").replace(/[*`>#]/g, "").trim()).find((line) => line !== "");
+  const title = (first || "优化后的提示词").replace(/\s+/g, " ").slice(0, 60);
+  return title || "优化后的提示词";
+}
+function OptimizeInput({ sessionId, useInput, inputActions, useDocumentPortal, t: translate }) {
+  const t = typeof translate === "function" ? translate : (key) => key;
+  const rawDraft = typeof useInput === "function" ? useInput((input) => input.draft) : "";
+  const draft = typeof rawDraft === "string" ? rawDraft : "";
+  const DocumentPortal = typeof useDocumentPortal === "function" ? useDocumentPortal() : null;
+  const [open, setOpen] = (0, import_react9.useState)(false);
+  const [phase, setPhase] = (0, import_react9.useState)("idle");
+  const [source, setSource] = (0, import_react9.useState)("");
+  const [result, setResult] = (0, import_react9.useState)(null);
+  const [error, setError] = (0, import_react9.useState)("");
+  const [saved, setSaved] = (0, import_react9.useState)(false);
+  const [copied, setCopied] = (0, import_react9.useState)(false);
+  const [saving, setSaving] = (0, import_react9.useState)(false);
+  const [notice, setNotice] = (0, import_react9.useState)("");
+  const requestRef = (0, import_react9.useRef)(null);
+  const noticeTimer = (0, import_react9.useRef)(null);
+  (0, import_react9.useEffect)(() => () => {
+    requestRef.current?.abort();
+    clearTimeout(noticeTimer.current);
+  }, []);
+  (0, import_react9.useEffect)(() => {
+    if (!open) return void 0;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+  function showNotice(text) {
+    setNotice(text);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(""), 2400);
+  }
+  async function runOptimize(text) {
+    if (text.trim() === "") {
+      showNotice(t("optimizeEmpty"));
+      return;
+    }
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
+    setSource(text);
+    setOpen(true);
+    setPhase("loading");
+    setResult(null);
+    setError("");
+    setSaved(false);
+    setCopied(false);
+    setSaving(false);
+    try {
+      const data = await apiOptimizePrompt(sessionId, text, controller.signal);
+      if (requestRef.current !== controller) return;
+      setResult(data);
+      setPhase("ready");
+    } catch (failure) {
+      if (controller.signal.aborted) return;
+      setError(failure?.message || t("optimizeErrorTitle"));
+      setPhase("error");
+    } finally {
+      if (requestRef.current === controller) requestRef.current = null;
+    }
+  }
+  function close() {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    setOpen(false);
+    setPhase("idle");
+    setError("");
+    setResult(null);
+    setSaving(false);
+  }
+  function applyResult() {
+    if (!result || phase !== "ready") return;
+    inputActions?.setDraft?.(result.optimizedText);
+    close();
+    showNotice(t("optimizeApplied"));
+  }
+  async function copyResult() {
+    if (!result) return;
+    try {
+      await copyText(result.optimizedText);
+      setCopied(true);
+      showNotice(t("optimizeCopyNotice"));
+    } catch {
+      showNotice(t("optimizeCopyFailed"));
+    }
+  }
+  async function saveResult() {
+    if (!result || saving || saved) return;
+    setSaving(true);
+    try {
+      await apiCreateLibraryItem({
+        title: deriveTitle(result.optimizedText),
+        text: result.optimizedText,
+        category: "优化",
+        tags: ["优化"],
+        note: ""
+      });
+      setSaved(true);
+      showNotice(t("optimizeSavedNotice"));
+    } catch (failure) {
+      showNotice(failure?.message || t("optimizeSavingFailed"));
+    } finally {
+      setSaving(false);
+    }
+  }
+  const ready = phase === "ready" && result !== null;
+  const busy = phase === "loading";
+  const changes = Array.isArray(result?.changes) ? result.changes : [];
+  const acceptance = Array.isArray(result?.acceptance) ? result.acceptance : [];
+  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement("style", null, CSS), /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-opt-anchor" }, /* @__PURE__ */ import_react9.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-opt-trigger",
+      disabled: draft.trim() === "" || busy,
+      onClick: () => void runOptimize(draft),
+      title: draft.trim() === "" ? t("optimizeEmpty") : t("optimizeTitle"),
+      "aria-label": t("optimizeTitle")
+    },
+    busy ? /* @__PURE__ */ import_react9.default.createElement(RefreshIcon, { size: 15, className: "mp-spin" }) : /* @__PURE__ */ import_react9.default.createElement(SparkIcon, { size: 15 }),
+    /* @__PURE__ */ import_react9.default.createElement("span", null, busy ? t("optimizeRunning") : t("optimizeButton"))
+  )), open ? (() => {
+    const modal = /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-overlay", onMouseDown: (event) => {
+      if (event.target === event.currentTarget) close();
+    } }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-panel", role: "dialog", "aria-modal": "true", "aria-labelledby": "mp-opt-title" }, /* @__PURE__ */ import_react9.default.createElement("header", { className: "mp-opt-head" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-heading" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react9.default.createElement(SparkIcon, { size: 19 })), /* @__PURE__ */ import_react9.default.createElement("div", null, /* @__PURE__ */ import_react9.default.createElement("h2", { id: "mp-opt-title", className: "mp-opt-title" }, t("optimizeTitle")), /* @__PURE__ */ import_react9.default.createElement("p", { className: "mp-opt-sub" }, t("optimizeSubtitle")))), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-opt-close", onClick: close, "aria-label": t("close"), title: t("close") }, /* @__PURE__ */ import_react9.default.createElement(XIcon, { size: 17 }))), busy ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-loading", role: "status" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-loading-head" }, /* @__PURE__ */ import_react9.default.createElement(RefreshIcon, { size: 16, className: "mp-spin" }), /* @__PURE__ */ import_react9.default.createElement("span", null, t("optimizeRunning"))), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-label" }, t("optimizeOriginal")), /* @__PURE__ */ import_react9.default.createElement("pre", { className: "mp-opt-text" }, source)) : null, phase === "error" ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-error", role: "alert" }, /* @__PURE__ */ import_react9.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react9.default.createElement("div", null, /* @__PURE__ */ import_react9.default.createElement("strong", null, t("optimizeErrorTitle")), /* @__PURE__ */ import_react9.default.createElement("p", null, error))) : null, ready ? /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-meta" }, /* @__PURE__ */ import_react9.default.createElement("span", null, t("optimizeModel"), ": ", result.provider, "/", result.model)), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-columns" }, /* @__PURE__ */ import_react9.default.createElement("section", { className: "mp-opt-section" }, /* @__PURE__ */ import_react9.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeOriginal")), /* @__PURE__ */ import_react9.default.createElement("pre", { className: "mp-opt-text" }, source)), /* @__PURE__ */ import_react9.default.createElement("section", { className: "mp-opt-section mp-opt-section-result" }, /* @__PURE__ */ import_react9.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeResult")), /* @__PURE__ */ import_react9.default.createElement("pre", { className: "mp-opt-text" }, result.optimizedText))), changes.length > 0 ? /* @__PURE__ */ import_react9.default.createElement("section", { className: "mp-opt-notes" }, /* @__PURE__ */ import_react9.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeChanges")), /* @__PURE__ */ import_react9.default.createElement("ul", { className: "mp-opt-list" }, changes.map((change, index) => /* @__PURE__ */ import_react9.default.createElement("li", { key: `${index}-${change}` }, change)))) : null, acceptance.length > 0 ? /* @__PURE__ */ import_react9.default.createElement("section", { className: "mp-opt-notes" }, /* @__PURE__ */ import_react9.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeAcceptance")), /* @__PURE__ */ import_react9.default.createElement("ul", { className: "mp-opt-list" }, acceptance.map((criterion, index) => /* @__PURE__ */ import_react9.default.createElement("li", { key: `${index}-${criterion.text}` }, criterion.text, criterion.command ? /* @__PURE__ */ import_react9.default.createElement("code", { className: "mp-opt-command" }, criterion.command) : null)))) : null) : null, /* @__PURE__ */ import_react9.default.createElement("footer", { className: "mp-opt-actions" }, /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn", onClick: close }, t("cancel")), ready ? /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void runOptimize(source) }, /* @__PURE__ */ import_react9.default.createElement(RefreshIcon, { size: 15 }), /* @__PURE__ */ import_react9.default.createElement("span", null, t("optimizeRetry"))), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void copyResult() }, copied ? /* @__PURE__ */ import_react9.default.createElement(CheckIcon, { size: 15 }) : /* @__PURE__ */ import_react9.default.createElement(CopyIcon, { size: 15 }), /* @__PURE__ */ import_react9.default.createElement("span", null, copied ? t("copied") : t("optimizeCopy"))), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void saveResult(), disabled: saving || saved }, saved ? /* @__PURE__ */ import_react9.default.createElement(CheckIcon, { size: 15 }) : null, /* @__PURE__ */ import_react9.default.createElement("span", null, saved ? t("optimizeSaved") : saving ? t("optimizeSaving") : t("optimizeSaveLibrary"))), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: applyResult }, /* @__PURE__ */ import_react9.default.createElement(CheckIcon, { size: 15 }), /* @__PURE__ */ import_react9.default.createElement("span", null, t("optimizeApply")))) : null, phase === "error" ? /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => void runOptimize(source) }, /* @__PURE__ */ import_react9.default.createElement(RefreshIcon, { size: 15 }), /* @__PURE__ */ import_react9.default.createElement("span", null, t("retry"))) : null)));
+    return DocumentPortal ? import_react9.default.createElement(DocumentPortal, null, modal) : modal;
+  })() : null, notice !== "" ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-notice", role: "status" }, notice) : null);
+}
+
 // src/client/locales.js
 var zh = {
+  optimizeButton: "优化",
+  optimizeRunning: "优化中…",
+  optimizeTitle: "优化输入框提示词",
+  optimizeSubtitle: "改写当前草稿：保留事实，补全结构，不替你做任务。",
+  optimizeOriginal: "原始草稿",
+  optimizeResult: "优化结果",
+  optimizeChanges: "改动说明",
+  optimizeAcceptance: "验收标准",
+  optimizeRetry: "重新优化",
+  optimizeCopy: "复制结果",
+  optimizeSaveLibrary: "保存到我的提示词",
+  optimizeSaved: "已保存",
+  optimizeApply: "替换草稿",
+  optimizeApplied: "已替换输入框草稿",
+  optimizeSavedNotice: "已保存到我的提示词",
+  optimizeCopyNotice: "已复制优化结果",
+  optimizeEmpty: "请先输入要优化的提示词",
+  optimizeErrorTitle: "优化失败",
+  optimizeModel: "模型",
+  optimizeSaving: "保存中…",
+  optimizeSavingFailed: "保存失败",
+  optimizeCopyFailed: "复制失败",
   panel: "我的提示词",
   title: "我的提示词",
   archiveKicker: "提示词档案",
@@ -2991,6 +3243,28 @@ var zh = {
   packEditedNotice: "精选提示词已更新；你改过这条，当前内容不会被覆盖"
 };
 var en = {
+  optimizeButton: "Optimize",
+  optimizeRunning: "Optimizing…",
+  optimizeTitle: "Optimize input prompt",
+  optimizeSubtitle: "Rewrite the current draft: keep the facts, add structure, don’t answer the task.",
+  optimizeOriginal: "Original draft",
+  optimizeResult: "Optimized prompt",
+  optimizeChanges: "What changed",
+  optimizeAcceptance: "Acceptance criteria",
+  optimizeRetry: "Retry",
+  optimizeCopy: "Copy result",
+  optimizeSaveLibrary: "Save to My prompts",
+  optimizeSaved: "Saved",
+  optimizeApply: "Replace draft",
+  optimizeApplied: "Draft replaced",
+  optimizeSavedNotice: "Saved to My prompts",
+  optimizeCopyNotice: "Optimized prompt copied",
+  optimizeEmpty: "Type a prompt to optimize first",
+  optimizeErrorTitle: "Optimization failed",
+  optimizeModel: "Model",
+  optimizeSaving: "Saving…",
+  optimizeSavingFailed: "Save failed",
+  optimizeCopyFailed: "Copy failed",
   panel: "My prompts",
   title: "My prompts",
   archiveKicker: "Prompt archive",
@@ -3280,6 +3554,12 @@ var plugin = {
       label: () => t("panel"),
       locale: NS
     }, PanelIcon));
+    ctx.slots.inject("conversation.input.right", () => ctx.slots.register({
+      name: "conversation.input.right",
+      id: "my-prompt-optimize",
+      locale: NS,
+      inject: () => ({ t })
+    }, OptimizeInput));
   }
 };
 var index_default = plugin;

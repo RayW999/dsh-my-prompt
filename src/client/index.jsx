@@ -1,5 +1,6 @@
 import React from 'react'
 import { App } from './App.jsx'
+import { OptimizeInput } from './OptimizeInput.jsx'
 import { PanelIcon } from './Icons.jsx'
 import { en, zh } from './locales.js'
 
@@ -50,6 +51,13 @@ const plugin = {
       label: () => t('panel'),
       locale: NS,
     }, PanelIcon))
+
+    ctx.slots.inject('conversation.input.right', () => ctx.slots.register({
+      name: 'conversation.input.right',
+      id: 'my-prompt-optimize',
+      locale: NS,
+      inject: () => ({ t }),
+    }, OptimizeInput))
   },
 }
 

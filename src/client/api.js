@@ -151,6 +151,15 @@ export async function apiGetPack(id, filters = {}) {
   return requestJson(`${API}/packs/${encodeURIComponent(id)}${query ? `?${query}` : ''}`)
 }
 
+export async function apiOptimizePrompt(sessionId, text, signal) {
+  return requestJson(`${API}/optimize`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sessionId, text }),
+    signal,
+  })
+}
+
 export async function apiLibraryFromPack(packId, itemIds, update = false) {
   const body = { packId }
   if (itemIds !== undefined) body.itemIds = itemIds

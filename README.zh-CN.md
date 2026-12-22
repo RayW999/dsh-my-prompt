@@ -22,6 +22,10 @@
 
 ![开源中文提示词合集——2172 条完整合集](assets/screenshots/open-pack-detail.png)
 
+![输入框提示词优化按钮](assets/screenshots/optimize-input.png)
+
+![输入框提示词优化预览：原稿、优化结果、改动说明与验收标准](assets/screenshots/optimize-preview.png)
+
 ![已屏蔽管理](assets/screenshots/hidden-manager.png)
 
 ![英文界面](assets/screenshots/archive-overview-en.png)
@@ -37,8 +41,9 @@
 - **三个醒目的常驻标签**：**我的提示词**（收藏集合，默认首页）、**历史提示词**（只读档案）、**精选提示词**——大图标卡片 + 说明文字 + 数量徽标 + 明确的选中状态。历史卡片只有一个“收藏”动作；分类、标签、备注和编辑都只属于收藏后的副本。
 - **紧凑的响应式布局**：我的提示词 3 列瀑布流，历史提示词在会话栏右侧 2 列卡片墙，精选提示词列表 3 列、详情 2 列；窄屏自动折叠为 1 列。
 - **内置 8 个开源中文提示词包（共 2243 条）**：6 个精选 10 条包 + 完整 **2172 条** CC0-1.0 [`CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN`](https://github.com/CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN) 合集（上游 [`f/prompts.chat`](https://github.com/f/prompts.chat)）+ 11 条 [`langgptai/LangGPT`](https://github.com/langgptai/LangGPT) 角色提示词（Apache-2.0），随插件离线发布在 `content/packs/`。包卡片、详情和收藏副本显示来源仓库、许可证和上游链接。大包每次加载 40 条，支持“加载更多”；搜索和分类筛选覆盖整个包。未修改的副本可一键更新，改过的副本不会被覆盖。
+- **输入框里直接优化提示词**：对话输入框右侧新增“优化”按钮。点击后通过 DSH 已配置的模型（优先当前会话模型，其次默认模型）对当前草稿做一次改写，弹出原稿 / 优化结果对照，并列出改动说明和验收标准；可以替换草稿、复制结果、重新优化，或一键保存到“我的提示词”。不依赖 `dsh-prompt-optimizer`，也不改变原草稿，只有点“替换草稿”才会写入输入框。
 - **导出**：按当前筛选结果导出 Markdown 或 JSON（历史提示词或我的提示词）。
-- **本地优先**：不调用外部模型，不上传提示词，不发遥测；会话日志只读，收藏的提示词、屏蔽状态等都存在插件自己的 DSH 存储域里。
+- **默认本地优先**：不发遥测，插件自身不发起外部网络请求；只有在你点击“优化”时，才会把当前草稿交给 DSH 配置的模型服务。会话日志只读，收藏的提示词、屏蔽状态等都存在插件自己的 DSH 存储域里。
 
 ## 安装
 
@@ -147,4 +152,3 @@ tests/                       node:test 单元测试和 HTTP 集成测试
 ## 许可证
 
 [MIT](LICENSE)
-

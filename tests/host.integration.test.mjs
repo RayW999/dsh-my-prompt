@@ -57,7 +57,24 @@ test('host API end to end: state, annotation, export, live update, refresh', asy
     logger: { warn() {}, error() {} },
     sessionQuery,
     get(service) {
-      return service === 'storageDomain' ? storage.service : undefined
+      if (service === 'storageDomain') return storage.service
+      if (service === 'llm') {
+        return {
+          async prepareCall(options) {
+            return {
+              config: { provider: options.provider, model: options.model, maxTokens: options.maxTokens },
+              async *stream() {
+                yield { type: 'text-delta', index: 0, text: '<<<OPTIMIZED_PROMPT>>>\n优化后的周报\n<<<CHANGES>>>\n- 更清晰\n<<<AC>>>\n- 包含下周计划' }
+                yield { type: 'finish', reason: { kind: 'stop' } }
+              },
+            }
+          },
+        }
+      }
+      if (service === 'sessions') {
+        return { get: () => ({ requestHeader: () => ({ config: { provider: 'mock-provider', model: 'mock-model' } }) }) }
+      }
+      return undefined
     },
     effect(fn) {
       const value = fn()
@@ -521,6 +538,18 @@ test('host API end to end: state, annotation, export, live update, refresh', asy
   assert.equal(emptyPackItems.status, 400)
   const invalidUpdateFlag = await post('/library/from-pack', { packId: 'writing-zh', update: 'yes' })
   assert.equal(invalidUpdateFlag.status, 400)
+
+  // ---- input-box prompt optimization ------------------------------------
+  const optimized = await post('/optimize', { sessionId: 's1', text: '帮我写周报' })
+  assert.equal(optimized.status, 200)
+  assert.equal(optimized.body.data.optimizedText, '优化后的周报')
+  assert.deepEqual(optimized.body.data.changes, ['更清晰'])
+  assert.deepEqual(optimized.body.data.acceptance, [{ text: '包含下周计划' }])
+  assert.equal(optimized.body.data.provider, 'mock-provider')
+  assert.equal(optimized.body.data.model, 'mock-model')
+  const emptyOptimize = await post('/optimize', { sessionId: 's1', text: '   ' })
+  assert.equal(emptyOptimize.status, 400)
+  assert.equal(emptyOptimize.body.error.code, 'optimize_empty')
 })
 
 test('legacy archive favorites, tags and notes migrate into the unified saved collection', async (t) => {

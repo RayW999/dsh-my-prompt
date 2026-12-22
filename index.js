@@ -43,6 +43,7 @@ import {
   pickPackItems,
   sourcePackRef,
 } from './src/host/packs.js'
+import { OPTIMIZE_MAX_INPUT_CHARS, optimizeDraft } from './src/host/optimize.js'
 
 /** Bundle row id. */
 export const name = 'dsh-my-prompt'
@@ -54,6 +55,7 @@ const ROUTE_PREFIX = '/dsh-my-prompt'
 const API_PREFIX = '/api'
 const MAX_BODY_BYTES = 64 * 1024
 const LIBRARY_MAX_BODY_BYTES = 256 * 1024
+const OPTIMIZE_MAX_BODY_BYTES = 160 * 1024
 const PAGE_SIZE_DEFAULT = 40
 const PAGE_SIZE_MAX = 100
 
@@ -876,6 +878,37 @@ export function apply(ctx) {
       if (method !== 'POST') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
       await initPromise
       sendData(res, await importLibraryEntries(await readJson(req, LIBRARY_MAX_BODY_BYTES), url.searchParams.get('onConflict')))
+      return
+    }
+    if (sub === '/optimize') {
+      if (method !== 'POST') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      const body = await readJson(req, OPTIMIZE_MAX_BODY_BYTES)
+      const sessionId = typeof body.sessionId === 'string' ? body.sessionId : ''
+      const text = typeof body.text === 'string' ? body.text : ''
+      if (text.trim() === '') throw new ApiError('optimize_empty', '请先输入要优化的提示词。', 400)
+      if (text.length > OPTIMIZE_MAX_INPUT_CHARS) {
+        throw new ApiError('optimize_too_large', `提示词太长（${text.length} 字符）；请控制在 ${OPTIMIZE_MAX_INPUT_CHARS} 字符以内。`, 400)
+      }
+      const controller = new AbortController()
+      const onClose = () => {
+        if (!res.writableEnded) controller.abort(new Error('client closed'))
+      }
+      res.on('close', onClose)
+      const timeout = setTimeout(() => controller.abort(new Error('timeout')), 90_000)
+      timeout.unref?.()
+      try {
+        const result = await optimizeDraft({ ctx, sessionId, text, signal: controller.signal })
+        sendData(res, result)
+      } catch (error) {
+        if (controller.signal.aborted) {
+          const reason = errorMessage(controller.signal.reason)
+          throw new ApiError('optimize_aborted', reason === 'timeout' ? '优化超时，请重试。' : '优化已取消。', 499)
+        }
+        throw new ApiError('optimize_failed', errorMessage(error), 502)
+      } finally {
+        clearTimeout(timeout)
+        res.off('close', onClose)
+      }
       return
     }
     if (sub.startsWith('/library/')) {

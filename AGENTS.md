@@ -10,9 +10,10 @@ Read `ROADMAP.md` before adding a feature (module boundaries and reserved storag
 
 - Session logs are read-only: the plugin never appends to or deletes sessions; the archive index is derived in memory.
 - Only human-authored prompts are archived (`user/message` with `source.kind === "user"`); assistant replies, tool results, system injections, sub-agent prompts and inherited prompts are skipped.
-- Local-first: no external network requests, telemetry or model calls. The API is same-origin `/dsh-my-prompt/api` and owner-only.
+- Local-first by default: no external network requests from the plugin itself and no telemetry. The only model call is the explicit input-box optimization (user clicks **Optimize**), which goes through the host `llm` service using the current session model or saved default. The API is same-origin `/dsh-my-prompt/api` and owner-only.
 - User organization data lives in the DSH storage domain `dsh_my_prompt`: `library_items` is the single saved collection (category, tags, star, note, optional source/sourcePack), `annotations` holds hidden-prompt flags, and `hidden_sessions` holds session-level hiding. Legacy archive favorites/tags/notes are migrated into `library_items` at startup. Session data stays out of that file.
 - The workspace has one sidebar entry and three persistent tabs: My prompts (saved collection, default), Prompt history (read-only archive) and Curated. History cards have a single save action; organization metadata belongs only to saved copies.
+- Composer integration: an **Optimize** button is registered on `conversation.input.right`. `POST /optimize` takes `{ sessionId, text }` and returns `{ optimizedText, changes, acceptance, provider, model }`; the modal preview lets the user replace the draft, copy, retry, or save the result into My prompts. It uses the host `llm` service directly and must not depend on `dsh-prompt-optimizer` being installed. It never writes to session logs.
 - Copy puts the exact prompt text on the clipboard — never highlight markup, timestamps, tags or notes.
 - UI strings live in both `locale/en.json` and `locale/zh.json`, and in `src/client/locales.js`; keep the key sets in sync.
 - Curated prompt packs are Chinese-only static JSON under `content/packs/`, bundled offline. They come from the CC0-1.0 `CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN` collection (upstream `f/prompts.chat`) and the Apache-2.0 `langgptai/LangGPT` repository, and carry pack-level `source` metadata (repository, URL, upstream when present, license, author, commit) shown in the UI. The full CC0 collection is bundled as `open-zh` (2172 items); pack detail paginates 40 at a time and returns `matchedItemIds` for filtered imports. Imported copies keep `sourcePack` metadata + content hash; untouched copies can update, edited copies are never overwritten.
@@ -22,5 +23,5 @@ Read `ROADMAP.md` before adding a feature (module boundaries and reserved storag
 
 - `npm run build` — rebuild `client.js` from `src/client/*.jsx`.
 - `npm run check` — manifest, locale, bundle and registration checks.
-- `npm test` — host unit + HTTP integration tests (39 at the 0.4.0 baseline). In the Windows DSH sandbox the test runner's child-process spawn fails with `EPERM`; run the same suite in-process with `node --test --test-isolation=none tests/*.test.mjs`.
+- `npm test` — host unit + HTTP integration tests (43 at the 0.4.0 baseline). In the Windows DSH sandbox the test runner's child-process spawn fails with `EPERM`; run the same suite in-process with `node --test --test-isolation=none tests/*.test.mjs`.
 - Baseline: version 0.4.0 (2026-12-22), Node 24 / npm 11, only devDependency is esbuild.
