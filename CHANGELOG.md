@@ -7,11 +7,12 @@ All notable changes to this project are documented here.
 ### Changed
 
 - **One saved collection.** The former prompt library and archive favorites are now a single saved collection. Legacy archive favorites, tags and notes are migrated into library items at startup; archive annotations keep only hidden state.
-- **Unified workspace.** The single "My prompts" page now opens on the saved collection and has three prominent tab cards: 我的提示词 (saved), 历史记录 (history) and 精选提示词 (curated). Each tab has an icon, a short description, a count badge and a strong active state. The old "My library" entry and its separate page header are gone.
+- **Unified workspace.** The single "My prompts" page now opens on the saved collection and has three prominent tab cards: 我的提示词 (saved), 历史提示词 (prompt history) and 精选提示词 (curated). Each tab has an icon, a short description, a count badge and a strong active state. The old "My library" entry and its separate page header are gone.
 - **Dense, responsive layout.** Saved prompts use a 3-column masonry layout (2 columns under 1200px), history uses a 2-column card wall beside the session rail, the pack list uses 3 columns and pack details use 2 columns; all collapse to one column on narrow screens.
 - History cards have one save action (`收藏` / `已收藏`) instead of both favorite and save-to-library. Tags, notes, categories and edits live only on saved copies; history stays read-only.
 - The library's favorite is now called **星标** to distinguish it from saving a prompt into the collection.
-- Saved prompts that came from history now include the source `seq` and an **Open source session** button. Curated packs use the same saved collection.
+- Saved prompts that came from history now include the source `seq` and a **Source chat** button. Curated packs use the same saved collection.
+- **Open-source curated prompts.** Replaced the 30 original prompts with 60 prompts (6 packs × 10) curated from the CC0-1.0 `CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN` collection (upstream `f/prompts.chat`). Packs carry source repository, URL, upstream, license and commit metadata; pack cards, details and saved copies display the source.
 
 ## [0.3.1] - 2026-12-22
 

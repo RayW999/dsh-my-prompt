@@ -12,10 +12,10 @@ Read `ROADMAP.md` before adding a feature (module boundaries and reserved storag
 - Only human-authored prompts are archived (`user/message` with `source.kind === "user"`); assistant replies, tool results, system injections, sub-agent prompts and inherited prompts are skipped.
 - Local-first: no external network requests, telemetry or model calls. The API is same-origin `/dsh-my-prompt/api` and owner-only.
 - User organization data lives in the DSH storage domain `dsh_my_prompt`: `library_items` is the single saved collection (category, tags, star, note, optional source/sourcePack), `annotations` holds hidden-prompt flags, and `hidden_sessions` holds session-level hiding. Legacy archive favorites/tags/notes are migrated into `library_items` at startup. Session data stays out of that file.
-- The workspace has one sidebar entry and three persistent tabs: My prompts (saved collection, default), History (read-only archive) and Curated. History cards have a single save action; organization metadata belongs only to saved copies.
+- The workspace has one sidebar entry and three persistent tabs: My prompts (saved collection, default), Prompt history (read-only archive) and Curated. History cards have a single save action; organization metadata belongs only to saved copies.
 - Copy puts the exact prompt text on the clipboard — never highlight markup, timestamps, tags or notes.
 - UI strings live in both `locale/en.json` and `locale/zh.json`, and in `src/client/locales.js`; keep the key sets in sync.
-- Curated prompt packs are Chinese-only static JSON under `content/packs/`, bundled offline. Imported copies keep `sourcePack` metadata + content hash; untouched copies can update, edited copies are never overwritten.
+- Curated prompt packs are Chinese-only static JSON under `content/packs/`, bundled offline. They are curated from the CC0-1.0 `CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN` collection (upstream `f/prompts.chat`) and carry pack-level `source` metadata (repository, URL, upstream, license, author, commit) shown in the UI. Imported copies keep `sourcePack` metadata + content hash; untouched copies can update, edited copies are never overwritten.
 - The UI is JSX built into the committed `client.js`. Rebuild after every client change.
 
 ## Verify

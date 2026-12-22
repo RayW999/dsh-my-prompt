@@ -22,8 +22,9 @@ import {
 export const DEFAULT_PACKS_DIR = fileURLToPath(new URL('../../content/packs/', import.meta.url))
 
 const PACK_KEYS = new Set([
-  'id', 'version', 'name', 'description', 'language', 'category', 'tags', 'order', 'items',
+  'id', 'version', 'name', 'description', 'language', 'category', 'tags', 'order', 'items', 'source',
 ])
+const SOURCE_KEYS = new Set(['repository', 'url', 'upstream', 'license', 'author', 'note', 'commit'])
 const ITEM_KEYS = new Set(['id', 'title', 'text', 'category', 'tags', 'note'])
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/
@@ -45,6 +46,27 @@ function cleanString(value, label, max) {
   if (text === '') throw new Error(`${label} is required`)
   if (text.length > max) throw new Error(`${label} can have at most ${max} characters`)
   return text
+}
+
+function normalizePackSource(raw) {
+  if (!isObject(raw)) throw new Error('pack source must be an object')
+  for (const key of Object.keys(raw)) {
+    if (!SOURCE_KEYS.has(key)) throw new Error(`unsupported pack source field: ${key}`)
+  }
+  const source = {
+    repository: cleanString(raw.repository, 'pack source repository', 160),
+    license: cleanString(raw.license, 'pack source license', 80),
+  }
+  for (const [key, max] of [['url', 500], ['upstream', 500], ['author', 200], ['note', 500], ['commit', 80]]) {
+    if (raw[key] === undefined) continue
+    source[key] = cleanString(raw[key], `pack source ${key}`, max)
+  }
+  for (const key of ['url', 'upstream']) {
+    if (source[key] !== undefined && !/^https?:\/\//.test(source[key])) {
+      throw new Error(`pack source ${key} must be an http(s) URL`)
+    }
+  }
+  return source
 }
 
 function normalizePackItem(raw, index) {
@@ -91,7 +113,7 @@ export function normalizePack(raw) {
   }
   const order = raw.order === undefined ? 999 : raw.order
   if (typeof order !== 'number' || !Number.isFinite(order)) throw new Error('pack order must be a number')
-  return {
+  const pack = {
     id,
     version: raw.version,
     name: cleanString(raw.name, 'pack name', 80),
@@ -102,6 +124,8 @@ export function normalizePack(raw) {
     order,
     items,
   }
+  if (raw.source !== undefined) pack.source = normalizePackSource(raw.source)
+  return pack
 }
 
 /** Return the first pack problem, or null. Used by tests and release checks. */
@@ -169,6 +193,7 @@ export function packSummary(pack) {
     tags: pack.tags,
     order: pack.order,
     itemCount: pack.items.length,
+    ...(pack.source === undefined ? {} : { source: pack.source }),
   }
 }
 
@@ -242,6 +267,7 @@ export function decorateLibraryItem(item, packs) {
   const packItem = pack.items.find(entry => entry.id === ref.itemId)
   if (!packItem) return item
   const decorated = { ...item, sourcePackName: pack.name, sourcePackVersion: pack.version }
+  if (pack.source !== undefined) decorated.sourcePackSource = pack.source
   const currentHash = contentHash(packItem)
   if (currentHash === ref.hash) return decorated
   if (contentHash(item) === ref.hash) decorated.updateAvailable = true

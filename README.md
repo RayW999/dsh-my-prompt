@@ -34,7 +34,7 @@ Synthetic demo data, rendered from the real plugin UI in an isolated local harne
 - **Hides noise without touching sessions** — hide a single prompt or a whole session; hidden items stay out of lists, search, stats and exports until restored from the Hidden panel. Hidden sessions keep new prompts hidden too.
 - **Three prominent tabs** — **My prompts** (saved collection, the default home), **History** (read-only archive) and **Curated prompts** — as large icon cards with descriptions, count badges and a strong active state. History cards have one **Save** action; tags, notes, categories and edits live on the saved copy, not on history.
 - **Dense responsive layout** — saved prompts use a 3-column masonry grid, history uses a 2-column card wall beside the session rail, pack lists use 3 columns and pack details 2; narrow screens collapse to one column.
-- **Ships curated Chinese prompt packs** — six read-only packs (30 prompts) bundled offline under `content/packs/`, with pack search, copy and save into My prompts. Untouched copies can be updated when a pack changes; edited copies are kept.
+- **Ships open-source curated Chinese prompts** — six read-only packs (60 prompts, 10 each) curated from the CC0-1.0 [`CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN`](https://github.com/CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN) collection (upstream [`f/prompts.chat`](https://github.com/f/prompts.chat)), bundled offline under `content/packs/`. Pack cards, details and saved copies show the repository, license and upstream link; pack search, copy and save into My prompts are included. Untouched copies can be updated when a pack changes; edited copies are kept.
 - **Exports** the current filtered archive or saved-collection result as Markdown or JSON.
 - **Stays local**: no network calls, no telemetry, no model requests. Session logs are read-only; saved prompts, hidden state and annotations live in the plugin's own DSH storage domain.
 
@@ -80,7 +80,7 @@ After reloading, open **My prompts** (我的提示词) from the sidebar — it i
 | Build your collection | The default **My prompts** tab is the saved collection. Use **New prompt** to write one, save from **History**, or save from **Curated**. |
 | Organize saved prompts | Edit title, text, category, tags, note and star; search covers all of those fields; filter by category, tag or starred and sort by newest, oldest or title. |
 | Back up or restore saved prompts | Use **Export** → Markdown or JSON on the My prompts tab. Import a JSON export; when an item ID already exists, choose **Skip existing** or **Overwrite existing**. |
-| Browse curated prompts | Open **Curated**. Six Chinese packs ship with the plugin; open one to search, copy prompts, or save one prompt / all / current results into **My prompts**. |
+| Browse curated prompts | Open **Curated**. Six Chinese packs (60 open-source prompts) ship with the plugin; open one to search, copy prompts, or save one prompt / all / current results into **My prompts**. Pack cards and details show the source repository and CC0-1.0 license. |
 | Update a saved curated prompt | When a pack changes, untouched copies show **Update to latest**; edited copies show a notice and are kept as-is. |
 | Export history | In **History**, use **Export** → Markdown or JSON for the currently filtered archive set. |
 | Open the source chat | History cards have **Open session**; saved prompts from history have **Source chat**. DSH opens the conversation. Jumping to the exact message is planned for a future DSH API and not guaranteed yet. |
@@ -94,7 +94,7 @@ After reloading, open **My prompts** (我的提示词) from the sidebar — it i
 - Only the current DSH profile is covered. Cross-profile merging is intentionally out of scope for now.
 - Hiding only affects the plugin's view: session logs are never changed. A hidden session stays hidden for prompts sent later until you unhide it; prompt-level and session-level hiding are separate layers.
 - **One saved collection.** Saving a history prompt copies its text and source metadata into an independent saved prompt. Tags, notes, categories, stars and edits live only on saved copies. Legacy archive favorites/tags/notes are migrated into saved prompts at startup; archive annotations then keep only hidden state.
-- Curated prompts are Chinese-only, read-only and offline. Saved copies are ordinary editable prompts; an untouched copy can follow pack updates, while an edited copy is never overwritten.
+- Curated prompts are Chinese-only, read-only and offline. They are curated from the CC0-1.0 `CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN` collection (upstream `f/prompts.chat`); each pack carries repository, URL, license and commit metadata. Saved copies are ordinary editable prompts; an untouched copy can follow pack updates, while an edited copy is never overwritten.
 - Prompt history may contain sensitive content. Everything stays local, but review exported files or screenshots before sharing them.
 
 ## Privacy and storage
@@ -103,7 +103,7 @@ After reloading, open **My prompts** (我的提示词) from the sidebar — it i
 - **Derived index:** held in memory and rebuilt on start or Refresh.
 - **Annotations:** stored in DSH storage domain `dsh_my_prompt`, table `annotations` (normally under `~/.dsh/storages/dsh_my_prompt.json`). After the 0.4 migration they hold prompt-level hidden flags; hidden sessions live in `hidden_sessions`.
 - **Saved prompts:** stored in the same domain, table `library_items`; entries keep `category`, `tags`, `favorite` (now shown as **star**), `note` and optional `source`/`sourcePack` metadata. This is the single saved collection and is separate from session logs. Legacy archive favorites/tags/notes migrate here at startup; source snapshots include the prompt's session sequence (`seq`) for future deep links.
-- **Curated prompts:** static JSON files under `content/packs/`, shipped with the plugin; no network fetch. `sourcePack` on a saved copy stores the pack id, version, item id and content hash.
+- **Curated prompts:** static JSON files under `content/packs/`, shipped with the plugin; no network fetch. Each pack records its open-source repository, URL, upstream, license and commit; `sourcePack` on a saved copy stores the pack id, version, item id and content hash.
 - **Network:** the API is same-origin under `/dsh-my-prompt/api`, owner-authenticated, and performs no outbound requests.
 
 ## Development
@@ -134,7 +134,7 @@ No runtime dependencies are loaded besides React from DSH's own module table. Th
 
 ## Status and roadmap
 
-- `0.4.0` — unified workspace: one saved collection (library + archive favorites merged, legacy data migrated), three persistent tabs (My prompts / History / Curated), single save action on history, source-session jump.
+- `0.4.0` — unified workspace: one saved collection (library + archive favorites merged, legacy data migrated), three prominent tabs (My prompts / Prompt history / Curated), dense multi-column layout, single save action on history, source-session jump, and 60 curated prompts imported from the CC0 open-source Chinese collection with attribution.
 - `0.3.1` — single sidebar entry: the library is opened from the My prompts page header.
 - `0.3.0` — curated Chinese prompt packs: six offline packs, pack browsing/search, import into the library, update detection.
 - `0.2.0` — personal prompt library: create/edit/delete, archive snapshots, search and filters, JSON/Markdown export and JSON import with conflict choice.

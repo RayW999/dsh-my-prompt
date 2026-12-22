@@ -628,7 +628,7 @@ function LibraryCard({
       onClick: () => onTagClick(tag)
     },
     tag
-  ))) : null, item.note ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-note" }, /* @__PURE__ */ import_react4.default.createElement(NoteIcon, { size: 15 }), /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-note-label" }, t("noteLabel")), /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-note-text" }, item.note))) : null, item.updateAvailable ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-library-pack-update", role: "status" }, /* @__PURE__ */ import_react4.default.createElement("span", null, t("packUpdateAvailable")), /* @__PURE__ */ import_react4.default.createElement(
+  ))) : null, item.note ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-note" }, /* @__PURE__ */ import_react4.default.createElement(NoteIcon, { size: 15 }), /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-note-label" }, t("noteLabel")), /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-note-text" }, item.note))) : null, item.sourcePackSource ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-library-pack-source" }, /* @__PURE__ */ import_react4.default.createElement("span", null, t("packSourceLabel"), ":"), /* @__PURE__ */ import_react4.default.createElement("a", { href: item.sourcePackSource.url || item.sourcePackSource.upstream, target: "_blank", rel: "noreferrer" }, item.sourcePackSource.repository), /* @__PURE__ */ import_react4.default.createElement("span", null, "· ", item.sourcePackSource.license)) : null, item.updateAvailable ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-library-pack-update", role: "status" }, /* @__PURE__ */ import_react4.default.createElement("span", null, t("packUpdateAvailable")), /* @__PURE__ */ import_react4.default.createElement(
     "button",
     {
       type: "button",
@@ -933,6 +933,10 @@ function LibraryEditor({
 
 // src/client/PackBrowser.jsx
 var import_react6 = __toESM(require("react"), 1);
+function PackSource({ source, t }) {
+  if (!source) return null;
+  return /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-source" }, /* @__PURE__ */ import_react6.default.createElement("span", null, t("packSourceLabel"), ":"), /* @__PURE__ */ import_react6.default.createElement("a", { href: source.url || source.upstream, target: "_blank", rel: "noreferrer" }, source.repository), /* @__PURE__ */ import_react6.default.createElement("span", null, "· ", source.license), source.upstream ? /* @__PURE__ */ import_react6.default.createElement(import_react6.default.Fragment, null, /* @__PURE__ */ import_react6.default.createElement("span", null, "·"), /* @__PURE__ */ import_react6.default.createElement("a", { href: source.upstream, target: "_blank", rel: "noreferrer" }, t("packSourceUpstream"))) : null);
+}
 function PackItemCard({
   item,
   t,
@@ -1105,7 +1109,7 @@ function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
     }
   }
   if (selectedId === null) {
-    return /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-browser" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-main-head" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-main-heading" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-kicker" }, t("libraryTabPacks")), /* @__PURE__ */ import_react6.default.createElement("h2", { className: "mp-main-title" }, t("packsListTitle"))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-result-meta" }, packs.length > 0 ? /* @__PURE__ */ import_react6.default.createElement("span", null, t("packCount").replace("{n}", String(packs.length))) : null, /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "mp-btn mp-btn-ghost", onClick: () => setListReloadKey((key) => key + 1), title: t("refresh") }, /* @__PURE__ */ import_react6.default.createElement(RefreshIcon, { size: 16, className: listLoading ? "mp-spin" : "" }), /* @__PURE__ */ import_react6.default.createElement("span", null, t("refresh"))))), listLoading && packs.length === 0 ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-muted mp-library-loading" }, t("loading")) : null, listError !== "" ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-banner mp-banner-error", role: "alert" }, /* @__PURE__ */ import_react6.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("strong", null, t("packErrorTitle")), /* @__PURE__ */ import_react6.default.createElement("p", null, listError)), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setListReloadKey((key) => key + 1) }, t("retry"))) : null, !listLoading && listError === "" && packs.length === 0 ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-empty" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react6.default.createElement(InboxIcon, { size: 26 })), /* @__PURE__ */ import_react6.default.createElement("h3", { className: "mp-empty-title" }, t("packEmptyTitle")), /* @__PURE__ */ import_react6.default.createElement("p", { className: "mp-empty-body" }, t("packEmptyBody"))) : null, packs.length > 0 ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-grid" }, packs.map((pack) => /* @__PURE__ */ import_react6.default.createElement("article", { className: "mp-pack-card", key: pack.id }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-card-head" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react6.default.createElement(SparkIcon, { size: 21 })), /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-card-main" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-kicker" }, pack.category, " · ", t("packItemCount").replace("{n}", String(pack.itemCount)), " · ", t("packVersion").replace("{version}", pack.version)), /* @__PURE__ */ import_react6.default.createElement("h3", { className: "mp-pack-title" }, pack.name), /* @__PURE__ */ import_react6.default.createElement("p", { className: "mp-pack-desc" }, pack.description))), pack.tags.length > 0 ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-card-tags" }, pack.tags.map((tag) => /* @__PURE__ */ import_react6.default.createElement("span", { className: "mp-tag", key: tag }, tag))) : null, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-card-actions" }, /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => openPack(pack.id) }, /* @__PURE__ */ import_react6.default.createElement(LibraryIcon, { size: 16 }), /* @__PURE__ */ import_react6.default.createElement("span", null, t("packOpen"))))))) : null);
+    return /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-browser" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-main-head" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-main-heading" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-kicker" }, t("libraryTabPacks")), /* @__PURE__ */ import_react6.default.createElement("h2", { className: "mp-main-title" }, t("packsListTitle"))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-result-meta" }, packs.length > 0 ? /* @__PURE__ */ import_react6.default.createElement("span", null, t("packCount").replace("{n}", String(packs.length))) : null, /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "mp-btn mp-btn-ghost", onClick: () => setListReloadKey((key) => key + 1), title: t("refresh") }, /* @__PURE__ */ import_react6.default.createElement(RefreshIcon, { size: 16, className: listLoading ? "mp-spin" : "" }), /* @__PURE__ */ import_react6.default.createElement("span", null, t("refresh"))))), listLoading && packs.length === 0 ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-muted mp-library-loading" }, t("loading")) : null, listError !== "" ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-banner mp-banner-error", role: "alert" }, /* @__PURE__ */ import_react6.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("strong", null, t("packErrorTitle")), /* @__PURE__ */ import_react6.default.createElement("p", null, listError)), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setListReloadKey((key) => key + 1) }, t("retry"))) : null, !listLoading && listError === "" && packs.length === 0 ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-empty" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react6.default.createElement(InboxIcon, { size: 26 })), /* @__PURE__ */ import_react6.default.createElement("h3", { className: "mp-empty-title" }, t("packEmptyTitle")), /* @__PURE__ */ import_react6.default.createElement("p", { className: "mp-empty-body" }, t("packEmptyBody"))) : null, packs.length > 0 ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-grid" }, packs.map((pack) => /* @__PURE__ */ import_react6.default.createElement("article", { className: "mp-pack-card", key: pack.id }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-card-head" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react6.default.createElement(SparkIcon, { size: 21 })), /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-card-main" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-kicker" }, pack.category, " · ", t("packItemCount").replace("{n}", String(pack.itemCount)), " · ", t("packVersion").replace("{version}", pack.version)), /* @__PURE__ */ import_react6.default.createElement("h3", { className: "mp-pack-title" }, pack.name), /* @__PURE__ */ import_react6.default.createElement("p", { className: "mp-pack-desc" }, pack.description))), pack.tags.length > 0 ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-card-tags" }, pack.tags.map((tag) => /* @__PURE__ */ import_react6.default.createElement("span", { className: "mp-tag", key: tag }, tag))) : null, /* @__PURE__ */ import_react6.default.createElement(PackSource, { source: pack.source, t }), /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-card-actions" }, /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => openPack(pack.id) }, /* @__PURE__ */ import_react6.default.createElement(LibraryIcon, { size: 16 }), /* @__PURE__ */ import_react6.default.createElement("span", null, t("packOpen"))))))) : null);
   }
   const categories = detail?.categories || [];
   const categoryOptions = category && !categories.some((option) => option.name === category) ? [{ name: category, count: 0 }, ...categories] : categories;
@@ -1121,7 +1125,7 @@ function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
     },
     /* @__PURE__ */ import_react6.default.createElement(DownloadIcon, { size: 16 }),
     /* @__PURE__ */ import_react6.default.createElement("span", null, importingKey === "all" ? t("packImporting") : hasFilters ? t("packImportFiltered") : t("packImportAll"))
-  )) : null), detail ? /* @__PURE__ */ import_react6.default.createElement(import_react6.default.Fragment, null, /* @__PURE__ */ import_react6.default.createElement("p", { className: "mp-pack-desc mp-pack-detail-desc" }, detail.description), detail.tags.length > 0 ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-card-tags mp-pack-detail-tags" }, detail.tags.map((tag) => /* @__PURE__ */ import_react6.default.createElement("span", { className: "mp-tag", key: tag }, tag))) : null) : null, detailLoading && detail === null ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-muted mp-library-loading" }, t("loading")) : null, detailError !== "" ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-banner mp-banner-error", role: "alert" }, /* @__PURE__ */ import_react6.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("strong", null, t("packErrorTitle")), /* @__PURE__ */ import_react6.default.createElement("p", null, detailError)), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setDetailReloadKey((key) => key + 1) }, t("retry"))) : null, detail ? /* @__PURE__ */ import_react6.default.createElement(import_react6.default.Fragment, null, /* @__PURE__ */ import_react6.default.createElement("section", { className: "mp-toolbar", "aria-label": t("packSearchAria") }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-search-row" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-search-wrap" }, /* @__PURE__ */ import_react6.default.createElement(SearchIcon, { size: 18, className: "mp-search-icon" }), /* @__PURE__ */ import_react6.default.createElement(
+  )) : null), detail ? /* @__PURE__ */ import_react6.default.createElement(import_react6.default.Fragment, null, /* @__PURE__ */ import_react6.default.createElement("p", { className: "mp-pack-desc mp-pack-detail-desc" }, detail.description), detail.tags.length > 0 ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-card-tags mp-pack-detail-tags" }, detail.tags.map((tag) => /* @__PURE__ */ import_react6.default.createElement("span", { className: "mp-tag", key: tag }, tag))) : null, /* @__PURE__ */ import_react6.default.createElement(PackSource, { source: detail.source, t })) : null, detailLoading && detail === null ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-muted mp-library-loading" }, t("loading")) : null, detailError !== "" ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-banner mp-banner-error", role: "alert" }, /* @__PURE__ */ import_react6.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("strong", null, t("packErrorTitle")), /* @__PURE__ */ import_react6.default.createElement("p", null, detailError)), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setDetailReloadKey((key) => key + 1) }, t("retry"))) : null, detail ? /* @__PURE__ */ import_react6.default.createElement(import_react6.default.Fragment, null, /* @__PURE__ */ import_react6.default.createElement("section", { className: "mp-toolbar", "aria-label": t("packSearchAria") }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-search-row" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-search-wrap" }, /* @__PURE__ */ import_react6.default.createElement(SearchIcon, { size: 18, className: "mp-search-icon" }), /* @__PURE__ */ import_react6.default.createElement(
     "input",
     {
       className: "mp-search-input",
@@ -2167,6 +2171,14 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 .mp-pack-detail-tags { margin-top: -6px; }
 .mp-pack-back { align-self: flex-start; margin-bottom: 2px; padding-left: 0; }
 .mp-pack-count { font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+.mp-pack-source, .mp-library-pack-source {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  font-size: 11.5px; line-height: 1.45; color: var(--dsw-alias-label-secondary);
+}
+.mp-pack-source a, .mp-library-pack-source a {
+  color: var(--dsw-alias-brand-primary); text-decoration: none; overflow-wrap: anywhere;
+}
+.mp-pack-source a:hover, .mp-library-pack-source a:hover { text-decoration: underline; }
 .mp-library-pack-badge { color: var(--dsw-alias-brand-primary); }
 .mp-library-pack-update {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
@@ -2706,8 +2718,8 @@ var zh = {
   archiveKicker: "提示词档案",
   subtitle: "按会话归档你发过的每一条提示词，本地保存，一键复制。",
   workspaceSubtitle: "管理你收藏的提示词，搜索过往对话，或从精选提示词里找灵感。",
-  archiveTab: "历史记录",
-  workspaceTabsAria: "我的提示词、历史记录与精选提示词",
+  archiveTab: "历史提示词",
+  workspaceTabsAria: "我的提示词、历史提示词与精选提示词",
   libraryTabMineHint: "收藏、分类、整理",
   archiveTabHint: "搜索你发过的提示词",
   libraryTabPacksHint: "浏览内置中文模板",
@@ -2840,7 +2852,7 @@ var zh = {
   close: "关闭",
   libraryPanel: "我的提示词",
   libraryTitle: "我的提示词",
-  librarySubtitle: "收藏和整理值得留下的提示词：新建、编辑、分类、打标签，也可以从历史记录或精选提示词里收藏。",
+  librarySubtitle: "收藏和整理值得留下的提示词：新建、编辑、分类、打标签，也可以从历史提示词或精选提示词里收藏。",
   libraryNew: "新建提示词",
   libraryImport: "导入",
   libraryStatsTotal: "已收藏",
@@ -2854,8 +2866,8 @@ var zh = {
   libraryAllCategories: "全部分类",
   librarySortTitle: "按标题",
   libraryEmptyTitle: "还没有收藏提示词",
-  libraryEmptyBody: "可以从历史记录里收藏，或浏览精选提示词；也可以自己新建一条。",
-  libraryEmptyGoHistory: "去历史记录收藏",
+  libraryEmptyBody: "可以从历史提示词里收藏，或浏览精选提示词；也可以自己新建一条。",
+  libraryEmptyGoHistory: "去历史提示词收藏",
   libraryEmptyBrowsePacks: "浏览精选提示词",
   libraryEmptyFilteredTitle: "没有符合条件的收藏提示词",
   libraryEmptyFilteredBody: "换个关键词，或清空筛选再看看。",
@@ -2936,6 +2948,8 @@ var zh = {
   packImportedNothing: "没有新增收藏",
   packImportFailed: "收藏精选提示词失败，请稍后重试。",
   packFromBadge: "精选提示词",
+  packSourceLabel: "来源",
+  packSourceUpstream: "上游",
   packUpdateAvailable: "精选提示词有更新，可更新这一条",
   packUpdateAction: "更新到新版",
   packUpdateDone: "已更新这条我的提示词",
@@ -2950,8 +2964,8 @@ var en = {
   archiveKicker: "Prompt archive",
   subtitle: "Every prompt you have sent, grouped by session and kept on this machine. Copy any prompt in one click.",
   workspaceSubtitle: "Manage saved prompts, search past conversations, or find inspiration in curated prompts.",
-  archiveTab: "History",
-  workspaceTabsAria: "My prompts, history and curated prompts",
+  archiveTab: "Prompt history",
+  workspaceTabsAria: "My prompts, prompt history and curated prompts",
   libraryTabMineHint: "Save, tag, organize",
   archiveTabHint: "Search what you sent",
   libraryTabPacksHint: "Browse built-in Chinese prompts",
@@ -3180,6 +3194,8 @@ var en = {
   packImportedNothing: "Nothing new was saved",
   packImportFailed: "Could not save the curated prompts. Please try again.",
   packFromBadge: "Curated",
+  packSourceLabel: "Source",
+  packSourceUpstream: "Upstream",
   packUpdateAvailable: "This curated prompt has an update",
   packUpdateAction: "Update to latest",
   packUpdateDone: "Prompt updated from the curated pack",

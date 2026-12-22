@@ -122,6 +122,16 @@ export function LibraryCard({
         </div>
       ) : null}
 
+      {item.sourcePackSource ? (
+        <div className="mp-library-pack-source">
+          <span>{t('packSourceLabel')}:</span>
+          <a href={item.sourcePackSource.url || item.sourcePackSource.upstream} target="_blank" rel="noreferrer">
+            {item.sourcePackSource.repository}
+          </a>
+          <span>· {item.sourcePackSource.license}</span>
+        </div>
+      ) : null}
+
       {item.updateAvailable ? (
         <div className="mp-library-pack-update" role="status">
           <span>{t('packUpdateAvailable')}</span>

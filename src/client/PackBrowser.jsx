@@ -15,6 +15,23 @@ import { HighlightedText } from './PromptCard.jsx'
 import { apiGetPack, apiGetPacks, apiLibraryFromPack } from './api.js'
 import { copyText } from './utils.js'
 
+function PackSource({ source, t }) {
+  if (!source) return null
+  return (
+    <div className="mp-pack-source">
+      <span>{t('packSourceLabel')}:</span>
+      <a href={source.url || source.upstream} target="_blank" rel="noreferrer">{source.repository}</a>
+      <span>· {source.license}</span>
+      {source.upstream ? (
+        <>
+          <span>·</span>
+          <a href={source.upstream} target="_blank" rel="noreferrer">{t('packSourceUpstream')}</a>
+        </>
+      ) : null}
+    </div>
+  )
+}
+
 function PackItemCard({
   item,
   t,
@@ -292,6 +309,7 @@ export function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
                     {pack.tags.map(tag => <span className="mp-tag" key={tag}>{tag}</span>)}
                   </div>
                 ) : null}
+                <PackSource source={pack.source} t={t} />
                 <div className="mp-card-actions">
                   <button type="button" className="mp-btn mp-btn-primary" onClick={() => openPack(pack.id)}>
                     <LibraryIcon size={16} />
@@ -352,6 +370,7 @@ export function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
               {detail.tags.map(tag => <span className="mp-tag" key={tag}>{tag}</span>)}
             </div>
           ) : null}
+          <PackSource source={detail.source} t={t} />
         </>
       ) : null}
 

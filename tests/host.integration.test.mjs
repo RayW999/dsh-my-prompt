@@ -408,21 +408,23 @@ test('host API end to end: state, annotation, export, live update, refresh', asy
   assert.equal(packList.body.data.packs.length, 6)
   assert.equal(packList.body.data.packs[0].id, 'writing-zh')
   assert.equal(packList.body.data.packs[0].language, 'zh')
-  assert.equal(packList.body.data.packs[0].itemCount, 5)
+  assert.equal(packList.body.data.packs[0].itemCount, 10)
+  assert.equal(packList.body.data.packs[0].source.repository, 'CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN')
+  assert.equal(packList.body.data.packs[0].source.license, 'CC0-1.0')
   assert.equal(packList.body.data.packs[0].items, undefined)
 
   const packFull = await get('/packs/writing-zh')
   assert.equal(packFull.status, 200)
-  assert.equal(packFull.body.data.total, 5)
-  assert.equal(packFull.body.data.items.length, 5)
+  assert.equal(packFull.body.data.total, 10)
+  assert.equal(packFull.body.data.items.length, 10)
   assert.equal(packFull.body.data.name, '写作与表达')
-  const packFiltered = await get('/packs/writing-zh?q=%E6%94%B9%E5%86%99&category=%E6%94%B9%E5%86%99')
+  const packFiltered = await get('/packs/writing-zh?q=%E5%AD%A6%E6%9C%AF&category=%E5%AD%A6%E6%9C%AF')
   assert.equal(packFiltered.body.data.total, 2)
   assert.equal((await get('/packs/missing')).status, 404)
 
   const packImport = await post('/library/from-pack', {
     packId: 'writing-zh',
-    itemIds: ['title-options', 'summary-three-levels'],
+    itemIds: ['title-generator', 'proofreader'],
   })
   assert.equal(packImport.status, 200)
   assert.equal(packImport.body.data.created, 2)
@@ -432,30 +434,30 @@ test('host API end to end: state, annotation, export, live update, refresh', asy
   assert.equal(storage.maps.library_items.size, 4)
   const packImportAgain = await post('/library/from-pack', {
     packId: 'writing-zh',
-    itemIds: ['title-options', 'summary-three-levels'],
+    itemIds: ['title-generator', 'proofreader'],
   })
   assert.equal(packImportAgain.body.data.created, 0)
   assert.equal(packImportAgain.body.data.skipped, 2)
   assert.equal(storage.maps.library_items.size, 4)
-  const importedPackSearch = await get('/library?q=%E6%A0%87%E9%A2%98%E5%A4%87%E9%80%89')
+  const importedPackSearch = await get(`/library?q=${encodeURIComponent('标题生成器')}`)
   assert.equal(importedPackSearch.body.data.total, 1)
   assert.equal(importedPackSearch.body.data.items[0].sourcePack.id, 'writing-zh')
-  assert.equal(importedPackSearch.body.data.items[0].sourcePack.version, '1.0.0')
-  assert.equal(importedPackSearch.body.data.items[0].sourcePack.itemId, 'title-options')
-  assert.equal(importedPackSearch.body.data.items[0].sourcePack.hash, contentHash(packFull.body.data.items.find(item => item.id === 'title-options')))
+  assert.equal(importedPackSearch.body.data.items[0].sourcePack.version, '2.0.0')
+  assert.equal(importedPackSearch.body.data.items[0].sourcePack.itemId, 'title-generator')
+  assert.equal(importedPackSearch.body.data.items[0].sourcePack.hash, contentHash(packFull.body.data.items.find(item => item.id === 'title-generator')))
   assert.equal(importedPackSearch.body.data.items[0].sourcePackName, '写作与表达')
   assert.equal(importedPackSearch.body.data.items[0].updateAvailable, undefined)
   assert.equal(importedPackSearch.body.data.items[0].edited, undefined)
 
   // Simulate a pack update: old copies point at an old hash. One is untouched,
   // the other has been edited by the user.
-  const packItem = packFull.body.data.items.find(item => item.id === 'rewrite-three-ways')
+  const packItem = packFull.body.data.items.find(item => item.id === 'ai-writing-tutor')
   const packFields = {
     title: packItem.title, text: packItem.text, category: packItem.category, tags: packItem.tags, note: packItem.note,
   }
   const oldFields = { ...packFields, title: '旧版标题' }
   const oldHash = contentHash(oldFields)
-  const oldRef = { id: 'writing-zh', version: '0.9.0', itemId: 'rewrite-three-ways', hash: oldHash }
+  const oldRef = { id: 'writing-zh', version: '1.0.0', itemId: 'ai-writing-tutor', hash: oldHash }
   const oldImport = await post('/library/import', [
     { id: 'old-unmodified', ...oldFields, createdAt: 10, updatedAt: 10, favorite: false, sourcePack: oldRef },
     { id: 'old-edited', ...oldFields, title: '用户改过的标题', createdAt: 10, updatedAt: 10, favorite: false, sourcePack: oldRef },
@@ -476,7 +478,7 @@ test('host API end to end: state, annotation, export, live update, refresh', asy
 
   const packUpdate = await post('/library/from-pack', {
     packId: 'writing-zh',
-    itemIds: ['rewrite-three-ways'],
+    itemIds: ['ai-writing-tutor'],
     update: true,
   })
   assert.equal(packUpdate.status, 200)
@@ -484,13 +486,13 @@ test('host API end to end: state, annotation, export, live update, refresh', asy
   assert.equal(packUpdate.body.data.updated, 1)
   assert.equal(packUpdate.body.data.edited, 1)
   assert.equal(packUpdate.body.data.skipped, 1)
-  const updatedCopy = await get('/library?q=%E4%B8%89%E7%A7%8D%E6%94%B9%E5%86%99')
-  assert.equal(updatedCopy.body.data.total, 1)
-  assert.equal(updatedCopy.body.data.items[0].id, 'old-unmodified')
-  assert.equal(updatedCopy.body.data.items[0].title, packItem.title)
-  assert.equal(updatedCopy.body.data.items[0].sourcePack.version, '1.0.0')
-  assert.equal(updatedCopy.body.data.items[0].sourcePack.hash, contentHash(packItem))
-  assert.equal(updatedCopy.body.data.items[0].updateAvailable, undefined)
+  const updatedCopy = await get(`/library?q=${encodeURIComponent('写作导师')}`)
+  const updatedItem = updatedCopy.body.data.items.find(item => item.id === 'old-unmodified')
+  assert.ok(updatedItem)
+  assert.equal(updatedItem.title, packItem.title)
+  assert.equal(updatedItem.sourcePack.version, '2.0.0')
+  assert.equal(updatedItem.sourcePack.hash, contentHash(packItem))
+  assert.equal(updatedItem.updateAvailable, undefined)
   const editedStill = await get('/library?q=%E7%94%A8%E6%88%B7%E6%94%B9%E8%BF%87')
   assert.equal(editedStill.body.data.items[0].title, '用户改过的标题')
   assert.equal(editedStill.body.data.items[0].edited, true)

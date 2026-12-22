@@ -115,6 +115,9 @@ if (loadedPacks.warnings.length > 0) throw new Error(`curated pack validation fa
 if (loadedPacks.packs.size === 0) throw new Error('no curated packs found')
 for (const pack of loadedPacks.packs.values()) {
   if (pack.language !== 'zh') throw new Error(`pack ${pack.id} must be Chinese-only`)
+  if (!pack.source || !pack.source.repository || !pack.source.license) {
+    throw new Error(`pack ${pack.id} must include source attribution`)
+  }
 }
 
 process.stdout.write(`Checks passed: ${required.length} required files, ${zhKeys.length} locale keys, ${used.size} referenced strings, client bundle ${Buffer.byteLength(bundle, 'utf8')} bytes.\n`)

@@ -531,6 +531,14 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 .mp-pack-detail-tags { margin-top: -6px; }
 .mp-pack-back { align-self: flex-start; margin-bottom: 2px; padding-left: 0; }
 .mp-pack-count { font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+.mp-pack-source, .mp-library-pack-source {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  font-size: 11.5px; line-height: 1.45; color: var(--dsw-alias-label-secondary);
+}
+.mp-pack-source a, .mp-library-pack-source a {
+  color: var(--dsw-alias-brand-primary); text-decoration: none; overflow-wrap: anywhere;
+}
+.mp-pack-source a:hover, .mp-library-pack-source a:hover { text-decoration: underline; }
 .mp-library-pack-badge { color: var(--dsw-alias-brand-primary); }
 .mp-library-pack-update {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
