@@ -1,0 +1,179 @@
+import React, { useState } from 'react'
+import {
+  CheckIcon,
+  ClockIcon,
+  CopyIcon,
+  EditIcon,
+  FolderIcon,
+  NoteIcon,
+  StarIcon,
+  TrashIcon,
+} from './Icons.jsx'
+import { HighlightedText } from './PromptCard.jsx'
+import { formatRelative } from './utils.js'
+
+export function LibraryCard({
+  item,
+  t,
+  terms,
+  copied,
+  storageAvailable,
+  onCopy,
+  onToggleFavorite,
+  onEdit,
+  onDelete,
+  onTagClick,
+  onCategoryClick,
+}) {
+  const [expanded, setExpanded] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const text = typeof item.text === 'string' ? item.text : ''
+  const hasText = text.length > 0
+  const isLong = text.length > 360 || text.split('\n').length > 6
+  const updatedAt = item.updatedAt || item.createdAt
+  const tags = Array.isArray(item.tags) ? item.tags : []
+  const favorite = item.favorite === true
+
+  return (
+    <article className="mp-card mp-library-card">
+      <div className="mp-library-top">
+        <div className="mp-card-meta">
+          <span className="mp-meta-time">
+            <ClockIcon size={13} />
+            <span>{formatRelative(updatedAt, t)}</span>
+          </span>
+          {item.source ? (
+            <span className="mp-library-source">
+              <FolderIcon size={13} />
+              <span>{t('libraryFromSession')}</span>
+              <span className="mp-library-source-title">{item.source.sessionTitle || t('untitledSession')}</span>
+            </span>
+          ) : null}
+        </div>
+        <div className="mp-library-badges">
+          {item.category ? (
+            <button
+              type="button"
+              className="mp-library-badge mp-library-category"
+              title={t('libraryFilterCategory').replace('{category}', item.category)}
+              onClick={() => onCategoryClick(item.category)}
+            >
+              {item.category}
+            </button>
+          ) : null}
+          {favorite ? (
+            <span className="mp-library-badge mp-library-favorite" aria-label={t('favorited')}>
+              <StarIcon size={12} filled />
+              <span>{t('favorited')}</span>
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      <h3 className="mp-library-title">{item.title}</h3>
+
+      <div className={`mp-prompt-text ${expanded ? 'is-expanded' : isLong ? 'is-collapsed' : ''}`}>
+        {hasText ? <HighlightedText text={text} terms={terms} /> : <span className="mp-muted">{t('noText')}</span>}
+      </div>
+
+      {isLong ? (
+        <button
+          type="button"
+          className="mp-expand"
+          onClick={() => setExpanded(value => !value)}
+          aria-expanded={expanded}
+        >
+          {expanded ? t('collapse') : t('expand')}
+        </button>
+      ) : null}
+
+      {tags.length > 0 ? (
+        <div className="mp-card-tags">
+          {tags.map(tag => (
+            <button
+              key={tag}
+              type="button"
+              className="mp-tag"
+              title={t('filterByTag').replace('{tag}', tag)}
+              onClick={() => onTagClick(tag)}
+            >
+              {tag}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {item.note ? (
+        <div className="mp-note">
+          <NoteIcon size={15} />
+          <div>
+            <div className="mp-note-label">{t('noteLabel')}</div>
+            <div className="mp-note-text">{item.note}</div>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="mp-card-actions">
+        <button
+          type="button"
+          className={`mp-btn mp-btn-primary${copied ? ' is-copied' : ''}`}
+          onClick={() => onCopy(item)}
+          disabled={!hasText}
+          title={hasText ? t('copy') : t('noTextToCopy')}
+        >
+          {copied ? <CheckIcon size={16} /> : <CopyIcon size={16} />}
+          <span>{copied ? t('copied') : t('copy')}</span>
+        </button>
+        <button
+          type="button"
+          className={`mp-btn${favorite ? ' is-favorite' : ''}`}
+          disabled={!storageAvailable}
+          aria-pressed={favorite}
+          aria-label={favorite ? t('removeFavorite') : t('addFavorite')}
+          title={favorite ? t('removeFavorite') : t('addFavorite')}
+          onClick={() => onToggleFavorite(item)}
+        >
+          <StarIcon size={16} filled={favorite} />
+          <span>{favorite ? t('favorited') : t('favorite')}</span>
+        </button>
+        <button
+          type="button"
+          className="mp-btn"
+          disabled={!storageAvailable}
+          title={t('libraryEdit')}
+          onClick={() => onEdit(item)}
+        >
+          <EditIcon size={16} />
+          <span>{t('libraryEdit')}</span>
+        </button>
+        <button
+          type="button"
+          className="mp-btn mp-btn-ghost"
+          disabled={!storageAvailable}
+          title={t('libraryDelete')}
+          onClick={() => setConfirmDelete(true)}
+        >
+          <TrashIcon size={16} />
+          <span>{t('libraryDelete')}</span>
+        </button>
+      </div>
+
+      {confirmDelete ? (
+        <div className="mp-library-confirm" role="alert">
+          <span>{t('libraryDeleteConfirm')}</span>
+          <button
+            type="button"
+            className="mp-btn mp-btn-danger"
+            disabled={!storageAvailable}
+            onClick={() => onDelete(item)}
+          >
+            {t('libraryDelete')}
+          </button>
+          <button type="button" className="mp-btn mp-btn-ghost" onClick={() => setConfirmDelete(false)}>
+            {t('cancel')}
+          </button>
+        </div>
+      ) : null}
+    </article>
+  )
+}

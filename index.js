@@ -19,6 +19,19 @@ import {
 } from './src/host/archive.js'
 import { annotationHasContent, annotationView, applyAnnotationPatch } from './src/host/annotations.js'
 import { renderJson, renderMarkdown } from './src/host/export.js'
+import {
+  applyLibraryPatch,
+  createLibraryItem,
+  findLibraryItemByPromptId,
+  fromPrompt as libraryFromPrompt,
+  libraryItemProblem,
+  libraryItemView,
+  parseLibraryImport,
+  queryLibrary,
+  renderLibraryJson,
+  renderLibraryMarkdown,
+  selectLibraryItems,
+} from './src/host/library.js'
 import { DOMAIN_SPEC } from './src/host/storage.js'
 
 /** Bundle row id. */
@@ -30,6 +43,7 @@ export const inject = ['webServer', 'sessionQuery']
 const ROUTE_PREFIX = '/dsh-my-prompt'
 const API_PREFIX = '/api'
 const MAX_BODY_BYTES = 64 * 1024
+const LIBRARY_MAX_BODY_BYTES = 256 * 1024
 const PAGE_SIZE_DEFAULT = 40
 const PAGE_SIZE_MAX = 100
 
@@ -65,12 +79,12 @@ function sendFailure(res, error) {
   sendJson(res, 500, { ok: false, error: { code: 'internal_error', message: '服务器内部错误，请稍后重试。' } })
 }
 
-async function readJson(req) {
+async function readJson(req, maxBytes = MAX_BODY_BYTES) {
   const chunks = []
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    if (size > MAX_BODY_BYTES) throw new ApiError('body_too_large', '请求内容太大。', 413)
+    if (size > maxBytes) throw new ApiError('body_too_large', '请求内容太大。', 413)
     chunks.push(chunk)
   }
   if (size === 0) return {}
@@ -117,8 +131,10 @@ export function apply(ctx) {
   let archive = new Map()
   const annotations = new Map()
   const hiddenSessions = new Map()
+  const library = new Map()
   let annotationsTable = null
   let hiddenSessionsTable = null
+  let libraryTable = null
   let domain = null
   let storageError = null
   let disposed = false
@@ -148,8 +164,7 @@ export function apply(ctx) {
       domain = opened
       annotationsTable = domain.table('annotations')
       hiddenSessionsTable = domain.table('hidden_sessions')
-      // The schema also reserves `library_items` for the personal prompt
-      // library module described in ROADMAP.md; it is not wired up in v0.1.
+      libraryTable = domain.table('library_items')
       for (const [id, record] of annotationsTable.entries()) {
         const view = annotationView(record)
         if (view && annotationHasContent(view)) annotations.set(id, view)
@@ -158,6 +173,9 @@ export function apply(ctx) {
         if (record && typeof record === 'object' && typeof record.hiddenAt === 'number') {
           hiddenSessions.set(id, record)
         }
+      }
+      for (const [id, record] of libraryTable.entries()) {
+        if (libraryItemProblem(record) === null) library.set(id, libraryItemView(record))
       }
     } catch (error) {
       storageError = errorMessage(error)
@@ -487,6 +505,133 @@ export function apply(ctx) {
     return { stats: facets.stats, tagCounts: facets.tagCounts, hiddenSessions: hiddenSessionList() }
   }
 
+  // ------------------------------------------------------------- library
+
+  function parseLibraryFilters(url) {
+    const sortParam = url.searchParams.get('sort')
+    const sort = sortParam === 'oldest' || sortParam === 'title' ? sortParam : 'newest'
+    return {
+      q: (url.searchParams.get('q') ?? '').slice(0, 1000),
+      category: (url.searchParams.get('category') ?? '').trim() || null,
+      tag: (url.searchParams.get('tag') ?? '').trim() || null,
+      sort,
+      favoriteOnly: url.searchParams.get('favorite') === '1',
+    }
+  }
+
+  function libraryState(filters, page, pageSize) {
+    return {
+      ...queryLibrary(library, filters, page, pageSize),
+      storageAvailable: libraryTable !== null,
+      storageError,
+    }
+  }
+
+  function ensureLibraryStorage() {
+    if (libraryTable === null) {
+      throw new ApiError('storage_unavailable', storageError ?? '本地整理数据不可用，无法保存提示词库。', 503)
+    }
+  }
+
+  async function createLibraryEntry(body) {
+    ensureLibraryStorage()
+    let item
+    try {
+      item = createLibraryItem(body)
+    } catch (error) {
+      throw new ApiError('invalid_library_item', errorMessage(error), 400)
+    }
+    await libraryTable.put(item.id, item)
+    library.set(item.id, libraryItemView(item))
+    broadcast()
+    return { item: libraryItemView(item) }
+  }
+
+  async function updateLibraryEntry(id, body) {
+    ensureLibraryStorage()
+    const existing = library.get(id)
+    if (!existing) throw new ApiError('not_found', '找不到这条词库提示词。', 404)
+    let next
+    try {
+      next = applyLibraryPatch(existing, body)
+    } catch (error) {
+      throw new ApiError('invalid_library_item', errorMessage(error), 400)
+    }
+    await libraryTable.put(id, next)
+    library.set(id, libraryItemView(next))
+    broadcast()
+    return { item: libraryItemView(next) }
+  }
+
+  async function deleteLibraryEntry(id) {
+    ensureLibraryStorage()
+    if (!library.has(id)) throw new ApiError('not_found', '找不到这条词库提示词。', 404)
+    await libraryTable.delete(id)
+    library.delete(id)
+    broadcast()
+    return { id, deleted: true }
+  }
+
+  async function libraryEntryFromPrompt(body) {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new ApiError('invalid_prompt', '请求内容格式不正确。', 400)
+    }
+    if (typeof body.promptId !== 'string' || body.promptId === '') {
+      throw new ApiError('invalid_prompt', '缺少提示词 ID。', 400)
+    }
+    const found = findPrompt(body.promptId)
+    if (found === null) throw new ApiError('not_found', '找不到这条提示词，档案可能已刷新。', 404)
+    ensureLibraryStorage()
+    const existing = findLibraryItemByPromptId(library, body.promptId)
+    let result
+    try {
+      result = libraryFromPrompt({ prompt: found.prompt, session: found.session, existing })
+    } catch (error) {
+      throw new ApiError('invalid_prompt', errorMessage(error), 400)
+    }
+    if (!result.created) return { item: libraryItemView(result.item), created: false }
+    await libraryTable.put(result.item.id, result.item)
+    library.set(result.item.id, libraryItemView(result.item))
+    broadcast()
+    return { item: libraryItemView(result.item), created: true }
+  }
+
+  async function importLibraryEntries(payload, onConflict) {
+    ensureLibraryStorage()
+    if (onConflict !== null && onConflict !== 'ask' && onConflict !== 'skip' && onConflict !== 'overwrite') {
+      throw new ApiError('invalid_library_import', 'onConflict 必须是 skip 或 overwrite。', 400)
+    }
+    let items
+    try {
+      items = parseLibraryImport(payload)
+    } catch (error) {
+      throw new ApiError('invalid_library_import', errorMessage(error), 400)
+    }
+    const conflicts = items.filter(item => library.has(item.id))
+    if (conflicts.length > 0 && (onConflict === null || onConflict === 'ask')) {
+      return {
+        needsConflictChoice: true,
+        conflicts: conflicts.map(item => ({ id: item.id, title: item.title })),
+        total: items.length,
+        imported: 0,
+        skipped: 0,
+      }
+    }
+    let imported = 0
+    let skipped = 0
+    for (const item of items) {
+      if (library.has(item.id) && onConflict === 'skip') {
+        skipped += 1
+        continue
+      }
+      await libraryTable.put(item.id, item)
+      library.set(item.id, libraryItemView(item))
+      imported += 1
+    }
+    if (imported > 0) broadcast()
+    return { imported, skipped, needsConflictChoice: false, conflicts: [], total: items.length }
+  }
+
   // ------------------------------------------------------------- HTTP
 
   async function dispatch(method, sub, url, req, res) {
@@ -521,6 +666,69 @@ export function apply(ctx) {
       await initPromise
       sendData(res, await updateHiddenSession(await readJson(req)))
       return
+    }
+    if (sub === '/library') {
+      if (method === 'GET') {
+        await initPromise
+        const page = Number(url.searchParams.get('page')) || 1
+        const pageSize = Math.min(PAGE_SIZE_MAX, Math.max(1, Number(url.searchParams.get('pageSize')) || PAGE_SIZE_DEFAULT))
+        sendData(res, libraryState(parseLibraryFilters(url), page, pageSize))
+        return
+      }
+      if (method === 'POST') {
+        await initPromise
+        sendData(res, await createLibraryEntry(await readJson(req, LIBRARY_MAX_BODY_BYTES)))
+        return
+      }
+      throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+    }
+    if (sub === '/library/from-prompt') {
+      if (method !== 'POST') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      await initPromise
+      sendData(res, await libraryEntryFromPrompt(await readJson(req)))
+      return
+    }
+    if (sub === '/library/export') {
+      if (method !== 'GET') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      await initPromise
+      const format = url.searchParams.get('format') === 'json' ? 'json' : 'md'
+      const filters = parseLibraryFilters(url)
+      const selected = selectLibraryItems(library, filters).map(libraryItemView)
+      const exportedAt = Date.now()
+      const text = format === 'json'
+        ? renderLibraryJson(selected, { exportedAt })
+        : renderLibraryMarkdown(selected, { exportedAt })
+      res.statusCode = 200
+      res.setHeader('content-type', format === 'json' ? 'application/json; charset=utf-8' : 'text/markdown; charset=utf-8')
+      res.setHeader('cache-control', 'no-store')
+      res.end(text)
+      return
+    }
+    if (sub === '/library/import') {
+      if (method !== 'POST') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      await initPromise
+      sendData(res, await importLibraryEntries(await readJson(req, LIBRARY_MAX_BODY_BYTES), url.searchParams.get('onConflict')))
+      return
+    }
+    if (sub.startsWith('/library/')) {
+      let id
+      try {
+        id = decodeURIComponent(sub.slice('/library/'.length))
+      } catch {
+        throw new ApiError('invalid_library_id', '提示词 ID 格式不正确。', 400)
+      }
+      if (id === '') throw new ApiError('not_found', `没有这个接口：${sub}`, 404)
+      if (method === 'PATCH') {
+        await initPromise
+        sendData(res, await updateLibraryEntry(id, await readJson(req, LIBRARY_MAX_BODY_BYTES)))
+        return
+      }
+      if (method === 'DELETE') {
+        await initPromise
+        sendData(res, await deleteLibraryEntry(id))
+        return
+      }
+      throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
     }
     if (sub === '/refresh') {
       if (method !== 'POST') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)

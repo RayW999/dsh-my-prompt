@@ -1,12 +1,13 @@
 /**
  * Durable storage schema for plugin-owned data.
  *
- * `annotations` is the v0.1 data. `library_items` is reserved for the personal
- * prompt library planned in ROADMAP.md; opening the domain with the table now
- * avoids a storage migration when that module is wired up.
+ * `annotations` holds prompt metadata, `hidden_sessions` holds session-level
+ * hiding and `library_items` is the personal prompt library. Additive tables
+ * and fields keep the storage domain at version 1.
  */
 
 import { annotationProblem } from './annotations.js'
+import { libraryItemProblem } from './library.js'
 
 function tableValidator(problemOf) {
   return {
@@ -23,22 +24,6 @@ function tableValidator(problemOf) {
       }
     },
   }
-}
-
-function libraryItemProblem(value) {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return 'library item must be an object'
-  for (const key of ['id', 'title', 'text']) {
-    if (typeof value[key] !== 'string') return `library item ${key} must be a string`
-  }
-  if (typeof value.createdAt !== 'number') return 'library item createdAt must be a number'
-  if (value.updatedAt !== undefined && typeof value.updatedAt !== 'number') return 'library item updatedAt must be a number'
-  if (value.category !== undefined && typeof value.category !== 'string') return 'library item category must be a string'
-  if (value.tags !== undefined && (!Array.isArray(value.tags) || value.tags.some(tag => typeof tag !== 'string'))) {
-    return 'library item tags must be a string array'
-  }
-  if (value.favorite !== undefined && typeof value.favorite !== 'boolean') return 'library item favorite must be a boolean'
-  if (value.note !== undefined && typeof value.note !== 'string') return 'library item note must be a string'
-  return null
 }
 
 function hiddenSessionProblem(value) {

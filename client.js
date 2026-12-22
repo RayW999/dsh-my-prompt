@@ -41,7 +41,7 @@ __export(index_exports, {
   default: () => index_default
 });
 module.exports = __toCommonJS(index_exports);
-var import_react5 = __toESM(require("react"), 1);
+var import_react8 = __toESM(require("react"), 1);
 
 // src/client/App.jsx
 var import_react4 = __toESM(require("react"), 1);
@@ -124,6 +124,21 @@ function ClockIcon(props) {
 function SparkIcon(props) {
   return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "m12 3 1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5L12 3Z" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M19 15.5 19.6 18l2.4.6-2.4.7-.6 2.2-.7-2.2-2.3-.7 2.3-.6.7-2.5Z" }));
 }
+function PlusIcon(props) {
+  return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "M12 5v14M5 12h14" }));
+}
+function EditIcon(props) {
+  return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "m13.5 6.5 4 4" }));
+}
+function TrashIcon(props) {
+  return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "M4 7h16" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M9 7V4.5h6V7" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "m6.5 7 .8 12.5h9.4L17.5 7" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M10 11v5M14 11v5" }));
+}
+function UploadIcon(props) {
+  return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "M12 16V4" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "m7 9 5-5 5 5" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M4 20h16" }));
+}
+function LibraryIcon({ size = 22 }) {
+  return /* @__PURE__ */ import_react.default.createElement(Svg, { size }, /* @__PURE__ */ import_react.default.createElement("rect", { x: "5", y: "3.5", width: "14", height: "17", rx: "3.2" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M9 3.5v17" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M12.2 8h4M12.2 11.5h4M12.2 15h2.5" }));
+}
 function PanelIcon({ size = 22 }) {
   return /* @__PURE__ */ import_react.default.createElement(Svg, { size }, /* @__PURE__ */ import_react.default.createElement("rect", { x: "4", y: "3.5", width: "16", height: "17", rx: "3.2" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M8 7.6h4.5M8 11.2h8M8 14.8h8M8 18.2h5", opacity: ".9" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M14.8 7.1c.9.2 1.5.9 1.6 1.9", opacity: ".7" }));
 }
@@ -197,6 +212,60 @@ async function apiExport(filters, format) {
   const response = await fetch(`${API}/export?${params.toString()}`, { credentials: "same-origin" });
   if (!response.ok) throw await parseError(response);
   return await response.text();
+}
+function libraryQueryParams(filters = {}, page = 1, pageSize = 40) {
+  const params = new URLSearchParams();
+  if (filters.q) params.set("q", filters.q);
+  if (filters.category) params.set("category", filters.category);
+  if (filters.tag) params.set("tag", filters.tag);
+  if (filters.favoriteOnly) params.set("favorite", "1");
+  if (filters.sort) params.set("sort", filters.sort);
+  params.set("page", String(page));
+  params.set("pageSize", String(pageSize));
+  return params;
+}
+async function apiGetLibrary(filters, page, pageSize, signal) {
+  const params = libraryQueryParams(filters, page, pageSize);
+  return requestJson(`${API}/library?${params.toString()}`, { signal });
+}
+async function apiCreateLibraryItem(input) {
+  return requestJson(`${API}/library`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input)
+  });
+}
+async function apiUpdateLibraryItem(id, patch) {
+  return requestJson(`${API}/library/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(patch)
+  });
+}
+async function apiDeleteLibraryItem(id) {
+  return requestJson(`${API}/library/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+async function apiLibraryFromPrompt(promptId) {
+  return requestJson(`${API}/library/from-prompt`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ promptId })
+  });
+}
+async function apiExportLibrary(filters, format) {
+  const params = libraryQueryParams(filters, 1, 100);
+  params.set("format", format);
+  const response = await fetch(`${API}/library/export?${params.toString()}`, { credentials: "same-origin" });
+  if (!response.ok) throw await parseError(response);
+  return await response.text();
+}
+async function apiImportLibrary(payload, onConflict) {
+  const suffix = onConflict ? `?onConflict=${encodeURIComponent(onConflict)}` : "";
+  return requestJson(`${API}/library/import${suffix}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload)
+  });
 }
 
 // src/client/utils.js
@@ -422,6 +491,7 @@ function PromptCard({
   onCopy,
   onPatch,
   onHide,
+  onSaveToLibrary,
   onOpen,
   onTagClick
 }) {
@@ -547,6 +617,17 @@ function PromptCard({
     },
     /* @__PURE__ */ import_react3.default.createElement(NoteIcon, { size: 16 }),
     /* @__PURE__ */ import_react3.default.createElement("span", null, t("note"))
+  ), /* @__PURE__ */ import_react3.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-btn",
+      disabled: !storageAvailable,
+      title: storageAvailable ? t("saveToLibrary") : t("storageUnavailableTitle"),
+      onClick: () => onSaveToLibrary(item)
+    },
+    /* @__PURE__ */ import_react3.default.createElement(LibraryIcon, { size: 16 }),
+    /* @__PURE__ */ import_react3.default.createElement("span", null, t("saveToLibrary"))
   ), /* @__PURE__ */ import_react3.default.createElement(
     "button",
     {
@@ -699,6 +780,7 @@ var CSS = `
 }
 .mp-stat-button { font: inherit; color: inherit; text-align: left; cursor: pointer; appearance: none; transition: border-color .14s ease, background-color .14s ease; }
 .mp-stat-button:hover { border-color: var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2); }
+.mp-stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .mp-stat-label { font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .mp-stat-value { font-size: 22px; line-height: 1.1; font-weight: 680; font-variant-numeric: tabular-nums; }
 
@@ -1056,6 +1138,47 @@ button.mp-tag:hover { color: var(--dsw-alias-label-primary); border-color: var(-
 }
 .mp-hidden-row-actions { flex: none; max-width: 46%; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
 .mp-hidden-hint { font-size: 10.5px; line-height: 1.4; color: var(--dsw-alias-label-secondary); text-align: right; }
+
+.mp-btn-danger { border-color: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); }
+.mp-btn-danger:hover { border-color: var(--dsw-alias-state-error-primary); background: var(--dsw-alias-bg-layer-2); }
+.mp-library-card { gap: 10px; }
+.mp-library-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.mp-library-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.mp-library-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.55;
+}
+button.mp-library-badge { cursor: pointer; }
+button.mp-library-badge:hover { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-l2); }
+.mp-library-category { color: var(--dsw-alias-brand-primary); }
+.mp-library-favorite { color: var(--dsw-alias-state-warn-primary); }
+.mp-library-title { margin: 0; font-size: 16px; line-height: 1.45; font-weight: 660; color: var(--dsw-alias-label-primary); overflow-wrap: anywhere; }
+.mp-library-source { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.mp-library-source-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.mp-library-confirm {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px;
+  border: 1px solid var(--dsw-alias-state-error-primary); border-radius: 10px;
+  background: var(--dsw-alias-bg-base); font-size: 12px; color: var(--dsw-alias-label-secondary);
+}
+.mp-library-loading { padding: 24px 2px; }
+.mp-library-form { gap: 12px; }
+.mp-library-form .mp-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.mp-field-label { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
+.mp-input-block { width: 100%; min-width: 0; }
+.mp-library-textarea { min-height: 180px; resize: vertical; }
+.mp-form-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; align-items: end; }
+.mp-library-suggestions { display: flex; flex-direction: column; gap: 5px; padding-top: 2px; }
+button.mp-library-suggestion { cursor: pointer; border-style: dashed; color: var(--dsw-alias-label-secondary); background: transparent; }
+button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
+.mp-library-editor-actions { justify-content: flex-end; padding-top: 4px; }
+.mp-library-conflict-copy { margin: 0; font-size: 13px; line-height: 1.6; color: var(--dsw-alias-label-primary); }
+.mp-library-conflict-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+.mp-library-conflict-list li {
+  padding: 7px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px;
+  background: var(--dsw-alias-bg-base); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere;
+}
+.mp-import-conflict { width: min(560px, 100%); }
 .mp-spin { animation: mp-spin .85s linear infinite; }
 .mp-loading-dot { flex: none; }
 
@@ -1093,6 +1216,8 @@ button.mp-tag:hover { color: var(--dsw-alias-label-primary); border-color: var(-
   .mp-hidden-row { flex-direction: column; }
   .mp-hidden-row-actions { align-items: flex-start; max-width: none; }
   .mp-hidden-hint { text-align: left; }
+  .mp-form-row { grid-template-columns: 1fr; }
+  .mp-library-source-title { max-width: 170px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mp-page *, .mp-page *::before, .mp-page *::after {
@@ -1319,6 +1444,14 @@ function App({ t, openSession }) {
       showToast(hideError?.message || t("saveFailed"), "error");
     }
   }, [handleUnhideSession, showToast, t]);
+  const handleSaveToLibrary = (0, import_react4.useCallback)(async (item) => {
+    try {
+      const result = await apiLibraryFromPrompt(item.id);
+      showToast(result.created ? t("savedToLibrary") : t("alreadyInLibrary"), "success");
+    } catch (libraryError) {
+      showToast(libraryError?.message || t("saveToLibraryFailed"), "error");
+    }
+  }, [showToast, t]);
   const handleCopy = (0, import_react4.useCallback)(async (item) => {
     if (!item.text) {
       showToast(t("copyFailed"), "error");
@@ -1514,6 +1647,7 @@ function App({ t, openSession }) {
       onCopy: handleCopy,
       onPatch: handleAnnotation,
       onHide: handleHidePrompt,
+      onSaveToLibrary: handleSaveToLibrary,
       onOpen: handleOpen,
       onTagClick: handleTagClick
     }
@@ -1542,6 +1676,751 @@ function App({ t, openSession }) {
       onUnhideSession: handleUnhideSession
     }
   ));
+}
+
+// src/client/LibraryApp.jsx
+var import_react7 = __toESM(require("react"), 1);
+
+// src/client/LibraryCard.jsx
+var import_react5 = __toESM(require("react"), 1);
+function LibraryCard({
+  item,
+  t,
+  terms,
+  copied,
+  storageAvailable,
+  onCopy,
+  onToggleFavorite,
+  onEdit,
+  onDelete,
+  onTagClick,
+  onCategoryClick
+}) {
+  const [expanded, setExpanded] = (0, import_react5.useState)(false);
+  const [confirmDelete, setConfirmDelete] = (0, import_react5.useState)(false);
+  const text = typeof item.text === "string" ? item.text : "";
+  const hasText = text.length > 0;
+  const isLong = text.length > 360 || text.split("\n").length > 6;
+  const updatedAt = item.updatedAt || item.createdAt;
+  const tags = Array.isArray(item.tags) ? item.tags : [];
+  const favorite = item.favorite === true;
+  return /* @__PURE__ */ import_react5.default.createElement("article", { className: "mp-card mp-library-card" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "mp-library-top" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "mp-card-meta" }, /* @__PURE__ */ import_react5.default.createElement("span", { className: "mp-meta-time" }, /* @__PURE__ */ import_react5.default.createElement(ClockIcon, { size: 13 }), /* @__PURE__ */ import_react5.default.createElement("span", null, formatRelative(updatedAt, t))), item.source ? /* @__PURE__ */ import_react5.default.createElement("span", { className: "mp-library-source" }, /* @__PURE__ */ import_react5.default.createElement(FolderIcon, { size: 13 }), /* @__PURE__ */ import_react5.default.createElement("span", null, t("libraryFromSession")), /* @__PURE__ */ import_react5.default.createElement("span", { className: "mp-library-source-title" }, item.source.sessionTitle || t("untitledSession"))) : null), /* @__PURE__ */ import_react5.default.createElement("div", { className: "mp-library-badges" }, item.category ? /* @__PURE__ */ import_react5.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-library-badge mp-library-category",
+      title: t("libraryFilterCategory").replace("{category}", item.category),
+      onClick: () => onCategoryClick(item.category)
+    },
+    item.category
+  ) : null, favorite ? /* @__PURE__ */ import_react5.default.createElement("span", { className: "mp-library-badge mp-library-favorite", "aria-label": t("favorited") }, /* @__PURE__ */ import_react5.default.createElement(StarIcon, { size: 12, filled: true }), /* @__PURE__ */ import_react5.default.createElement("span", null, t("favorited"))) : null)), /* @__PURE__ */ import_react5.default.createElement("h3", { className: "mp-library-title" }, item.title), /* @__PURE__ */ import_react5.default.createElement("div", { className: `mp-prompt-text ${expanded ? "is-expanded" : isLong ? "is-collapsed" : ""}` }, hasText ? /* @__PURE__ */ import_react5.default.createElement(HighlightedText, { text, terms }) : /* @__PURE__ */ import_react5.default.createElement("span", { className: "mp-muted" }, t("noText"))), isLong ? /* @__PURE__ */ import_react5.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-expand",
+      onClick: () => setExpanded((value) => !value),
+      "aria-expanded": expanded
+    },
+    expanded ? t("collapse") : t("expand")
+  ) : null, tags.length > 0 ? /* @__PURE__ */ import_react5.default.createElement("div", { className: "mp-card-tags" }, tags.map((tag) => /* @__PURE__ */ import_react5.default.createElement(
+    "button",
+    {
+      key: tag,
+      type: "button",
+      className: "mp-tag",
+      title: t("filterByTag").replace("{tag}", tag),
+      onClick: () => onTagClick(tag)
+    },
+    tag
+  ))) : null, item.note ? /* @__PURE__ */ import_react5.default.createElement("div", { className: "mp-note" }, /* @__PURE__ */ import_react5.default.createElement(NoteIcon, { size: 15 }), /* @__PURE__ */ import_react5.default.createElement("div", null, /* @__PURE__ */ import_react5.default.createElement("div", { className: "mp-note-label" }, t("noteLabel")), /* @__PURE__ */ import_react5.default.createElement("div", { className: "mp-note-text" }, item.note))) : null, /* @__PURE__ */ import_react5.default.createElement("div", { className: "mp-card-actions" }, /* @__PURE__ */ import_react5.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: `mp-btn mp-btn-primary${copied ? " is-copied" : ""}`,
+      onClick: () => onCopy(item),
+      disabled: !hasText,
+      title: hasText ? t("copy") : t("noTextToCopy")
+    },
+    copied ? /* @__PURE__ */ import_react5.default.createElement(CheckIcon, { size: 16 }) : /* @__PURE__ */ import_react5.default.createElement(CopyIcon, { size: 16 }),
+    /* @__PURE__ */ import_react5.default.createElement("span", null, copied ? t("copied") : t("copy"))
+  ), /* @__PURE__ */ import_react5.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: `mp-btn${favorite ? " is-favorite" : ""}`,
+      disabled: !storageAvailable,
+      "aria-pressed": favorite,
+      "aria-label": favorite ? t("removeFavorite") : t("addFavorite"),
+      title: favorite ? t("removeFavorite") : t("addFavorite"),
+      onClick: () => onToggleFavorite(item)
+    },
+    /* @__PURE__ */ import_react5.default.createElement(StarIcon, { size: 16, filled: favorite }),
+    /* @__PURE__ */ import_react5.default.createElement("span", null, favorite ? t("favorited") : t("favorite"))
+  ), /* @__PURE__ */ import_react5.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-btn",
+      disabled: !storageAvailable,
+      title: t("libraryEdit"),
+      onClick: () => onEdit(item)
+    },
+    /* @__PURE__ */ import_react5.default.createElement(EditIcon, { size: 16 }),
+    /* @__PURE__ */ import_react5.default.createElement("span", null, t("libraryEdit"))
+  ), /* @__PURE__ */ import_react5.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-btn mp-btn-ghost",
+      disabled: !storageAvailable,
+      title: t("libraryDelete"),
+      onClick: () => setConfirmDelete(true)
+    },
+    /* @__PURE__ */ import_react5.default.createElement(TrashIcon, { size: 16 }),
+    /* @__PURE__ */ import_react5.default.createElement("span", null, t("libraryDelete"))
+  )), confirmDelete ? /* @__PURE__ */ import_react5.default.createElement("div", { className: "mp-library-confirm", role: "alert" }, /* @__PURE__ */ import_react5.default.createElement("span", null, t("libraryDeleteConfirm")), /* @__PURE__ */ import_react5.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-btn mp-btn-danger",
+      disabled: !storageAvailable,
+      onClick: () => onDelete(item)
+    },
+    t("libraryDelete")
+  ), /* @__PURE__ */ import_react5.default.createElement("button", { type: "button", className: "mp-btn mp-btn-ghost", onClick: () => setConfirmDelete(false) }, t("cancel"))) : null);
+}
+
+// src/client/LibraryEditor.jsx
+var import_react6 = __toESM(require("react"), 1);
+function LibraryEditor({
+  t,
+  item,
+  categories,
+  tagCounts,
+  onClose,
+  onSaved
+}) {
+  const editing = item !== null && item !== void 0;
+  const [title, setTitle] = (0, import_react6.useState)(item?.title || "");
+  const [text, setText] = (0, import_react6.useState)(item?.text || "");
+  const [category, setCategory] = (0, import_react6.useState)(item?.category || "");
+  const [tags, setTags] = (0, import_react6.useState)(Array.isArray(item?.tags) ? item.tags : []);
+  const [tagInput, setTagInput] = (0, import_react6.useState)("");
+  const [tagError, setTagError] = (0, import_react6.useState)("");
+  const [favorite, setFavorite] = (0, import_react6.useState)(item?.favorite === true);
+  const [note, setNote] = (0, import_react6.useState)(item?.note || "");
+  const [busy, setBusy] = (0, import_react6.useState)(false);
+  const [error, setError] = (0, import_react6.useState)("");
+  (0, import_react6.useEffect)(() => {
+    function onKeyDown(event) {
+      if (event.key === "Escape" && !busy) onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [busy, onClose]);
+  function addTag(raw = tagInput) {
+    const tag = String(raw).trim().replace(/^#+/, "").replace(/\s+/g, " ");
+    if (tag === "") return;
+    if (tag.length > 30) {
+      setTagError(t("tagTooLong"));
+      return;
+    }
+    if (tags.length >= 12) {
+      setTagError(t("tagLimit"));
+      return;
+    }
+    if (tags.some((existing) => existing.toLowerCase() === tag.toLowerCase())) {
+      setTagInput("");
+      setTagError("");
+      return;
+    }
+    setTags((current) => [...current, tag]);
+    setTagInput("");
+    setTagError("");
+  }
+  function removeTag(tag) {
+    setTags((current) => current.filter((existing) => existing !== tag));
+  }
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
+    const nextTitle = title.trim();
+    if (nextTitle === "") {
+      setError(t("libraryTitleRequired"));
+      return;
+    }
+    if (text.trim() === "") {
+      setError(t("libraryTextRequired"));
+      return;
+    }
+    setError("");
+    setBusy(true);
+    try {
+      const payload = {
+        title: nextTitle,
+        text,
+        category: category.trim(),
+        tags,
+        favorite,
+        note
+      };
+      const result = editing ? await apiUpdateLibraryItem(item.id, payload) : await apiCreateLibraryItem(payload);
+      onSaved(result.item, editing ? "updated" : "created");
+    } catch (saveError) {
+      setError(saveError?.message || t("saveFailed"));
+      setBusy(false);
+    }
+  }
+  const suggestions = (Array.isArray(tagCounts) ? tagCounts : []).filter((option) => !tags.some((tag) => tag.toLowerCase() === String(option.tag).toLowerCase())).slice(0, 24);
+  return /* @__PURE__ */ import_react6.default.createElement(
+    "div",
+    {
+      className: "mp-modal-backdrop",
+      onMouseDown: (event) => {
+        if (!busy && event.target === event.currentTarget) onClose();
+      }
+    },
+    /* @__PURE__ */ import_react6.default.createElement(
+      "div",
+      {
+        className: "mp-modal mp-library-editor-modal",
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-label": editing ? t("libraryEditTitle") : t("libraryCreateTitle")
+      },
+      /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-modal-head" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-modal-head-main" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-modal-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react6.default.createElement(LibraryIcon, { size: 22 })), /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("h2", { className: "mp-modal-title" }, editing ? t("libraryEditTitle") : t("libraryCreateTitle")), /* @__PURE__ */ import_react6.default.createElement("p", { className: "mp-modal-subtitle" }, editing ? t("libraryEditSubtitle") : t("libraryCreateSubtitle")))), /* @__PURE__ */ import_react6.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "mp-btn mp-btn-ghost",
+          onClick: onClose,
+          disabled: busy,
+          "aria-label": t("close"),
+          title: t("close")
+        },
+        /* @__PURE__ */ import_react6.default.createElement(XIcon, { size: 17 })
+      )),
+      /* @__PURE__ */ import_react6.default.createElement("form", { className: "mp-modal-body mp-library-form", onSubmit: submit }, /* @__PURE__ */ import_react6.default.createElement("label", { className: "mp-field", htmlFor: "mp-library-title" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "mp-field-label" }, t("libraryTitleLabel")), /* @__PURE__ */ import_react6.default.createElement(
+        "input",
+        {
+          id: "mp-library-title",
+          className: "mp-input mp-input-block",
+          value: title,
+          onChange: (event) => setTitle(event.target.value),
+          placeholder: t("libraryTitlePlaceholder"),
+          maxLength: 200,
+          disabled: busy,
+          autoFocus: true
+        }
+      )), /* @__PURE__ */ import_react6.default.createElement("label", { className: "mp-field", htmlFor: "mp-library-text" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "mp-field-label" }, t("libraryTextLabel")), /* @__PURE__ */ import_react6.default.createElement(
+        "textarea",
+        {
+          id: "mp-library-text",
+          className: "mp-textarea mp-library-textarea",
+          value: text,
+          onChange: (event) => setText(event.target.value),
+          placeholder: t("libraryTextPlaceholder"),
+          rows: 9,
+          maxLength: 5e4,
+          disabled: busy
+        }
+      )), /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-form-row" }, /* @__PURE__ */ import_react6.default.createElement("label", { className: "mp-field", htmlFor: "mp-library-category" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "mp-field-label" }, t("libraryCategoryLabel")), /* @__PURE__ */ import_react6.default.createElement(
+        "input",
+        {
+          id: "mp-library-category",
+          className: "mp-input mp-input-block",
+          value: category,
+          onChange: (event) => setCategory(event.target.value),
+          placeholder: t("libraryCategoryPlaceholder"),
+          maxLength: 40,
+          list: "mp-library-category-options",
+          disabled: busy
+        }
+      ), /* @__PURE__ */ import_react6.default.createElement("datalist", { id: "mp-library-category-options" }, (Array.isArray(categories) ? categories : []).map((option) => /* @__PURE__ */ import_react6.default.createElement("option", { key: option.name, value: option.name })))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-field" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "mp-field-label" }, t("libraryFavoriteLabel")), /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: `mp-chip${favorite ? " is-active" : ""}`,
+          "aria-pressed": favorite,
+          disabled: busy,
+          onClick: () => setFavorite((value) => !value)
+        },
+        /* @__PURE__ */ import_react6.default.createElement(StarIcon, { size: 15, filled: favorite }),
+        /* @__PURE__ */ import_react6.default.createElement("span", null, favorite ? t("favorited") : t("favorite"))
+      )))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-field" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "mp-field-label" }, t("libraryTagsLabel")), /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-tag-list" }, tags.map((tag) => /* @__PURE__ */ import_react6.default.createElement("span", { className: "mp-tag mp-tag-editable", key: tag }, tag, /* @__PURE__ */ import_react6.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "mp-tag-remove",
+          "aria-label": `${t("removeTag")}: ${tag}`,
+          title: t("removeTag"),
+          disabled: busy,
+          onClick: () => removeTag(tag)
+        },
+        /* @__PURE__ */ import_react6.default.createElement(XIcon, { size: 12 })
+      )))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-tag-add-row" }, /* @__PURE__ */ import_react6.default.createElement(
+        "input",
+        {
+          className: "mp-input",
+          value: tagInput,
+          onChange: (event) => {
+            setTagInput(event.target.value);
+            setTagError("");
+          },
+          onKeyDown: (event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              addTag();
+            }
+          },
+          placeholder: t("libraryTagInputPlaceholder"),
+          maxLength: 30,
+          disabled: busy,
+          "aria-label": t("libraryTagsLabel")
+        }
+      ), /* @__PURE__ */ import_react6.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "mp-btn",
+          onClick: () => addTag(),
+          disabled: busy || tagInput.trim() === ""
+        },
+        t("addTag")
+      )), tagError ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-error-text", role: "alert" }, tagError) : null, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-hint" }, t("libraryTagEditorHint")), suggestions.length > 0 ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-library-suggestions" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "mp-hint" }, t("libraryTagSuggestions")), /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-tag-list" }, suggestions.map((option) => /* @__PURE__ */ import_react6.default.createElement(
+        "button",
+        {
+          key: option.tag,
+          type: "button",
+          className: "mp-tag mp-library-suggestion",
+          disabled: busy,
+          onClick: () => addTag(option.tag)
+        },
+        "+ ",
+        option.tag
+      )))) : null), /* @__PURE__ */ import_react6.default.createElement("label", { className: "mp-field", htmlFor: "mp-library-note" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "mp-field-label" }, t("libraryNoteLabel")), /* @__PURE__ */ import_react6.default.createElement(
+        "textarea",
+        {
+          id: "mp-library-note",
+          className: "mp-textarea",
+          value: note,
+          onChange: (event) => setNote(event.target.value),
+          placeholder: t("libraryNotePlaceholder"),
+          rows: 3,
+          maxLength: 4e3,
+          disabled: busy
+        }
+      )), error !== "" ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-banner mp-banner-error", role: "alert" }, /* @__PURE__ */ import_react6.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("p", null, error))) : null, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-editor-actions mp-library-editor-actions" }, /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "mp-btn mp-btn-ghost", onClick: onClose, disabled: busy }, t("cancel")), /* @__PURE__ */ import_react6.default.createElement("button", { type: "submit", className: "mp-btn mp-btn-primary", disabled: busy }, busy ? t("saving") : t("save"))))
+    )
+  );
+}
+
+// src/client/LibraryApp.jsx
+var PAGE_SIZE2 = 40;
+var EMPTY_STATS2 = { total: 0, favorites: 0, categories: 0, tags: 0 };
+function LibraryApp({ t }) {
+  const [queryInput, setQueryInput] = (0, import_react7.useState)("");
+  const [query, setQuery] = (0, import_react7.useState)("");
+  const [category, setCategory] = (0, import_react7.useState)("");
+  const [tag, setTag] = (0, import_react7.useState)("");
+  const [favoriteOnly, setFavoriteOnly] = (0, import_react7.useState)(false);
+  const [sort, setSort] = (0, import_react7.useState)("newest");
+  const [data, setData] = (0, import_react7.useState)(null);
+  const [items, setItems] = (0, import_react7.useState)([]);
+  const [page, setPage] = (0, import_react7.useState)(1);
+  const [loading, setLoading] = (0, import_react7.useState)(true);
+  const [loadingMore, setLoadingMore] = (0, import_react7.useState)(false);
+  const [error, setError] = (0, import_react7.useState)("");
+  const [reloadKey, setReloadKey] = (0, import_react7.useState)(0);
+  const [toast, setToast] = (0, import_react7.useState)(null);
+  const [copiedId, setCopiedId] = (0, import_react7.useState)(null);
+  const [editor, setEditor] = (0, import_react7.useState)(null);
+  const [importState, setImportState] = (0, import_react7.useState)(null);
+  const [importBusy, setImportBusy] = (0, import_react7.useState)(false);
+  const searchRef = (0, import_react7.useRef)(null);
+  const fileInputRef = (0, import_react7.useRef)(null);
+  const toastTimer = (0, import_react7.useRef)(null);
+  const copiedTimer = (0, import_react7.useRef)(null);
+  const sseTimer = (0, import_react7.useRef)(null);
+  const requestSeq = (0, import_react7.useRef)(0);
+  (0, import_react7.useEffect)(() => {
+    const timer = setTimeout(() => setQuery(queryInput.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [queryInput]);
+  const filters = (0, import_react7.useMemo)(() => ({
+    q: query,
+    category,
+    tag,
+    favoriteOnly,
+    sort
+  }), [query, category, tag, favoriteOnly, sort]);
+  const hasActiveFilters = query !== "" || category !== "" || tag !== "" || favoriteOnly;
+  const showToast = (0, import_react7.useCallback)((message, tone = "success") => {
+    setToast({ message, tone });
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2600);
+  }, []);
+  (0, import_react7.useEffect)(() => {
+    let active = true;
+    const controller = new AbortController();
+    const seq = ++requestSeq.current;
+    setLoading(true);
+    setError("");
+    apiGetLibrary(filters, 1, PAGE_SIZE2, controller.signal).then((state) => {
+      if (!active || seq !== requestSeq.current) return;
+      setData(state);
+      setItems(state.items);
+      setPage(1);
+    }).catch((fetchError) => {
+      if (!active || seq !== requestSeq.current || fetchError?.name === "AbortError") return;
+      setError(fetchError?.message || t("libraryErrorTitle"));
+    }).finally(() => {
+      if (active && seq === requestSeq.current) setLoading(false);
+    });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [filters, reloadKey, t]);
+  (0, import_react7.useEffect)(() => {
+    let source = null;
+    let closed = false;
+    try {
+      source = new EventSource("/dsh-my-prompt/api/events");
+      source.addEventListener("changed", () => {
+        if (closed) return;
+        clearTimeout(sseTimer.current);
+        sseTimer.current = setTimeout(() => setReloadKey((key) => key + 1), 300);
+      });
+    } catch {
+      source = null;
+    }
+    return () => {
+      closed = true;
+      clearTimeout(sseTimer.current);
+      if (source !== null) source.close();
+    };
+  }, []);
+  (0, import_react7.useEffect)(() => {
+    function onKeyDown(event) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchRef.current?.focus();
+        return;
+      }
+      if (event.key === "/" && !isEditableTarget(event.target)) {
+        event.preventDefault();
+        searchRef.current?.focus();
+        return;
+      }
+      if (event.key === "Escape" && document.activeElement === searchRef.current) {
+        setQueryInput("");
+        setQuery("");
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+  const handleLoadMore = (0, import_react7.useCallback)(async () => {
+    if (loadingMore || loading || !data?.hasMore) return;
+    setLoadingMore(true);
+    try {
+      const nextPage = page + 1;
+      const next = await apiGetLibrary(filters, nextPage, PAGE_SIZE2);
+      setData((previous) => previous ? { ...previous, ...next, items: previous.items } : next);
+      setItems((previous) => [...previous, ...next.items]);
+      setPage(nextPage);
+    } catch (loadError) {
+      showToast(loadError?.message || t("libraryErrorTitle"), "error");
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [data, filters, loading, loadingMore, page, showToast, t]);
+  const handleCopy = (0, import_react7.useCallback)(async (item) => {
+    if (!item.text) {
+      showToast(t("copyFailed"), "error");
+      return;
+    }
+    try {
+      await copyText(item.text);
+      setCopiedId(item.id);
+      clearTimeout(copiedTimer.current);
+      copiedTimer.current = setTimeout(() => setCopiedId((current) => current === item.id ? null : current), 1700);
+      showToast(t("copySuccess"), "success");
+    } catch {
+      showToast(t("copyFailed"), "error");
+    }
+  }, [showToast, t]);
+  const handleToggleFavorite = (0, import_react7.useCallback)(async (item) => {
+    try {
+      const result = await apiUpdateLibraryItem(item.id, { favorite: !item.favorite });
+      setItems((previous) => previous.map((entry) => entry.id === item.id ? result.item : entry));
+      setData((previous) => previous ? {
+        ...previous,
+        items: previous.items.map((entry) => entry.id === item.id ? result.item : entry),
+        stats: {
+          ...previous.stats,
+          favorites: Math.max(0, previous.stats.favorites + (result.item.favorite ? 1 : -1))
+        }
+      } : previous);
+      if (favoriteOnly) setReloadKey((key) => key + 1);
+    } catch (favoriteError) {
+      showToast(favoriteError?.message || t("saveFailed"), "error");
+    }
+  }, [favoriteOnly, showToast, t]);
+  const handleDelete = (0, import_react7.useCallback)(async (item) => {
+    try {
+      await apiDeleteLibraryItem(item.id);
+      setReloadKey((key) => key + 1);
+      showToast(t("libraryDeletedToast"), "success");
+    } catch (deleteError) {
+      showToast(deleteError?.message || t("libraryDeleteFailed"), "error");
+    }
+  }, [showToast, t]);
+  const handleEditorSaved = (0, import_react7.useCallback)((item, mode) => {
+    setEditor(null);
+    setReloadKey((key) => key + 1);
+    showToast(mode === "created" ? t("libraryCreatedToast") : t("libraryUpdatedToast"), "success");
+  }, [showToast, t]);
+  const handleExport = (0, import_react7.useCallback)(async (format) => {
+    try {
+      const content = await apiExportLibrary(filters, format);
+      downloadText(
+        `dsh-my-prompt-library-${fileTimestamp()}.${format === "json" ? "json" : "md"}`,
+        content,
+        format === "json" ? "application/json;charset=utf-8" : "text/markdown;charset=utf-8"
+      );
+      showToast(t("exportDone"), "success");
+    } catch (exportError) {
+      showToast(exportError?.message || t("exportFailed"), "error");
+    }
+  }, [filters, showToast, t]);
+  const importDoneMessage = (0, import_react7.useCallback)((result) => t("libraryImportDone").replace("{imported}", String(result.imported)).replace("{skipped}", String(result.skipped)), [t]);
+  const finishImport = (0, import_react7.useCallback)(async (payload, onConflict) => {
+    setImportBusy(true);
+    try {
+      const result = await apiImportLibrary(payload, onConflict);
+      if (result.needsConflictChoice) {
+        setImportState({ payload, conflicts: result.conflicts, total: result.total });
+        return;
+      }
+      setImportState(null);
+      setReloadKey((key) => key + 1);
+      showToast(importDoneMessage(result), "success");
+    } catch (importError) {
+      showToast(importError?.message || t("libraryImportFailed"), "error");
+    } finally {
+      setImportBusy(false);
+    }
+  }, [importDoneMessage, showToast, t]);
+  async function handleImportFile(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    let payload;
+    try {
+      payload = JSON.parse(await file.text());
+    } catch {
+      showToast(t("libraryImportInvalid"), "error");
+      return;
+    }
+    await finishImport(payload, null);
+  }
+  async function resolveImport(choice) {
+    if (!importState || importBusy) return;
+    await finishImport(importState.payload, choice);
+  }
+  const clearFilters = (0, import_react7.useCallback)(() => {
+    setQueryInput("");
+    setQuery("");
+    setCategory("");
+    setTag("");
+    setFavoriteOnly(false);
+  }, []);
+  function clearSearch() {
+    setQueryInput("");
+    setQuery("");
+    searchRef.current?.focus();
+  }
+  const stats = data?.stats || EMPTY_STATS2;
+  const categories = data?.categories || [];
+  const tagCounts = data?.tagCounts || [];
+  const categoryOptions = category && !categories.some((option) => option.name === category) ? [{ name: category, count: 0 }, ...categories] : categories;
+  const tagOptions = tag && !tagCounts.some((option) => option.tag === tag) ? [{ tag, count: 0 }, ...tagCounts] : tagCounts;
+  const terms = (0, import_react7.useMemo)(() => query.trim() === "" ? [] : query.trim().split(/\s+/), [query]);
+  const hasItems = items.length > 0;
+  const showInitialLoading = loading && !data;
+  const showErrorState = error !== "" && !hasItems;
+  const showEmptyState = !loading && !error && !hasItems && data !== null;
+  const libraryEmpty = showEmptyState && data.total === 0 && !hasActiveFilters;
+  const storageAvailable = data?.storageAvailable !== false;
+  return /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-page mp-library-page" }, /* @__PURE__ */ import_react7.default.createElement("style", null, CSS), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-shell" }, /* @__PURE__ */ import_react7.default.createElement("header", { className: "mp-hero" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-hero-main" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-hero-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react7.default.createElement(LibraryIcon, { size: 26 })), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-hero-copy" }, /* @__PURE__ */ import_react7.default.createElement("h1", { className: "mp-title" }, t("libraryTitle")), /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-subtitle" }, t("librarySubtitle")))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-hero-actions" }, /* @__PURE__ */ import_react7.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-btn mp-btn-ghost",
+      onClick: () => setReloadKey((key) => key + 1),
+      title: t("refresh")
+    },
+    /* @__PURE__ */ import_react7.default.createElement(RefreshIcon, { size: 17, className: loading && data ? "mp-spin" : "" }),
+    /* @__PURE__ */ import_react7.default.createElement("span", null, t("refresh"))
+  ), /* @__PURE__ */ import_react7.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-btn mp-btn-primary",
+      onClick: () => setEditor({ item: null }),
+      disabled: !storageAvailable,
+      title: storageAvailable ? t("libraryNew") : t("storageUnavailableTitle")
+    },
+    /* @__PURE__ */ import_react7.default.createElement(PlusIcon, { size: 17 }),
+    /* @__PURE__ */ import_react7.default.createElement("span", null, t("libraryNew"))
+  ), /* @__PURE__ */ import_react7.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-btn mp-btn-ghost",
+      onClick: () => fileInputRef.current?.click(),
+      disabled: !storageAvailable,
+      title: storageAvailable ? t("libraryImport") : t("storageUnavailableTitle")
+    },
+    /* @__PURE__ */ import_react7.default.createElement(UploadIcon, { size: 17 }),
+    /* @__PURE__ */ import_react7.default.createElement("span", null, t("libraryImport"))
+  ), /* @__PURE__ */ import_react7.default.createElement("details", { className: "mp-export" }, /* @__PURE__ */ import_react7.default.createElement("summary", { className: "mp-btn mp-btn-ghost" }, /* @__PURE__ */ import_react7.default.createElement(DownloadIcon, { size: 17 }), /* @__PURE__ */ import_react7.default.createElement("span", null, t("export"))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-export-menu" }, /* @__PURE__ */ import_react7.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-export-item",
+      onClick: (event) => {
+        const details = event.currentTarget.closest("details");
+        if (details) details.open = false;
+        void handleExport("md");
+      }
+    },
+    t("exportMd")
+  ), /* @__PURE__ */ import_react7.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-export-item",
+      onClick: (event) => {
+        const details = event.currentTarget.closest("details");
+        if (details) details.open = false;
+        void handleExport("json");
+      }
+    },
+    t("exportJson")
+  ))), /* @__PURE__ */ import_react7.default.createElement(
+    "input",
+    {
+      ref: fileInputRef,
+      type: "file",
+      accept: "application/json,.json",
+      hidden: true,
+      "aria-label": t("libraryImport"),
+      onChange: handleImportFile
+    }
+  ))), /* @__PURE__ */ import_react7.default.createElement("section", { className: "mp-stats mp-stats-4", "aria-label": t("libraryTitle") }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-stat-label" }, t("libraryStatsTotal")), /* @__PURE__ */ import_react7.default.createElement("strong", { className: "mp-stat-value" }, stats.total)), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-stat-label" }, t("statsFavorites")), /* @__PURE__ */ import_react7.default.createElement("strong", { className: "mp-stat-value" }, stats.favorites)), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-stat-label" }, t("libraryStatsCategories")), /* @__PURE__ */ import_react7.default.createElement("strong", { className: "mp-stat-value" }, stats.categories)), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-stat-label" }, t("statsTags")), /* @__PURE__ */ import_react7.default.createElement("strong", { className: "mp-stat-value" }, stats.tags))), /* @__PURE__ */ import_react7.default.createElement("section", { className: "mp-toolbar", "aria-label": t("librarySearchAria") }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-search-row" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-search-wrap" }, /* @__PURE__ */ import_react7.default.createElement(SearchIcon, { size: 18, className: "mp-search-icon" }), /* @__PURE__ */ import_react7.default.createElement(
+    "input",
+    {
+      ref: searchRef,
+      className: "mp-search-input",
+      type: "search",
+      value: queryInput,
+      onChange: (event) => setQueryInput(event.target.value),
+      placeholder: t("librarySearchPlaceholder"),
+      "aria-label": t("librarySearchAria"),
+      autoComplete: "off",
+      spellCheck: "false"
+    }
+  ), queryInput !== "" ? /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-search-clear", onClick: clearSearch, "aria-label": t("clearSearch"), title: t("clearSearch") }, /* @__PURE__ */ import_react7.default.createElement(XIcon, { size: 15 })) : null, /* @__PURE__ */ import_react7.default.createElement("kbd", { className: "mp-kbd", "aria-hidden": "true" }, shortcutLabel())), /* @__PURE__ */ import_react7.default.createElement("label", { className: "mp-sort" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-sr-only" }, t("sort")), /* @__PURE__ */ import_react7.default.createElement("select", { className: "mp-select", value: sort, onChange: (event) => setSort(event.target.value), "aria-label": t("sort") }, /* @__PURE__ */ import_react7.default.createElement("option", { value: "newest" }, t("sortNewest")), /* @__PURE__ */ import_react7.default.createElement("option", { value: "oldest" }, t("sortOldest")), /* @__PURE__ */ import_react7.default.createElement("option", { value: "title" }, t("librarySortTitle"))))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-filter-row" }, /* @__PURE__ */ import_react7.default.createElement(
+    "select",
+    {
+      className: "mp-select mp-select-wide",
+      value: category,
+      onChange: (event) => setCategory(event.target.value),
+      "aria-label": t("libraryCategory")
+    },
+    /* @__PURE__ */ import_react7.default.createElement("option", { value: "" }, t("libraryAllCategories")),
+    categoryOptions.map((option) => /* @__PURE__ */ import_react7.default.createElement("option", { key: option.name, value: option.name }, option.name, " (", option.count, ")"))
+  ), /* @__PURE__ */ import_react7.default.createElement(
+    "select",
+    {
+      className: "mp-select",
+      value: tag,
+      onChange: (event) => setTag(event.target.value),
+      "aria-label": t("tagsFilter")
+    },
+    /* @__PURE__ */ import_react7.default.createElement("option", { value: "" }, t("allTags")),
+    tagOptions.map((option) => /* @__PURE__ */ import_react7.default.createElement("option", { key: option.tag, value: option.tag }, option.tag, " (", option.count, ")"))
+  ), /* @__PURE__ */ import_react7.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: `mp-chip${favoriteOnly ? " is-active" : ""}`,
+      "aria-pressed": favoriteOnly,
+      onClick: () => setFavoriteOnly((value) => !value)
+    },
+    /* @__PURE__ */ import_react7.default.createElement(StarIcon, { size: 15, filled: favoriteOnly }),
+    /* @__PURE__ */ import_react7.default.createElement("span", null, t("onlyFavorites"))
+  ), hasActiveFilters ? /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-link-btn", onClick: clearFilters }, t("clearFilters")) : null)), data && data.storageAvailable === false ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-banner mp-banner-warn", role: "status" }, /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react7.default.createElement("div", null, /* @__PURE__ */ import_react7.default.createElement("strong", null, t("storageUnavailableTitle")), /* @__PURE__ */ import_react7.default.createElement("p", null, t("libraryStorageUnavailableBody").replace("{detail}", data.storageError || "")))) : null, error !== "" && hasItems ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react7.default.createElement("div", null, /* @__PURE__ */ import_react7.default.createElement("strong", null, t("libraryErrorTitle")), /* @__PURE__ */ import_react7.default.createElement("p", null, error)), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-main-head" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-main-heading" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-kicker" }, t("libraryKicker")), /* @__PURE__ */ import_react7.default.createElement("h2", { className: "mp-main-title" }, hasActiveFilters ? t("libraryFilteredTitle") : t("libraryAllTitle"))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-result-meta", "aria-live": "polite" }, loading && data ? /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-loading-dot", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react7.default.createElement("span", null, !data ? t("loading") : hasActiveFilters ? t("matchedCount").replace("{n}", String(data.total)) : t("promptsCount").replace("{n}", String(data.total))))), showInitialLoading ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-muted mp-library-loading" }, t("loading")) : null, showErrorState ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty", role: "alert" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 24 })), /* @__PURE__ */ import_react7.default.createElement("h3", { className: "mp-empty-title" }, t("libraryErrorTitle")), /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-empty-body" }, error || t("libraryErrorBody")), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, showEmptyState ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty-icon" }, libraryEmpty ? /* @__PURE__ */ import_react7.default.createElement(InboxIcon, { size: 26 }) : /* @__PURE__ */ import_react7.default.createElement(LibraryIcon, { size: 26 })), /* @__PURE__ */ import_react7.default.createElement("h3", { className: "mp-empty-title" }, libraryEmpty ? t("libraryEmptyTitle") : t("libraryEmptyFilteredTitle")), /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-empty-body" }, libraryEmpty ? t("libraryEmptyBody") : t("libraryEmptyFilteredBody")), libraryEmpty ? /* @__PURE__ */ import_react7.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-btn mp-btn-primary",
+      onClick: () => setEditor({ item: null }),
+      disabled: !storageAvailable
+    },
+    /* @__PURE__ */ import_react7.default.createElement(PlusIcon, { size: 16 }),
+    /* @__PURE__ */ import_react7.default.createElement("span", null, t("libraryNew"))
+  ) : /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: clearFilters }, t("clearFilters"))) : null, hasItems ? /* @__PURE__ */ import_react7.default.createElement("div", { className: `mp-card-list${loading ? " is-refreshing" : ""}` }, items.map((item) => /* @__PURE__ */ import_react7.default.createElement(
+    LibraryCard,
+    {
+      key: item.id,
+      item,
+      t,
+      terms,
+      copied: copiedId === item.id,
+      storageAvailable,
+      onCopy: handleCopy,
+      onToggleFavorite: handleToggleFavorite,
+      onEdit: (entry) => setEditor({ item: entry }),
+      onDelete: handleDelete,
+      onTagClick: (nextTag) => setTag((current) => current === nextTag ? "" : nextTag),
+      onCategoryClick: (nextCategory) => setCategory((current) => current === nextCategory ? "" : nextCategory)
+    }
+  ))) : null, hasItems && data?.hasMore ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-load-more-wrap" }, /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn mp-load-more", onClick: () => void handleLoadMore(), disabled: loadingMore || loading }, loadingMore ? t("loadingMore") : t("loadMore"))) : null, hasItems && data && !data.hasMore && !loading ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-end" }, t("endOfList")) : null, /* @__PURE__ */ import_react7.default.createElement("footer", { className: "mp-footer" }, t("libraryFooter"))), editor ? /* @__PURE__ */ import_react7.default.createElement(
+    LibraryEditor,
+    {
+      key: editor.item?.id || "new",
+      t,
+      item: editor.item,
+      categories,
+      tagCounts,
+      onClose: () => setEditor(null),
+      onSaved: handleEditorSaved
+    }
+  ) : null, importState ? /* @__PURE__ */ import_react7.default.createElement(
+    "div",
+    {
+      className: "mp-modal-backdrop",
+      onMouseDown: (event) => {
+        if (!importBusy && event.target === event.currentTarget) setImportState(null);
+      }
+    },
+    /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-modal mp-import-conflict", role: "dialog", "aria-modal": "true", "aria-label": t("libraryImportConflictTitle") }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-modal-head" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-modal-head-main" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-modal-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react7.default.createElement(UploadIcon, { size: 22 })), /* @__PURE__ */ import_react7.default.createElement("div", null, /* @__PURE__ */ import_react7.default.createElement("h2", { className: "mp-modal-title" }, t("libraryImportConflictTitle")), /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-modal-subtitle" }, t("libraryImportConflictHint")))), /* @__PURE__ */ import_react7.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: "mp-btn mp-btn-ghost",
+        onClick: () => setImportState(null),
+        disabled: importBusy,
+        "aria-label": t("close"),
+        title: t("close")
+      },
+      /* @__PURE__ */ import_react7.default.createElement(XIcon, { size: 17 })
+    )), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-modal-body" }, /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-library-conflict-copy" }, t("libraryImportConflictBody").replace("{n}", String(importState.conflicts.length))), /* @__PURE__ */ import_react7.default.createElement("ul", { className: "mp-library-conflict-list" }, importState.conflicts.map((conflict) => /* @__PURE__ */ import_react7.default.createElement("li", { key: conflict.id }, /* @__PURE__ */ import_react7.default.createElement("span", null, conflict.title)))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-editor-actions" }, /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn", disabled: importBusy, onClick: () => void resolveImport("skip") }, t("libraryImportSkip")), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", disabled: importBusy, onClick: () => void resolveImport("overwrite") }, t("libraryImportOverwrite")), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn mp-btn-ghost", disabled: importBusy, onClick: () => setImportState(null) }, t("cancel")))))
+  ) : null, toast ? /* @__PURE__ */ import_react7.default.createElement("div", { className: `mp-toast mp-toast-${toast.tone}`, role: toast.tone === "error" ? "alert" : "status", "aria-live": "polite" }, toast.tone === "success" ? /* @__PURE__ */ import_react7.default.createElement(CheckIcon, { size: 17 }) : /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react7.default.createElement("span", null, toast.message)) : null);
 }
 
 // src/client/locales.js
@@ -1669,7 +2548,70 @@ var zh = {
   allHiddenBody: "当前有 {n} 条提示词被屏蔽，所以这里看起来是空的。可以在“已屏蔽”里恢复。",
   allHiddenSide: "提示词都被屏蔽了",
   openHiddenManager: "查看已屏蔽",
-  close: "关闭"
+  close: "关闭",
+  libraryPanel: "我的提示词库",
+  libraryTitle: "我的提示词库",
+  librarySubtitle: "把值得留下的提示词整理成自己的词库：新建、编辑、分类、打标签，也可以从历史档案里保存一份独立副本。",
+  libraryNew: "新建提示词",
+  libraryImport: "导入",
+  libraryStatsTotal: "词库条目",
+  libraryStatsCategories: "分类",
+  libraryKicker: "个人词库",
+  libraryAllTitle: "全部提示词",
+  libraryFilteredTitle: "筛选结果",
+  librarySearchPlaceholder: "搜索标题、正文、备注、标签或分类…",
+  librarySearchAria: "搜索我的提示词库",
+  libraryCategory: "分类",
+  libraryAllCategories: "全部分类",
+  librarySortTitle: "按标题",
+  libraryEmptyTitle: "词库里还没有提示词",
+  libraryEmptyBody: "新建一条，或从“我的提示词”卡片上点“保存到词库”。",
+  libraryEmptyFilteredTitle: "没有符合条件的词库提示词",
+  libraryEmptyFilteredBody: "换个关键词，或清空筛选再看看。",
+  libraryErrorTitle: "加载提示词库失败",
+  libraryErrorBody: "请检查本地服务是否正常，然后重试。",
+  libraryStorageUnavailableBody: "本地存储不可用，词库暂时无法读取或保存。{detail}",
+  libraryFooter: "提示词库保存在本机，独立于会话历史；修改词库不会影响历史原文。",
+  libraryCreatedToast: "已保存到提示词库",
+  libraryUpdatedToast: "已更新词库提示词",
+  libraryDeletedToast: "已从词库删除",
+  libraryDeleteFailed: "删除失败，请稍后重试。",
+  libraryImportDone: "导入完成：新增 {imported} 条，跳过 {skipped} 条",
+  libraryImportInvalid: "这个文件不是有效的词库 JSON。",
+  libraryImportFailed: "导入失败，请检查文件后重试。",
+  libraryImportConflictTitle: "词库里有相同条目",
+  libraryImportConflictHint: "同一条目 ID 已在词库中。",
+  libraryImportConflictBody: "有 {n} 条与词库中已有条目 ID 相同。要跳过它们，还是用文件里的内容覆盖？",
+  libraryImportSkip: "跳过已有条目",
+  libraryImportOverwrite: "覆盖已有条目",
+  libraryFromSession: "来自会话",
+  libraryCreateTitle: "新建提示词",
+  libraryCreateSubtitle: "保存到本机词库，独立于会话历史。",
+  libraryEditTitle: "编辑提示词",
+  libraryEditSubtitle: "修改只影响词库里的这一条，不会改动历史原文。",
+  libraryTitleLabel: "标题",
+  libraryTitlePlaceholder: "给这条提示词起个名字",
+  libraryTextLabel: "正文",
+  libraryTextPlaceholder: "写下要保存的提示词…",
+  libraryCategoryLabel: "分类",
+  libraryCategoryPlaceholder: "例如：写作、周报（可留空）",
+  libraryFavoriteLabel: "收藏",
+  libraryTagsLabel: "标签",
+  libraryTagInputPlaceholder: "输入标签后回车，或点下方已有标签",
+  libraryTagEditorHint: "回车或点“添加”；点 × 移除；保存后生效。",
+  libraryTagSuggestions: "已有标签",
+  libraryNoteLabel: "备注",
+  libraryNotePlaceholder: "什么时候用、怎么改…（可留空）",
+  libraryTitleRequired: "请填写标题。",
+  libraryTextRequired: "请填写正文。",
+  libraryEdit: "编辑",
+  libraryDelete: "删除",
+  libraryDeleteConfirm: "确定删除这条词库提示词吗？",
+  libraryFilterCategory: "筛选分类“{category}”",
+  saveToLibrary: "保存到词库",
+  savedToLibrary: "已保存到提示词库",
+  alreadyInLibrary: "这条提示词已经在词库里了",
+  saveToLibraryFailed: "保存到词库失败，请重试。"
 };
 var en = {
   panel: "My prompts",
@@ -1795,12 +2737,76 @@ var en = {
   allHiddenBody: "{n} prompts are hidden, so the archive looks empty. Restore them from Hidden items.",
   allHiddenSide: "All prompts are hidden",
   openHiddenManager: "View hidden",
-  close: "Close"
+  close: "Close",
+  libraryPanel: "Prompt library",
+  libraryTitle: "Prompt library",
+  librarySubtitle: "Keep the prompts worth reusing in your own library: create, edit, categorize and tag them, or save an independent copy from the archive.",
+  libraryNew: "New prompt",
+  libraryImport: "Import",
+  libraryStatsTotal: "Saved prompts",
+  libraryStatsCategories: "Categories",
+  libraryKicker: "Personal library",
+  libraryAllTitle: "All saved prompts",
+  libraryFilteredTitle: "Filtered prompts",
+  librarySearchPlaceholder: "Search title, text, notes, tags or category…",
+  librarySearchAria: "Search the prompt library",
+  libraryCategory: "Category",
+  libraryAllCategories: "All categories",
+  librarySortTitle: "Title A–Z",
+  libraryEmptyTitle: "Your library is empty",
+  libraryEmptyBody: "Create one here, or use “Save to library” on a card in My prompts.",
+  libraryEmptyFilteredTitle: "No library prompts match",
+  libraryEmptyFilteredBody: "Try another keyword or clear the filters.",
+  libraryErrorTitle: "Could not load the prompt library",
+  libraryErrorBody: "Check that the local service is available, then retry.",
+  libraryStorageUnavailableBody: "Local storage is unavailable, so the library cannot be read or saved right now. {detail}",
+  libraryFooter: "The library is stored on this machine and separate from session history; editing it never changes the original archive.",
+  libraryCreatedToast: "Saved to the prompt library",
+  libraryUpdatedToast: "Library prompt updated",
+  libraryDeletedToast: "Removed from the library",
+  libraryDeleteFailed: "Could not delete. Please try again.",
+  libraryImportDone: "Import finished: {imported} added, {skipped} skipped",
+  libraryImportInvalid: "This file is not a valid library JSON export.",
+  libraryImportFailed: "Import failed. Check the file and try again.",
+  libraryImportConflictTitle: "Some items already exist",
+  libraryImportConflictHint: "The same item IDs are already in your library.",
+  libraryImportConflictBody: "{n} items have the same ID as existing library items. Skip them, or overwrite with the file’s content?",
+  libraryImportSkip: "Skip existing",
+  libraryImportOverwrite: "Overwrite existing",
+  libraryFromSession: "From session",
+  libraryCreateTitle: "New prompt",
+  libraryCreateSubtitle: "Saved to this machine, separate from session history.",
+  libraryEditTitle: "Edit prompt",
+  libraryEditSubtitle: "Changes affect only this library copy; the original archive stays untouched.",
+  libraryTitleLabel: "Title",
+  libraryTitlePlaceholder: "Give this prompt a title",
+  libraryTextLabel: "Prompt text",
+  libraryTextPlaceholder: "Write the prompt you want to keep…",
+  libraryCategoryLabel: "Category",
+  libraryCategoryPlaceholder: "e.g. Writing, Weekly report (optional)",
+  libraryFavoriteLabel: "Favorite",
+  libraryTagsLabel: "Tags",
+  libraryTagInputPlaceholder: "Type a tag and press Enter, or pick an existing tag below",
+  libraryTagEditorHint: "Press Enter or Add; click × to remove; saved with the prompt.",
+  libraryTagSuggestions: "Existing tags",
+  libraryNoteLabel: "Note",
+  libraryNotePlaceholder: "When to use it, how to adapt it… (optional)",
+  libraryTitleRequired: "Title is required.",
+  libraryTextRequired: "Prompt text is required.",
+  libraryEdit: "Edit",
+  libraryDelete: "Delete",
+  libraryDeleteConfirm: "Delete this library prompt?",
+  libraryFilterCategory: "Filter by category “{category}”",
+  saveToLibrary: "Save to library",
+  savedToLibrary: "Saved to the prompt library",
+  alreadyInLibrary: "This prompt is already in your library",
+  saveToLibraryFailed: "Could not save to the library. Please try again."
 };
 
 // src/client/index.jsx
 var NS = "myPrompt";
 var PANEL_ID = "my-prompt";
+var LIBRARY_PANEL_ID = "my-prompt-library";
 var plugin = {
   inject: ["slots", "locale"],
   apply(ctx) {
@@ -1833,6 +2839,12 @@ var plugin = {
       locale: NS,
       inject: () => pageFace
     }, App));
+    ctx.slots.inject("main", () => ctx.slots.register({
+      name: "main",
+      key: LIBRARY_PANEL_ID,
+      locale: NS,
+      inject: () => pageFace
+    }, LibraryApp));
     ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({
       name: "sidebar.panellist",
       id: PANEL_ID,
@@ -1840,6 +2852,13 @@ var plugin = {
       label: () => t("panel"),
       locale: NS
     }, PanelIcon));
+    ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({
+      name: "sidebar.panellist",
+      id: LIBRARY_PANEL_ID,
+      order: 25,
+      label: () => t("libraryPanel"),
+      locale: NS
+    }, LibraryIcon));
   }
 };
 var index_default = plugin;

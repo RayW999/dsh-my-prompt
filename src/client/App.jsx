@@ -14,7 +14,7 @@ import {
 } from './Icons.jsx'
 import { HiddenManager } from './HiddenManager.jsx'
 import { PromptCard } from './PromptCard.jsx'
-import { apiExport, apiGetState, apiHiddenSession, apiRefresh, apiUpdateAnnotation } from './api.js'
+import { apiExport, apiGetState, apiHiddenSession, apiLibraryFromPrompt, apiRefresh, apiUpdateAnnotation } from './api.js'
 import { CSS } from './styles.js'
 import {
   copyText,
@@ -283,6 +283,15 @@ export function App({ t, openSession }) {
       showToast(hideError?.message || t('saveFailed'), 'error')
     }
   }, [handleUnhideSession, showToast, t])
+
+  const handleSaveToLibrary = useCallback(async (item) => {
+    try {
+      const result = await apiLibraryFromPrompt(item.id)
+      showToast(result.created ? t('savedToLibrary') : t('alreadyInLibrary'), 'success')
+    } catch (libraryError) {
+      showToast(libraryError?.message || t('saveToLibraryFailed'), 'error')
+    }
+  }, [showToast, t])
 
   const handleCopy = useCallback(async (item) => {
     if (!item.text) {
@@ -675,6 +684,7 @@ export function App({ t, openSession }) {
                     onCopy={handleCopy}
                     onPatch={handleAnnotation}
                     onHide={handleHidePrompt}
+                    onSaveToLibrary={handleSaveToLibrary}
                     onOpen={handleOpen}
                     onTagClick={handleTagClick}
                   />

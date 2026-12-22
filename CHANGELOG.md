@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented here.
 
+## [0.2.0] - 2026-12-22
+
+### Added
+
+- Second sidebar entry **Prompt library** (我的提示词库), separate from the prompt archive.
+- Create, edit, delete, favorite and copy personal prompts, with a title, text, category, tags and a note.
+- **Save to library** on archive cards: creates an independent snapshot with source metadata, leaves favorites/tags/notes behind, and is idempotent for the same source prompt.
+- Library search covers title, text, note, tags and category; filters for category, tag and favorites; sorting by newest, oldest or title.
+- Export and import the library as JSON (or Markdown export); import previews ID conflicts and lets you skip or overwrite them.
+- Host module `src/host/library.js` with strict item validation, snapshot creation, filtering, facets and import/export.
+
+### Changed
+
+- The `library_items` storage table is now live (still domain version 1; additive fields `source` and `sourcePack`).
+- Library requests accept bodies up to 256 KB; the archive API stays at 64 KB.
+- The library page uses the second main slot `my-prompt-library` and sidebar entry (order 25).
+
 ## [0.1.1] - 2026-12-22
 
 ### Added

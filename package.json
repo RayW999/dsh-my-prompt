@@ -1,6 +1,6 @@
 {
   "name": "dsh-my-prompt",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Search, browse, copy and organize your past prompts from every DeepSeek Harness session.",
   "license": "MIT",
   "repository": {

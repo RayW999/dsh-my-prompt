@@ -1,10 +1,12 @@
 import React from 'react'
 import { App } from './App.jsx'
-import { PanelIcon } from './Icons.jsx'
+import { LibraryApp } from './LibraryApp.jsx'
+import { LibraryIcon, PanelIcon } from './Icons.jsx'
 import { en, zh } from './locales.js'
 
 const NS = 'myPrompt'
 const PANEL_ID = 'my-prompt'
+const LIBRARY_PANEL_ID = 'my-prompt-library'
 
 const plugin = {
   inject: ['slots', 'locale'],
@@ -43,6 +45,13 @@ const plugin = {
       inject: () => pageFace,
     }, App))
 
+    ctx.slots.inject('main', () => ctx.slots.register({
+      name: 'main',
+      key: LIBRARY_PANEL_ID,
+      locale: NS,
+      inject: () => pageFace,
+    }, LibraryApp))
+
     ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
       name: 'sidebar.panellist',
       id: PANEL_ID,
@@ -50,6 +59,14 @@ const plugin = {
       label: () => t('panel'),
       locale: NS,
     }, PanelIcon))
+
+    ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+      name: 'sidebar.panellist',
+      id: LIBRARY_PANEL_ID,
+      order: 25,
+      label: () => t('libraryPanel'),
+      locale: NS,
+    }, LibraryIcon))
   },
 }
 

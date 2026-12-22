@@ -14,10 +14,14 @@ const required = [
   'client.js',
   'src/host/archive.js',
   'src/host/annotations.js',
+  'src/host/library.js',
   'src/host/storage.js',
   'src/host/export.js',
   'src/client/App.jsx',
   'src/client/HiddenManager.jsx',
+  'src/client/LibraryApp.jsx',
+  'src/client/LibraryCard.jsx',
+  'src/client/LibraryEditor.jsx',
   'src/client/index.jsx',
   'src/client/styles.js',
   'locale/zh.json',
@@ -99,11 +103,7 @@ plugin.apply({
 })
 if (!registered.some(item => item.name === 'main' && item.key === 'my-prompt')) throw new Error('main slot was not registered')
 if (!registered.some(item => item.name === 'sidebar.panellist' && item.id === 'my-prompt')) throw new Error('sidebar entry was not registered')
-
-const hostSource = await readFile(join(root, 'index.js'), 'utf8')
-if (/library_items[^\n]*table\('library_items'\)/.test(hostSource)) {
-  // Reserved table must stay unimplemented until its UI exists.
-  throw new Error('library_items should not be wired up yet')
-}
+if (!registered.some(item => item.name === 'main' && item.key === 'my-prompt-library')) throw new Error('library main slot was not registered')
+if (!registered.some(item => item.name === 'sidebar.panellist' && item.id === 'my-prompt-library')) throw new Error('library sidebar entry was not registered')
 
 process.stdout.write(`Checks passed: ${required.length} required files, ${zhKeys.length} locale keys, ${used.size} referenced strings, client bundle ${Buffer.byteLength(bundle, 'utf8')} bytes.\n`)

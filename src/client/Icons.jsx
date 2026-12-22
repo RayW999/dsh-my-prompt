@@ -174,6 +174,51 @@ export function SparkIcon(props) {
   )
 }
 
+export function PlusIcon(props) {
+  return <Svg {...props}><path d="M12 5v14M5 12h14" /></Svg>
+}
+
+export function EditIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z" />
+      <path d="m13.5 6.5 4 4" />
+    </Svg>
+  )
+}
+
+export function TrashIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M4 7h16" />
+      <path d="M9 7V4.5h6V7" />
+      <path d="m6.5 7 .8 12.5h9.4L17.5 7" />
+      <path d="M10 11v5M14 11v5" />
+    </Svg>
+  )
+}
+
+export function UploadIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M12 16V4" />
+      <path d="m7 9 5-5 5 5" />
+      <path d="M4 20h16" />
+    </Svg>
+  )
+}
+
+/** Sidebar icon: a small notebook with a bookmark-like spine. */
+export function LibraryIcon({ size = 22 }) {
+  return (
+    <Svg size={size}>
+      <rect x="5" y="3.5" width="14" height="17" rx="3.2" />
+      <path d="M9 3.5v17" />
+      <path d="M12.2 8h4M12.2 11.5h4M12.2 15h2.5" />
+    </Svg>
+  )
+}
+
 /** Sidebar icon: a prompt card with a quotation mark and three lines. */
 export function PanelIcon({ size = 22 }) {
   return (

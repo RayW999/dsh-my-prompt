@@ -74,3 +74,65 @@ export async function apiExport(filters, format) {
   if (!response.ok) throw await parseError(response)
   return await response.text()
 }
+
+function libraryQueryParams(filters = {}, page = 1, pageSize = 40) {
+  const params = new URLSearchParams()
+  if (filters.q) params.set('q', filters.q)
+  if (filters.category) params.set('category', filters.category)
+  if (filters.tag) params.set('tag', filters.tag)
+  if (filters.favoriteOnly) params.set('favorite', '1')
+  if (filters.sort) params.set('sort', filters.sort)
+  params.set('page', String(page))
+  params.set('pageSize', String(pageSize))
+  return params
+}
+
+export async function apiGetLibrary(filters, page, pageSize, signal) {
+  const params = libraryQueryParams(filters, page, pageSize)
+  return requestJson(`${API}/library?${params.toString()}`, { signal })
+}
+
+export async function apiCreateLibraryItem(input) {
+  return requestJson(`${API}/library`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+}
+
+export async function apiUpdateLibraryItem(id, patch) {
+  return requestJson(`${API}/library/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(patch),
+  })
+}
+
+export async function apiDeleteLibraryItem(id) {
+  return requestJson(`${API}/library/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
+export async function apiLibraryFromPrompt(promptId) {
+  return requestJson(`${API}/library/from-prompt`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ promptId }),
+  })
+}
+
+export async function apiExportLibrary(filters, format) {
+  const params = libraryQueryParams(filters, 1, 100)
+  params.set('format', format)
+  const response = await fetch(`${API}/library/export?${params.toString()}`, { credentials: 'same-origin' })
+  if (!response.ok) throw await parseError(response)
+  return await response.text()
+}
+
+export async function apiImportLibrary(payload, onConflict) {
+  const suffix = onConflict ? `?onConflict=${encodeURIComponent(onConflict)}` : ''
+  return requestJson(`${API}/library/import${suffix}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}

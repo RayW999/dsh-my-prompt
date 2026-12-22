@@ -21,17 +21,17 @@
 - 两层独立：提示词级 `hidden` 标记 + 会话级 `hidden_sessions` 表；取消一层不自动恢复。
 - 数据：`annotations.hidden?: boolean`、`hidden_sessions` 表；storage domain 保持 version 1（加法变更，无需迁移）。
 
-## 0.2 — 我的提示词库（personal prompt library）
+## 0.2 — 我的提示词库（2026-12-22 完成）
 
-目标：让用户能**主动建立和保存自己的提示词库**，与“已经发过的历史”区分开。
+让用户能**主动建立和保存自己的提示词库**，与“已经发过的历史”区分开。
 
-- 新页面/标签页：“我的提示词库”或“收藏夹”。
-- 新建提示词：标题、正文、分类、标签、备注、收藏。
-- 从历史卡片“保存到提示词库”，可保留来源会话与时间，但正文是独立快照；之后改库里的内容不会影响历史。
-- 分类（一个提示词一个分类）和标签（多个）分开；已有标签可复用。
-- 搜索、收藏筛选、分类筛选；每条一键复制。
-- 导出 / 导入 JSON，便于备份和换机；也支持 Markdown 导出。
-- 数据：既有 `library_items` 表启用；`category`、`tags`、`favorite`、`note` 字段已在 schema 中预留。新增路由：`GET/POST/DELETE /api/library`，`POST /api/library/from-prompt`。
+- 第二个侧边栏入口“我的提示词库”，独立于历史档案。
+- 新建、编辑、删除、收藏、一键复制；标题、正文、分类（单选）、标签（多选，可复用已有标签）、备注。
+- 从历史卡片“保存到词库”：保留来源会话与时间，正文是独立快照；不复制历史的收藏/标签/备注；同一 `promptId` 幂等。
+- 搜索覆盖标题 + 正文 + 备注 + 标签 + 分类；支持分类/标签/收藏筛选，以及最新/最早/标题排序。
+- 导出 JSON / Markdown；导入 JSON，遇到同 id 时二次确认，由用户选择跳过或覆盖。
+- 数据：`library_items` 表启用，新增可选 `source` / `sourcePack`；storage domain 保持 version 1。
+- 路由：`GET/POST /library`、`PATCH/DELETE /library/:id`、`POST /library/from-prompt`、`GET /library/export`、`POST /library/import`（owner-only）。
 - 边界：不改写历史记录，不自动发送；不做“填入输入框 / 发送到会话”（2026-12-22 取消：一键复制后手动粘贴已足够）。
 
 ## 0.3 — 精选提示词包（curated packs）
@@ -43,7 +43,7 @@
 - 包内容只读；用户可“导入到我的提示词库”，生成可编辑的个人副本；也可以直接浏览和复制。
 - 支持包内搜索和分类；页面增加“精选”入口。
 - 包来源与本地库通过 `sourcePack: { id, version, itemId }` 关联，后续包更新时提示可更新副本，不覆盖用户改过的内容。
-- `library_items` schema 在 0.2 词库落地时以可选字段加入 `source` / `sourcePack`；加法变更不需要 storage domain 版本迁移。
+- `library_items` 已在 0.2 加入可选 `source` / `sourcePack`；加法变更不需要 storage domain 版本迁移。
 
 ## 0.4 — 更顺手的检索与整理
 

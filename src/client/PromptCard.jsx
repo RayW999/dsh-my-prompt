@@ -5,6 +5,7 @@ import {
   CopyIcon,
   ExternalIcon,
   EyeOffIcon,
+  LibraryIcon,
   NoteIcon,
   StarIcon,
   TagIcon,
@@ -14,7 +15,7 @@ import { formatFullTime, formatRelative, shortWorkspace, splitHighlight } from '
 
 const EMPTY_ANNOTATION = { favorite: false, tags: [], note: '' }
 
-function HighlightedText({ text, terms }) {
+export function HighlightedText({ text, terms }) {
   const parts = useMemo(() => splitHighlight(text, terms), [text, terms])
   return parts.map((part, index) =>
     part.hit
@@ -31,6 +32,7 @@ export function PromptCard({
   onCopy,
   onPatch,
   onHide,
+  onSaveToLibrary,
   onOpen,
   onTagClick,
 }) {
@@ -194,6 +196,16 @@ export function PromptCard({
         >
           <NoteIcon size={16} />
           <span>{t('note')}</span>
+        </button>
+        <button
+          type="button"
+          className="mp-btn"
+          disabled={!storageAvailable}
+          title={storageAvailable ? t('saveToLibrary') : t('storageUnavailableTitle')}
+          onClick={() => onSaveToLibrary(item)}
+        >
+          <LibraryIcon size={16} />
+          <span>{t('saveToLibrary')}</span>
         </button>
         <button
           type="button"

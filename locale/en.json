@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "My prompts",
-    "description": "Archives every prompt you send across DSH sessions in a searchable page grouped by session, with one-click copy, favorites, tags, notes and export. Everything stays on this machine.",
+    "description": "Archives every prompt you send across DSH sessions in a searchable page grouped by session, with one-click copy, favorites, tags, notes, hiding and export — plus a personal prompt library you can curate. Everything stays on this machine.",
     "detail": "docs/DETAIL.md"
   }
 }
