@@ -10,7 +10,6 @@ import {
   RefreshIcon,
   SearchIcon,
   SparkIcon,
-  StarIcon,
   XIcon,
 } from './Icons.jsx'
 import { HiddenManager } from './HiddenManager.jsx'
@@ -55,14 +54,12 @@ function SkeletonCards({ t }) {
   )
 }
 
-export function App({ t, openSession }) {
+export function App({ t, openSession, initialView = 'library' }) {
   const [queryInput, setQueryInput] = useState('')
   const [query, setQuery] = useState('')
   const [sessionId, setSessionId] = useState(null)
   const [workspace, setWorkspace] = useState('')
   const [days, setDays] = useState('0')
-  const [tag, setTag] = useState('')
-  const [favoriteOnly, setFavoriteOnly] = useState(false)
   const [sort, setSort] = useState('newest')
   const [data, setData] = useState(null)
   const [items, setItems] = useState([])
@@ -75,7 +72,7 @@ export function App({ t, openSession }) {
   const [toast, setToast] = useState(null)
   const [copiedId, setCopiedId] = useState(null)
   const [hiddenOpen, setHiddenOpen] = useState(false)
-  const [view, setView] = useState('archive')
+  const [view, setView] = useState(initialView)
 
   const searchRef = useRef(null)
   const requestSeq = useRef(0)
@@ -126,18 +123,14 @@ export function App({ t, openSession }) {
     q: query,
     sessionId,
     workspace,
-    tag,
     days,
-    favoriteOnly,
     sort,
-  }), [query, sessionId, workspace, tag, days, favoriteOnly, sort])
+  }), [query, sessionId, workspace, days, sort])
 
   const hasActiveFilters = query !== ''
     || sessionId !== null
     || workspace !== ''
     || days !== '0'
-    || tag !== ''
-    || favoriteOnly
 
   useEffect(() => {
     let active = true
@@ -220,26 +213,6 @@ export function App({ t, openSession }) {
     }
   }, [refreshing, showToast, t])
 
-  const handleAnnotation = useCallback(async (item, patch) => {
-    try {
-      const result = await apiUpdateAnnotation(item.id, patch)
-      setItems(previous => previous.map(entry =>
-        entry.id === item.id ? { ...entry, annotation: result.annotation } : entry))
-      setData(previous => previous ? {
-        ...previous,
-        stats: result.stats,
-        tagCounts: result.tagCounts,
-        items: previous.items.map(entry =>
-          entry.id === item.id ? { ...entry, annotation: result.annotation } : entry),
-      } : previous)
-      if (favoriteOnly || tag) setReloadKey(key => key + 1)
-      return true
-    } catch (annotationError) {
-      showToast(annotationError?.message || t('saveFailed'), 'error')
-      return false
-    }
-  }, [favoriteOnly, tag, showToast, t])
-
   const handleUnhidePrompt = useCallback(async (id) => {
     try {
       await apiUpdateAnnotation(id, { hidden: false })
@@ -290,6 +263,14 @@ export function App({ t, openSession }) {
   const handleSaveToLibrary = useCallback(async (item) => {
     try {
       const result = await apiLibraryFromPrompt(item.id)
+      const savedItemId = result.item?.id ?? item.savedItemId ?? null
+      setItems(previous => previous.map(entry =>
+        entry.id === item.id ? { ...entry, saved: true, savedItemId } : entry))
+      setData(previous => previous ? {
+        ...previous,
+        items: previous.items.map(entry =>
+          entry.id === item.id ? { ...entry, saved: true, savedItemId } : entry),
+      } : previous)
       showToast(result.created ? t('savedToLibrary') : t('alreadyInLibrary'), 'success')
     } catch (libraryError) {
       showToast(libraryError?.message || t('saveToLibraryFailed'), 'error')
@@ -341,17 +322,6 @@ export function App({ t, openSession }) {
     setSessionId(null)
     setWorkspace('')
     setDays('0')
-    setTag('')
-    setFavoriteOnly(false)
-  }, [])
-
-  const handleTagClick = useCallback((nextTag) => {
-    setTag(current => current === nextTag ? '' : nextTag)
-  }, [])
-
-  const handleTagSelect = useCallback((event) => {
-    const value = event.target.value
-    setTag(value)
   }, [])
 
   function clearSearch() {
@@ -362,7 +332,6 @@ export function App({ t, openSession }) {
 
   const stats = data?.stats || EMPTY_STATS
   const sessions = data?.sessions || []
-  const tagCounts = data?.tagCounts || []
   const workspaces = data?.workspaces || []
   const visibleSessions = sessions.filter(session =>
     !hasActiveFilters || session.matchedCount > 0 || session.id === sessionId)
@@ -370,9 +339,6 @@ export function App({ t, openSession }) {
   const selectedTitle = sessionId
     ? (selectedSession?.title || t('untitledSession'))
     : t('allSessions')
-  const tagOptions = tag && !tagCounts.some(option => option.tag === tag)
-    ? [{ tag, count: 0 }, ...tagCounts]
-    : tagCounts
   const workspaceOptions = workspace && !workspaces.some(option => option.path === workspace)
     ? [{ path: workspace, count: 0 }, ...workspaces]
     : workspaces
@@ -383,10 +349,6 @@ export function App({ t, openSession }) {
   const allHidden = showEmptyState && !hasActiveFilters && data.stats.totalPrompts === 0 && (data.stats.hiddenPrompts || 0) > 0
   const archiveEmpty = showEmptyState && data.stats.totalPrompts === 0 && !hasActiveFilters && !allHidden
 
-  if (view === 'library') {
-    return <LibraryApp t={t} onBack={() => setView('archive')} />
-  }
-
   return (
     <div className="mp-page">
       <style>{CSS}</style>
@@ -396,19 +358,11 @@ export function App({ t, openSession }) {
             <div className="mp-hero-icon" aria-hidden="true"><SparkIcon size={26} /></div>
             <div className="mp-hero-copy">
               <h1 className="mp-title">{t('title')}</h1>
-              <p className="mp-subtitle">{t('subtitle')}</p>
+              <p className="mp-subtitle">{t('workspaceSubtitle')}</p>
             </div>
           </div>
+          {view === 'archive' ? (
           <div className="mp-hero-actions">
-            <button
-              type="button"
-              className="mp-btn mp-btn-primary"
-              onClick={() => setView('library')}
-              title={t('libraryPanel')}
-            >
-              <LibraryIcon size={17} />
-              <span>{t('libraryPanel')}</span>
-            </button>
             <button
               type="button"
               className="mp-btn mp-btn-ghost"
@@ -450,13 +404,47 @@ export function App({ t, openSession }) {
               </div>
             </details>
           </div>
+          ) : null}
         </header>
 
-        <section className="mp-stats" aria-label={t('title')}>
+        <div className="mp-tabs" role="tablist" aria-label={t('workspaceTabsAria')}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'library'}
+            className={`mp-tab${view === 'library' ? ' is-active' : ''}`}
+            onClick={() => setView('library')}
+          >
+            <LibraryIcon size={16} />
+            <span>{t('libraryTabMine')}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'archive'}
+            className={`mp-tab${view === 'archive' ? ' is-active' : ''}`}
+            onClick={() => setView('archive')}
+          >
+            <InboxIcon size={16} />
+            <span>{t('archiveTab')}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'packs'}
+            className={`mp-tab${view === 'packs' ? ' is-active' : ''}`}
+            onClick={() => setView('packs')}
+          >
+            <SparkIcon size={16} />
+            <span>{t('libraryTabPacks')}</span>
+          </button>
+        </div>
+
+        {view === 'archive' ? (
+          <>
+        <section className="mp-stats mp-stats-3" aria-label={t('title')}>
           <StatCard label={t('statsPrompts')} value={stats.totalPrompts} />
           <StatCard label={t('statsSessions')} value={stats.totalSessions} />
-          <StatCard label={t('statsFavorites')} value={stats.favorites} />
-          <StatCard label={t('statsTags')} value={stats.tags} />
           <button
             type="button"
             className="mp-stat mp-stat-button"
@@ -519,21 +507,6 @@ export function App({ t, openSession }) {
               <option value="30">{t('last30')}</option>
               <option value="90">{t('last90')}</option>
             </select>
-            <select className="mp-select" value={tag} onChange={handleTagSelect} aria-label={t('tagsFilter')}>
-              <option value="">{t('allTags')}</option>
-              {tagOptions.map(option => (
-                <option key={option.tag} value={option.tag}>{option.tag} ({option.count})</option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className={`mp-chip${favoriteOnly ? ' is-active' : ''}`}
-              aria-pressed={favoriteOnly}
-              onClick={() => setFavoriteOnly(value => !value)}
-            >
-              <StarIcon size={15} filled={favoriteOnly} />
-              <span>{t('onlyFavorites')}</span>
-            </button>
             {hasActiveFilters ? (
               <button type="button" className="mp-link-btn" onClick={clearFilters}>{t('clearFilters')}</button>
             ) : null}
@@ -698,11 +671,10 @@ export function App({ t, openSession }) {
                     copied={copiedId === item.id}
                     storageAvailable={data?.storageAvailable !== false}
                     onCopy={handleCopy}
-                    onPatch={handleAnnotation}
+                    onFavorite={handleSaveToLibrary}
+                    onShowSaved={() => setView('library')}
                     onHide={handleHidePrompt}
-                    onSaveToLibrary={handleSaveToLibrary}
                     onOpen={handleOpen}
-                    onTagClick={handleTagClick}
                   />
                 ))}
               </div>
@@ -720,8 +692,19 @@ export function App({ t, openSession }) {
             ) : null}
           </main>
         </div>
+          </>
+        ) : (
+          <LibraryApp
+            t={t}
+            view={view}
+            onNavigate={setView}
+            onOpenSession={openSession}
+          />
+        )}
 
-        <footer className="mp-footer">{t('archiveFooter')}</footer>
+        <footer className="mp-footer">
+          {view === 'archive' ? t('archiveFooter') : view === 'packs' ? t('packsFooter') : t('libraryFooter')}
+        </footer>
       </div>
 
       {toast ? (

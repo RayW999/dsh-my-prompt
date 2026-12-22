@@ -11,7 +11,8 @@ Read `ROADMAP.md` before adding a feature (module boundaries and reserved storag
 - Session logs are read-only: the plugin never appends to or deletes sessions; the archive index is derived in memory.
 - Only human-authored prompts are archived (`user/message` with `source.kind === "user"`); assistant replies, tool results, system injections, sub-agent prompts and inherited prompts are skipped.
 - Local-first: no external network requests, telemetry or model calls. The API is same-origin `/dsh-my-prompt/api` and owner-only.
-- User organization data lives in the DSH storage domain `dsh_my_prompt`: `annotations` (favorites/tags/notes/hidden), `hidden_sessions`, and `library_items` (personal prompt library). Session data stays out of that file.
+- User organization data lives in the DSH storage domain `dsh_my_prompt`: `library_items` is the single saved collection (category, tags, star, note, optional source/sourcePack), `annotations` holds hidden-prompt flags, and `hidden_sessions` holds session-level hiding. Legacy archive favorites/tags/notes are migrated into `library_items` at startup. Session data stays out of that file.
+- The workspace has one sidebar entry and three persistent tabs: My prompts (saved collection, default), History (read-only archive) and Curated. History cards have a single save action; organization metadata belongs only to saved copies.
 - Copy puts the exact prompt text on the clipboard — never highlight markup, timestamps, tags or notes.
 - UI strings live in both `locale/en.json` and `locale/zh.json`, and in `src/client/locales.js`; keep the key sets in sync.
 - Curated prompt packs are Chinese-only static JSON under `content/packs/`, bundled offline. Imported copies keep `sourcePack` metadata + content hash; untouched copies can update, edited copies are never overwritten.
@@ -21,5 +22,5 @@ Read `ROADMAP.md` before adding a feature (module boundaries and reserved storag
 
 - `npm run build` — rebuild `client.js` from `src/client/*.jsx`.
 - `npm run check` — manifest, locale, bundle and registration checks.
-- `npm test` — host unit + HTTP integration tests (37 at the 0.3.1 baseline). In the Windows DSH sandbox the test runner's child-process spawn fails with `EPERM`; run the same suite in-process with `node --test --test-isolation=none tests/*.test.mjs`.
-- Baseline: version 0.3.1 (2026-12-22), Node 24 / npm 11, only devDependency is esbuild.
+- `npm test` — host unit + HTTP integration tests (38 at the 0.4.0 baseline). In the Windows DSH sandbox the test runner's child-process spawn fails with `EPERM`; run the same suite in-process with `node --test --test-isolation=none tests/*.test.mjs`.
+- Baseline: version 0.4.0 (2026-12-22), Node 24 / npm 11, only devDependency is esbuild.

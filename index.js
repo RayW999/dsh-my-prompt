@@ -338,6 +338,7 @@ export function apply(ctx) {
     }
     await openStorage()
     await syncAll()
+    await migrateLegacyAnnotations()
     ready = true
     broadcast()
   })().catch((error) => {
@@ -412,10 +413,83 @@ export function apply(ctx) {
     return null
   }
 
+  /**
+   * One-time legacy merge: favorites, tags and notes used to live on archive
+   * annotations while library items were a second collection. Move that
+   * organization data into library_items so there is a single saved collection.
+   * Hidden flags stay on the annotation.
+   */
+  async function migrateLegacyAnnotations() {
+    if (libraryTable === null || annotationsTable === null) return
+    let changed = false
+    for (const [promptId, annotation] of [...annotations.entries()]) {
+      const hasLegacy = annotation.favorite === true
+        || (Array.isArray(annotation.tags) && annotation.tags.length > 0)
+        || (typeof annotation.note === 'string' && annotation.note.trim() !== '')
+      if (!hasLegacy) continue
+      const found = findPrompt(promptId)
+      if (found === null) continue
+      try {
+        const existing = findLibraryItemByPromptId(library, promptId)
+        if (existing === null) {
+          const result = libraryFromPrompt({ prompt: found.prompt, session: found.session, existing: null })
+          const item = result.item
+          if (Array.isArray(annotation.tags) && annotation.tags.length > 0) item.tags = [...annotation.tags]
+          if (typeof annotation.note === 'string' && annotation.note.trim() !== '') item.note = annotation.note.trim()
+          await libraryTable.put(item.id, item)
+          library.set(item.id, libraryItemView(item))
+        } else {
+          const patch = {}
+          const existingTags = Array.isArray(existing.tags) ? existing.tags : []
+          const mergedTags = [...existingTags]
+          for (const tag of Array.isArray(annotation.tags) ? annotation.tags : []) {
+            if (!mergedTags.some(value => value.toLowerCase() === tag.toLowerCase())) mergedTags.push(tag)
+          }
+          if (mergedTags.length !== existingTags.length) patch.tags = mergedTags
+          const existingNote = typeof existing.note === 'string' ? existing.note : ''
+          const annotationNote = typeof annotation.note === 'string' ? annotation.note.trim() : ''
+          if (annotationNote !== '' && existingNote === '') patch.note = annotationNote
+          else if (annotationNote !== '' && !existingNote.includes(annotationNote)) {
+            const combined = `${existingNote}\n${annotationNote}`
+            if (combined.length <= 4000) patch.note = combined
+          }
+          if (Object.keys(patch).length > 0) {
+            const next = applyLibraryPatch(existing, patch)
+            await libraryTable.put(existing.id, next)
+            library.set(existing.id, libraryItemView(next))
+          }
+        }
+        const nextAnnotation = applyAnnotationPatch(annotation, { favorite: false, tags: [], note: '' })
+        if (nextAnnotation === null) {
+          await annotationsTable.delete(promptId)
+          annotations.delete(promptId)
+        } else {
+          await annotationsTable.put(promptId, nextAnnotation)
+          annotations.set(promptId, nextAnnotation)
+        }
+        changed = true
+      } catch (error) {
+        ctx.logger.warn(`dsh-my-prompt: 迁移提示词 ${promptId} 的收藏信息失败：${errorMessage(error)}`)
+      }
+    }
+    if (changed) broadcast()
+  }
+
   async function stateFor(filters, page, pageSize) {
     const state = queryState(archive, annotations, filters, page, pageSize, hiddenSessions)
+    const savedByPrompt = new Map()
+    for (const item of library.values()) {
+      if (typeof item.source?.promptId === 'string' && !savedByPrompt.has(item.source.promptId)) {
+        savedByPrompt.set(item.source.promptId, item.id)
+      }
+    }
     return {
       ...state,
+      items: state.items.map(item => ({
+        ...item,
+        saved: savedByPrompt.has(item.id),
+        savedItemId: savedByPrompt.get(item.id) || null,
+      })),
       storageAvailable: annotationsTable !== null,
       storageError,
       syncing: syncPromise !== null,

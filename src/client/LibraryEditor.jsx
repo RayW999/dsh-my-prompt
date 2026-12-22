@@ -184,7 +184,7 @@ export function LibraryEditor({
                   onClick={() => setFavorite(value => !value)}
                 >
                   <StarIcon size={15} filled={favorite} />
-                  <span>{favorite ? t('favorited') : t('favorite')}</span>
+                  <span>{favorite ? t('starred') : t('star')}</span>
                 </button>
               </div>
             </div>

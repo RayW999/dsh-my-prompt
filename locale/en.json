@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "My prompts",
-    "description": "Archives every prompt you send across DSH sessions in a searchable page grouped by session, with one-click copy, favorites, tags, notes, hiding and export — plus a personal prompt library and bundled Chinese prompt packs. Everything stays on this machine.",
+    "description": "One local prompt workspace for DSH: search every prompt you have sent across sessions, keep and organize saved prompts (history and curated packs feed one collection), copy exactly, hide noise and export. Everything stays on this machine.",
     "detail": "docs/DETAIL.md"
   }
 }

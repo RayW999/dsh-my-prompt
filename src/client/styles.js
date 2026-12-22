@@ -65,6 +65,7 @@ export const CSS = `
 .mp-stat-button { font: inherit; color: inherit; text-align: left; cursor: pointer; appearance: none; transition: border-color .14s ease, background-color .14s ease; }
 .mp-stat-button:hover { border-color: var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2); }
 .mp-stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mp-stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .mp-stat-label { font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .mp-stat-value { font-size: 22px; line-height: 1.1; font-weight: 680; font-variant-numeric: tabular-nums; }
 
@@ -476,6 +477,9 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 .mp-tab:hover { color: var(--dsw-alias-label-primary); }
 .mp-tab.is-active { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-brand-primary); }
 .mp-pack-browser { display: flex; flex-direction: column; gap: 14px; }
+.mp-library-view { display: flex; flex-direction: column; gap: 14px; }
+.mp-library-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.mp-empty-actions { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
 .mp-pack-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .mp-pack-card {
   display: flex; flex-direction: column; gap: 10px; padding: 16px;
@@ -543,6 +547,8 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   .mp-form-row { grid-template-columns: 1fr; }
   .mp-library-source-title { max-width: 170px; }
   .mp-pack-grid { grid-template-columns: 1fr; }
+  .mp-library-actions { justify-content: flex-start; }
+  .mp-stats-3 { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mp-page *, .mp-page *::before, .mp-page *::after {

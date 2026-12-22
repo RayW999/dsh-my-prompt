@@ -4,6 +4,7 @@ import {
   ClockIcon,
   CopyIcon,
   EditIcon,
+  ExternalIcon,
   FolderIcon,
   NoteIcon,
   RefreshIcon,
@@ -24,6 +25,7 @@ export function LibraryCard({
   onEdit,
   onDelete,
   onUpdateFromPack,
+  onOpenSession,
   onTagClick,
   onCategoryClick,
 }) {
@@ -64,9 +66,9 @@ export function LibraryCard({
             </button>
           ) : null}
           {favorite ? (
-            <span className="mp-library-badge mp-library-favorite" aria-label={t('favorited')}>
+            <span className="mp-library-badge mp-library-favorite" aria-label={t('starred')}>
               <StarIcon size={12} filled />
-              <span>{t('favorited')}</span>
+              <span>{t('starred')}</span>
             </span>
           ) : null}
           {item.sourcePack ? (
@@ -154,12 +156,12 @@ export function LibraryCard({
           className={`mp-btn${favorite ? ' is-favorite' : ''}`}
           disabled={!storageAvailable}
           aria-pressed={favorite}
-          aria-label={favorite ? t('removeFavorite') : t('addFavorite')}
-          title={favorite ? t('removeFavorite') : t('addFavorite')}
+          aria-label={favorite ? t('removeStar') : t('addStar')}
+          title={favorite ? t('removeStar') : t('addStar')}
           onClick={() => onToggleFavorite(item)}
         >
           <StarIcon size={16} filled={favorite} />
-          <span>{favorite ? t('favorited') : t('favorite')}</span>
+          <span>{favorite ? t('starred') : t('star')}</span>
         </button>
         <button
           type="button"
@@ -171,6 +173,17 @@ export function LibraryCard({
           <EditIcon size={16} />
           <span>{t('libraryEdit')}</span>
         </button>
+        {item.source && onOpenSession ? (
+          <button
+            type="button"
+            className="mp-btn mp-btn-ghost"
+            onClick={() => onOpenSession(item)}
+            title={t('openSourceSession')}
+          >
+            <ExternalIcon size={16} />
+            <span>{t('openSourceSession')}</span>
+          </button>
+        ) : null}
         <button
           type="button"
           className="mp-btn mp-btn-ghost"

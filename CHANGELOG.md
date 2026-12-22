@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here.
 
+## [0.4.0] - 2026-12-22
+
+### Changed
+
+- **One saved collection.** The former prompt library and archive favorites are now a single saved collection. Legacy archive favorites, tags and notes are migrated into library items at startup; archive annotations keep only hidden state.
+- **Unified workspace.** The single "My prompts" page now opens on the saved collection and has three persistent tabs: 我的提示词 (saved), 历史记录 (history) and 精选提示词 (curated). The old "My library" entry and its separate page header are gone.
+- History cards have one save action (`收藏` / `已收藏`) instead of both favorite and save-to-library. Tags, notes, categories and edits live only on saved copies; history stays read-only.
+- The library's favorite is now called **星标** to distinguish it from saving a prompt into the collection.
+- Saved prompts that came from history now include the source `seq` and an **Open source session** button. Curated packs use the same saved collection.
+
 ## [0.3.1] - 2026-12-22
 
 ### Changed

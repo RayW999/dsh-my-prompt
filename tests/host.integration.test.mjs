@@ -296,6 +296,7 @@ test('host API end to end: state, annotation, export, live update, refresh', asy
     cwd: 'C:\\work\\demo',
     time: 1000,
     promptIndex: 1,
+    seq: 2,
   })
   assert.equal(storage.maps.library_items.size, 2)
   const fromPromptAgain = await post('/library/from-prompt', { promptId: firstId })
@@ -314,6 +315,12 @@ test('host API end to end: state, annotation, export, live update, refresh', asy
   assert.equal(archiveAfterLibrary.body.data.total, 3)
   assert.equal(archiveAfterLibrary.body.data.stats.favorites, 1)
   assert.ok(!archiveAfterLibrary.body.data.items.some(item => item.text === 'First line\nBody of the template'))
+  const savedAlpha = archiveAfterLibrary.body.data.items.find(item => item.id === firstId)
+  assert.equal(savedAlpha.saved, true)
+  assert.equal(savedAlpha.savedItemId, fromPromptItem.id)
+  const savedBeta = archiveAfterLibrary.body.data.items.find(item => item.text === 'hello beta')
+  assert.equal(savedBeta.saved, false)
+  assert.equal(savedBeta.savedItemId, null)
   const archiveMarkdown = await (await fetch(`${base}/export?format=md`)).text()
   assert.doesNotMatch(archiveMarkdown, /My template v2/)
 
@@ -497,4 +504,76 @@ test('host API end to end: state, annotation, export, live update, refresh', asy
   assert.equal(emptyPackItems.status, 400)
   const invalidUpdateFlag = await post('/library/from-pack', { packId: 'writing-zh', update: 'yes' })
   assert.equal(invalidUpdateFlag.status, 400)
+})
+
+test('legacy archive favorites, tags and notes migrate into the unified saved collection', async (t) => {
+  const { sessionQuery } = makeSessionQuery()
+  const storage = makeStorageDomain()
+  storage.maps.annotations.set('s1:2', {
+    favorite: true, tags: ['alpha', 'beta'], note: 'legacy note', hidden: false, updatedAt: 1,
+  })
+  storage.maps.annotations.set('s1:4', {
+    favorite: false, tags: ['gamma'], note: '', hidden: true, updatedAt: 1,
+  })
+  storage.maps.library_items.set('existing', {
+    id: 'existing',
+    title: 'Existing copy',
+    text: 'hello alpha',
+    createdAt: 1,
+    updatedAt: 1,
+    category: '',
+    tags: ['beta'],
+    favorite: true,
+    note: '',
+    source: {
+      promptId: 's1:2', sessionId: 's1', sessionTitle: 'Demo session', cwd: 'C:\\work\\demo',
+      time: 1000, promptIndex: 1, seq: 2,
+    },
+  })
+  const cleanups = []
+  const listeners = new Map()
+  let routeHandler = null
+  const ctx = {
+    logger: { warn() {}, error() {} },
+    sessionQuery,
+    get(service) { return service === 'storageDomain' ? storage.service : undefined },
+    effect(fn) { const value = fn(); if (typeof value === 'function') cleanups.push(value) },
+    on(event, fn) { listeners.set(event, fn) },
+    webServer: { register(route) { routeHandler = route.handler; return () => { routeHandler = null } } },
+  }
+  apply(ctx)
+  const server = http.createServer((req, res) => routeHandler(req, res, { principal: { kind: 'owner' } }))
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve))
+    for (const cleanup of cleanups.reverse()) await cleanup()
+  })
+  const base = `http://127.0.0.1:${server.address().port}/dsh-my-prompt/api`
+  const state = await (await fetch(`${base}/state`)).json()
+  assert.equal(state.ok, true)
+
+  assert.equal(storage.maps.library_items.size, 2)
+  const existing = storage.maps.library_items.get('existing')
+  assert.deepEqual(existing.tags, ['beta', 'alpha'])
+  assert.equal(existing.note, 'legacy note')
+  assert.equal(existing.favorite, true)
+  const migrated = [...storage.maps.library_items.values()].find(item => item.id !== 'existing')
+  assert.equal(migrated.source.promptId, 's1:4')
+  assert.equal(migrated.source.seq, 4)
+  assert.deepEqual(migrated.tags, ['gamma'])
+  assert.equal(migrated.note, '')
+  assert.equal(migrated.favorite, false)
+
+  assert.equal(storage.maps.annotations.has('s1:2'), false)
+  const hiddenAnnotation = storage.maps.annotations.get('s1:4')
+  assert.equal(hiddenAnnotation.hidden, true)
+  assert.equal(hiddenAnnotation.favorite, false)
+  assert.deepEqual(hiddenAnnotation.tags, [])
+  assert.equal(hiddenAnnotation.note, '')
+
+  const savedAlpha = state.data.items.find(item => item.id === 's1:2')
+  assert.equal(savedAlpha.saved, true)
+  assert.equal(savedAlpha.savedItemId, 'existing')
+  const library = await (await fetch(`${base}/library?pageSize=100`)).json()
+  assert.equal(library.data.total, 2)
 })

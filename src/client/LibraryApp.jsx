@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CSS } from './styles.js'
 import {
   AlertIcon,
-  ArrowLeftIcon,
   CheckIcon,
   DownloadIcon,
   InboxIcon,
@@ -10,7 +8,6 @@ import {
   PlusIcon,
   RefreshIcon,
   SearchIcon,
-  SparkIcon,
   StarIcon,
   UploadIcon,
   XIcon,
@@ -31,8 +28,7 @@ import { copyText, downloadText, fileTimestamp, isEditableTarget, shortcutLabel 
 const PAGE_SIZE = 40
 const EMPTY_STATS = { total: 0, favorites: 0, categories: 0, tags: 0 }
 
-export function LibraryApp({ t, onBack }) {
-  const [view, setView] = useState('library')
+export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession }) {
   const [queryInput, setQueryInput] = useState('')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
@@ -315,31 +311,10 @@ export function LibraryApp({ t, onBack }) {
   const storageAvailable = data?.storageAvailable !== false
 
   return (
-    <div className="mp-page mp-library-page">
-      <style>{CSS}</style>
-      <div className="mp-shell">
-        <header className="mp-hero">
-          <div className="mp-hero-main">
-            <div className="mp-hero-icon" aria-hidden="true"><LibraryIcon size={26} /></div>
-            <div className="mp-hero-copy">
-              <h1 className="mp-title">{view === 'packs' ? t('packsTitle') : t('libraryTitle')}</h1>
-              <p className="mp-subtitle">{view === 'packs' ? t('packsSubtitle') : t('librarySubtitle')}</p>
-            </div>
-          </div>
-          <div className="mp-hero-actions">
-            {onBack ? (
-              <button
-                type="button"
-                className="mp-btn mp-btn-ghost"
-                onClick={onBack}
-                title={t('backToArchive')}
-              >
-                <ArrowLeftIcon size={17} />
-                <span>{t('backToArchive')}</span>
-              </button>
-            ) : null}
-            {view === 'library' ? (
-              <>
+    <div className="mp-library-view">
+      {view === 'library' ? (
+        <>
+          <div className="mp-library-actions">
             <button
               type="button"
               className="mp-btn mp-btn-ghost"
@@ -407,43 +382,14 @@ export function LibraryApp({ t, onBack }) {
               aria-label={t('libraryImport')}
               onChange={handleImportFile}
             />
-              </>
-            ) : null}
           </div>
-        </header>
-
-        <div className="mp-tabs" role="tablist" aria-label={t('libraryTabsAria')}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'library'}
-            className={`mp-tab${view === 'library' ? ' is-active' : ''}`}
-            onClick={() => setView('library')}
-          >
-            <LibraryIcon size={16} />
-            <span>{t('libraryTabMine')}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'packs'}
-            className={`mp-tab${view === 'packs' ? ' is-active' : ''}`}
-            onClick={() => setView('packs')}
-          >
-            <SparkIcon size={16} />
-            <span>{t('libraryTabPacks')}</span>
-          </button>
-        </div>
-
-        {view === 'library' ? (
-          <>
         <section className="mp-stats mp-stats-4" aria-label={t('libraryTitle')}>
           <div className="mp-stat">
             <span className="mp-stat-label">{t('libraryStatsTotal')}</span>
             <strong className="mp-stat-value">{stats.total}</strong>
           </div>
           <div className="mp-stat">
-            <span className="mp-stat-label">{t('statsFavorites')}</span>
+            <span className="mp-stat-label">{t('statsStarred')}</span>
             <strong className="mp-stat-value">{stats.favorites}</strong>
           </div>
           <div className="mp-stat">
@@ -517,7 +463,7 @@ export function LibraryApp({ t, onBack }) {
               onClick={() => setFavoriteOnly(value => !value)}
             >
               <StarIcon size={15} filled={favoriteOnly} />
-              <span>{t('onlyFavorites')}</span>
+              <span>{t('onlyStarred')}</span>
             </button>
             {hasActiveFilters ? (
               <button type="button" className="mp-link-btn" onClick={clearFilters}>{t('clearFilters')}</button>
@@ -584,15 +530,23 @@ export function LibraryApp({ t, onBack }) {
             <h3 className="mp-empty-title">{libraryEmpty ? t('libraryEmptyTitle') : t('libraryEmptyFilteredTitle')}</h3>
             <p className="mp-empty-body">{libraryEmpty ? t('libraryEmptyBody') : t('libraryEmptyFilteredBody')}</p>
             {libraryEmpty ? (
-              <button
-                type="button"
-                className="mp-btn mp-btn-primary"
-                onClick={() => setEditor({ item: null })}
-                disabled={!storageAvailable}
-              >
-                <PlusIcon size={16} />
-                <span>{t('libraryNew')}</span>
-              </button>
+              <div className="mp-empty-actions">
+                <button
+                  type="button"
+                  className="mp-btn mp-btn-primary"
+                  onClick={() => setEditor({ item: null })}
+                  disabled={!storageAvailable}
+                >
+                  <PlusIcon size={16} />
+                  <span>{t('libraryNew')}</span>
+                </button>
+                <button type="button" className="mp-btn" onClick={() => onNavigate?.('archive')}>
+                  <span>{t('libraryEmptyGoHistory')}</span>
+                </button>
+                <button type="button" className="mp-btn" onClick={() => onNavigate?.('packs')}>
+                  <span>{t('libraryEmptyBrowsePacks')}</span>
+                </button>
+              </div>
             ) : (
               <button type="button" className="mp-btn mp-btn-primary" onClick={clearFilters}>
                 {t('clearFilters')}
@@ -616,6 +570,7 @@ export function LibraryApp({ t, onBack }) {
                 onEdit={entry => setEditor({ item: entry })}
                 onDelete={handleDelete}
                 onUpdateFromPack={handleUpdateFromPack}
+                onOpenSession={onOpenSession}
                 onTagClick={nextTag => setTag(current => current === nextTag ? '' : nextTag)}
                 onCategoryClick={nextCategory => setCategory(current => current === nextCategory ? '' : nextCategory)}
               />
@@ -641,9 +596,6 @@ export function LibraryApp({ t, onBack }) {
             onLibraryChanged={() => setReloadKey(key => key + 1)}
           />
         )}
-
-        <footer className="mp-footer">{view === 'packs' ? t('packsFooter') : t('libraryFooter')}</footer>
-      </div>
 
       {editor ? (
         <LibraryEditor

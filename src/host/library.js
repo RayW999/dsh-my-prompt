@@ -21,7 +21,7 @@ const ITEM_KEYS = new Set([
   'id', 'title', 'text', 'createdAt', 'updatedAt', 'category', 'tags', 'favorite', 'note', 'source', 'sourcePack',
 ])
 const INPUT_KEYS = new Set(['title', 'text', 'category', 'tags', 'favorite', 'note'])
-const SOURCE_KEYS = new Set(['promptId', 'sessionId', 'sessionTitle', 'cwd', 'time', 'promptIndex'])
+const SOURCE_KEYS = new Set(['promptId', 'sessionId', 'sessionTitle', 'cwd', 'time', 'promptIndex', 'seq'])
 const SOURCE_PACK_KEYS = new Set(['id', 'version', 'itemId', 'hash'])
 const EXPORT_KEYS = new Set(['format', 'version', 'exportedAt', 'items'])
 
@@ -99,6 +99,9 @@ function sourceProblem(source) {
   if (!finiteNumber(source.time)) return 'library item source time must be a number'
   if (source.promptIndex !== undefined && !finiteNumber(source.promptIndex)) {
     return 'library item source promptIndex must be a number'
+  }
+  if (source.seq !== undefined && !finiteNumber(source.seq)) {
+    return 'library item source seq must be a number'
   }
   return null
 }
@@ -269,6 +272,7 @@ export function fromPrompt({ prompt, session, existing = null, now = Date.now(),
     cwd: session.cwd ?? null,
     time: prompt.time,
     promptIndex: prompt.promptIndex,
+    ...(finiteNumber(prompt.seq) ? { seq: prompt.seq } : {}),
   }
   return { item, created: true }
 }
