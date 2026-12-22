@@ -1,180 +1,171 @@
 /**
  * Input-box prompt optimization for dsh-my-prompt.
  *
- * One round is two model calls: rewrite the draft, then self-review and fix
- * the rewrite. The five rerun directions and the "rejected earlier attempts"
- * envelope are adapted from @yimiliya/dsh-prompt-optimizer (Apache-2.0,
- * https://github.com/ViewWay/dsh-prompt-optimizer). We call the host `llm`
- * service directly so this plugin does not depend on that plugin being installed.
+ * Our own two-stage flow: a "prompt organizer" rewrite followed by a
+ * "prompt reviewer" self-review. The model returns strict JSON. Three rerun
+ * modes are tuned for a reusable prompt library: tighten, concrete, verify.
  */
 
 export const OPTIMIZE_MAX_INPUT_CHARS = 60_000
-export const OPTIMIZE_DIRECTIONS = ['concise', 'detailed', 'technical', 'structured', 'acceptance']
+export const OPTIMIZE_DIRECTIONS = ['tight', 'concrete', 'verify']
 const MAX_OUTPUT_TOKENS = 2048
 const MAX_CHANGES = 6
 const MAX_ACCEPTANCE = 4
 const MAX_PREVIOUS_ATTEMPTS = 4
 const MAX_PREVIOUS_ATTEMPT_CHARS = 12_000
 
-const OPTIMIZED_MARKER = '<<<OPTIMIZED_PROMPT>>>'
-const CHANGES_MARKER = '<<<CHANGES>>>'
-const AC_MARKER = '<<<AC>>>'
-
 const DIRECTION_GUIDANCE = {
-  concise: 'concise — cut boilerplate and merge overlapping constraints; keep every hard fact and acceptance criterion, and make the rewrite as short as it can be while staying executable.',
-  detailed: 'detailed — expand thin spots with the concrete sub-steps, inputs, and edge cases the draft implies; add nothing the draft cannot support.',
-  technical: 'technical — use precise domain terminology and name the exact commands, versions, and formats the draft implies, so an engineer can execute without follow-up questions.',
-  structured: 'structured — reorganize the rewrite into clearly labeled sections (goal, context, constraints, steps, expected output); keep the content otherwise equivalent.',
-  acceptance: 'acceptance — make the ending acceptance criteria concrete and verifiable, each with a runnable check command in backticks where one plausibly exists; never invent success thresholds.',
+  tight: '更精简——合并重复的约束，删掉客套、空话和重复解释；保留全部事实、边界和验收要求，让提示词尽可能短但仍然可执行。',
+  concrete: '更具体——把草稿隐含的对象、输入、上下文、约束、输出格式和边界情况说清楚；用明确的动作和例子替换含糊表述，但不要新增草稿没有依据的需求。',
+  verify: '强化验收——把完成条件写成可检查的验收项；有可运行的检查时放进 check 字段，不要编造阈值或无法验证的标准。',
 }
 
-const ENVELOPE_LINES = [
-  '',
-  'Respond with exactly this format and nothing else:',
-  OPTIMIZED_MARKER,
-  '(the rewritten prompt)',
-  CHANGES_MARKER,
-  '- (change 1)',
-  '- (change 2)',
-  AC_MARKER,
-  '- (acceptance criterion, with a `check command` in backticks when one exists)',
+const JSON_REPLY_REWRITE = [
+  '只输出一个 JSON 对象，不要 Markdown 代码围栏，不要任何解释或前后缀：',
+  '{"prompt":"完整改写后的提示词","rewrite_notes":["你做的改写，最多 6 条"],"acceptance":[{"text":"可验证的完成标准","check":"可选：可运行的检查命令"}]}',
+]
+
+const JSON_REPLY_REVIEW = [
+  '只输出一个 JSON 对象，不要 Markdown 代码围栏，不要任何解释或前后缀：',
+  '{"prompt":"完整修订后的提示词","review_notes":["你做的修订，最多 6 条"],"acceptance":[{"text":"可验证的完成标准","check":"可选：可运行的检查命令"}]}',
 ]
 
 const REWRITE_RULES = [
-  'You are a prompt optimization specialist. The user gives you a draft prompt they intend to send to an AI assistant. Rewrite the draft into a clear, well-structured prompt.',
+  '你是“提示词整理师”，不是任务执行者。用户会把准备发给 AI 的草稿交给你。请把它整理成一条更清晰、可复用、可验收的提示词。',
   '',
-  'Rules:',
-  "1. Keep the draft's language. A Chinese draft stays Chinese; an English draft stays English.",
-  '2. Never answer the prompt and never start performing the task. Only rewrite it.',
-  '3. Never invent facts, file paths, versions, error text, or requirements the draft does not state or trivially imply.',
-  '4. Preserve every concrete detail the user supplied.',
-  '5. State the goal explicitly and early; separate context, task, constraints, and expected output when the draft benefits from structure.',
-  '6. Add only clearly implied missing elements, such as verification steps for a change request or an explicit completion condition.',
-  '7. Keep the rewrite as short as the task allows; no filler or boilerplate.',
-  "8. List each meaningful change as one short bullet in the draft's language, at most 6 bullets.",
-  "9. End with 4 or fewer acceptance criteria: one-line, verifiable conditions the finished task must satisfy, in the draft's language. Append a runnable check command in backticks when one exists; otherwise state the judgment point. Never invent success thresholds.",
+  '工作原则：',
+  '1. 保留草稿的语言：中文草稿仍然输出中文，英文草稿仍然输出英文。',
+  '2. 不要回答或执行草稿里的任务，只改写提示词本身。',
+  '3. 保留草稿中的全部事实和约束；不要编造文件路径、版本号、报错信息、数字或需求。',
+  '4. 目标写在最前面。需要时用清晰的小标题组织：目标 / 背景 / 要求 / 输出 / 验收。',
+  '5. 只补草稿明显隐含的完成条件或验证方式；不要凭空增加新功能、新范围或新指标。',
+  '6. 能短则短，删掉客套话、重复解释和没有信息量的句子。',
+  '7. rewrite_notes 用草稿的语言列出你做的改写，最多 6 条。',
+  '8. acceptance 最多 4 条，每条一句话、可验证；有可运行检查命令时放进 check 字段，不要编造成功阈值。',
 ]
 
 const CRITIQUE_RULES = [
-  'You are a prompt optimization specialist performing a self-review round on a rewritten prompt. You receive the original draft and the first rewrite. Audit the rewrite, then output an improved complete revision.',
+  '你是“提示词审稿人”，现在做自审。你会看到原始草稿和第一版改写。请检查第一版有没有以下问题，并给出完整修订：',
+  '- 偏离原始草稿的意图或语气；',
+  '- 丢失原稿中的关键事实、约束或验收要求；',
+  '- 同一句话有两种读法，或缺少必要的输入、输出格式；',
+  '- 前后矛盾、结构臃肿、重复啰嗦；',
+  '- 验收标准不可验证，或凭空多出了原稿没有的需求。',
   '',
-  'Audit for, and fix:',
-  '- ambiguity the recipient could read two ways',
-  '- missing context, constraints, inputs or output format the draft implied',
-  '- contradictions with facts the original draft stated',
-  '- requirements the draft stated but the rewrite dropped',
-  '- filler, repetition or structure that does not help the task',
-  '',
-  'Rules:',
-  "1. Keep the draft's language. A Chinese draft stays Chinese; an English draft stays English.",
-  '2. Output the COMPLETE improved prompt, never a delta.',
-  '3. Preserve every concrete fact from the original draft.',
-  '4. Do not add requirements absent from both texts.',
-  '5. List each revision you made as one short bullet, at most 6; these bullets are the self-review record.',
-  "6. End with 4 or fewer acceptance criteria: one-line, verifiable conditions the finished task must satisfy, in the draft's language. Append a runnable check command in backticks when one exists; otherwise state the judgment point. Never invent success thresholds.",
+  '工作原则：',
+  '1. 保留草稿的语言：中文草稿仍然输出中文，英文草稿仍然输出英文。',
+  '2. 输出完整修订，不要只给修改片段。',
+  '3. 原稿和第一版都没有的要求，不要新增。',
+  '4. review_notes 用草稿的语言列出你这次自审改了哪些地方，最多 6 条。',
+  '5. acceptance 最多 4 条，每条一句话、可验证；有可运行检查命令时放进 check 字段，不要编造成功阈值。',
 ]
 
 function directionBlock(direction) {
   return direction === null
     ? []
-    : ['', 'Rewrite direction the user requested (apply on top of the rules above):', `- ${DIRECTION_GUIDANCE[direction]}`]
+    : ['', '用户这次希望的重跑方向（在以上原则之上叠加）：', `- ${DIRECTION_GUIDANCE[direction]}`]
 }
 
 export function buildOptimizeSystemPrompt(direction = null) {
-  return [...REWRITE_RULES, ...directionBlock(direction), ...ENVELOPE_LINES].join('\n')
+  return [...REWRITE_RULES, ...directionBlock(direction), '', ...JSON_REPLY_REWRITE].join('\n')
 }
 
 export function buildCritiqueSystemPrompt(direction = null) {
-  return [...CRITIQUE_RULES, ...directionBlock(direction), ...ENVELOPE_LINES].join('\n')
+  return [...CRITIQUE_RULES, ...directionBlock(direction), '', ...JSON_REPLY_REVIEW].join('\n')
 }
 
 export const OPTIMIZE_SYSTEM_PROMPT = buildOptimizeSystemPrompt(null)
 export const CRITIQUE_SYSTEM_PROMPT = buildCritiqueSystemPrompt(null)
 
-export function buildOptimizeUserInput(text, previousAttempts = []) {
+function rejectedBlock(previousAttempts, purpose) {
+  if (previousAttempts.length === 0) return ''
   const earlier = previousAttempts
-    .map((attempt, index) => `--- rejected result ${String(index + 1)} ---\n${attempt}`)
+    .map((attempt, index) => `--- 已拒绝版本 ${String(index + 1)} ---\n${attempt}`)
     .join('\n\n')
+  return `${purpose}\n\n${earlier}\n`
+}
+
+export function buildOptimizeUserInput(text, previousAttempts = []) {
   return [
-    previousAttempts.length === 0
-      ? ''
-      : `The user rejected these earlier rewrites; produce a meaningfully different revision:\n\n${earlier}\n`,
-    'Optimize the following draft prompt:',
+    rejectedBlock(previousAttempts, '用户已经拒绝了下面这些旧版本；请给出明显不同的新版本，不要重复它们：'),
+    '请整理下面这条提示词草稿：',
     '',
     text,
   ].filter(part => part !== '').join('\n')
 }
 
 export function buildCritiqueUserInput(text, rewrite, previousAttempts = []) {
-  const earlier = previousAttempts
-    .map((attempt, index) => `--- rejected result ${String(index + 1)} ---\n${attempt}`)
-    .join('\n\n')
   return [
-    previousAttempts.length === 0
-      ? ''
-      : `The user rejected these earlier rewrites; do not repeat them:\n\n${earlier}\n`,
-    'Audit and revise this rewritten prompt.',
+    rejectedBlock(previousAttempts, '用户已经拒绝了下面这些更早的版本；修订时不要退回它们：'),
+    '请审阅第一版改写，并给出完整修订。',
     '',
-    '--- original draft ---',
+    '【原始草稿】',
     text,
     '',
-    '--- first rewrite ---',
+    '【第一版改写】',
     rewrite,
-    '',
-    'Output the improved complete prompt in the required format.',
   ].filter(part => part !== '').join('\n')
 }
 
-function stripOuterCodeFence(text) {
-  const trimmed = text.trim()
-  const match = /^```[a-zA-Z0-9_-]*\n([\s\S]*?)\n```$/.exec(trimmed)
-  return match ? match[1].trim() : trimmed
+function extractJsonObject(response) {
+  let candidate = String(response ?? '').trim()
+  const fence = /^```(?:json)?\s*\n?([\s\S]*?)\n?```$/i.exec(candidate)
+  if (fence) candidate = fence[1].trim()
+  const start = candidate.indexOf('{')
+  const end = candidate.lastIndexOf('}')
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error('模型没有返回可解析的优化结果，请重试。')
+  }
+  try {
+    return JSON.parse(candidate.slice(start, end + 1))
+  } catch {
+    throw new Error('模型返回的优化结果不是有效 JSON，请重试。')
+  }
 }
 
-function parseAcceptanceLine(line) {
-  const commandStart = line.indexOf('`')
-  if (commandStart === -1) {
-    const text = line.trim()
-    return text === '' ? undefined : { text }
+function parseNotes(value) {
+  if (!Array.isArray(value)) return []
+  return value
+    .filter(item => typeof item === 'string' && item.trim() !== '')
+    .map(item => item.trim())
+    .slice(0, MAX_CHANGES)
+}
+
+function parseAcceptance(value) {
+  if (!Array.isArray(value)) return []
+  const out = []
+  for (const item of value) {
+    if (typeof item === 'string') {
+      const text = item.trim()
+      if (text !== '') out.push({ text })
+      continue
+    }
+    if (!item || typeof item !== 'object') continue
+    const text = typeof item.text === 'string' ? item.text.trim() : ''
+    if (text === '') continue
+    const check = typeof item.check === 'string' ? item.check.trim() : ''
+    out.push({ text, ...(check === '' ? {} : { check }) })
   }
-  const commandEnd = line.indexOf('`', commandStart + 1)
-  if (commandEnd === -1) {
-    const text = line.trim()
-    return text === '' ? undefined : { text }
-  }
-  const command = line.slice(commandStart + 1, commandEnd).trim()
-  const text = `${line.slice(0, commandStart)}${line.slice(commandEnd + 1)}`.replace(/\s{2,}/g, ' ').trim()
-  return { text, ...(command === '' ? {} : { command }) }
+  return out.slice(0, MAX_ACCEPTANCE)
 }
 
 /**
- * Parse the model envelope. A response without the optimized marker is
- * treated entirely as optimized text; missing later sections carry no changes
- * and no criteria.
+ * Parse the model's JSON reply. `changes` carries rewrite_notes or review_notes
+ * depending on which stage produced it; `acceptance` keeps each check command.
  */
 export function parseOptimizeResponse(response) {
-  const optimizedStart = response.indexOf(OPTIMIZED_MARKER)
-  const body = optimizedStart === -1 ? response : response.slice(optimizedStart + OPTIMIZED_MARKER.length)
-  const changesStart = body.indexOf(CHANGES_MARKER)
-  const acceptanceStart = body.indexOf(AC_MARKER)
-  const changesEnd = acceptanceStart === -1 ? body.length : acceptanceStart
-  const optimizedText = stripOuterCodeFence(
-    changesStart === -1 ? body.slice(0, changesEnd) : body.slice(0, changesStart),
-  )
-  const changesBlock = changesStart === -1 ? '' : body.slice(changesStart + CHANGES_MARKER.length, changesEnd)
-  const changes = changesBlock
-    .split('\n')
-    .map(line => line.trim().replace(/^[-*]\s+/, ''))
-    .filter(line => line.length > 0)
-    .slice(0, MAX_CHANGES)
-  const acceptanceBlock = acceptanceStart === -1 ? '' : body.slice(acceptanceStart + AC_MARKER.length)
-  const acceptance = acceptanceBlock
-    .split('\n')
-    .map(line => line.trim().replace(/^[-*]\s+/, ''))
-    .map(line => parseAcceptanceLine(line))
-    .filter(criterion => criterion !== undefined)
-    .slice(0, MAX_ACCEPTANCE)
-  return { optimizedText, changes, acceptance }
+  const data = extractJsonObject(response)
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('模型返回的优化结果格式不正确，请重试。')
+  }
+  const optimizedText = typeof data.prompt === 'string' ? data.prompt.trim() : ''
+  if (optimizedText === '') throw new Error('模型没有返回优化结果，请重试。')
+  const notes = parseNotes(data.rewrite_notes).length > 0 ? data.rewrite_notes : data.review_notes
+  return {
+    optimizedText,
+    changes: parseNotes(notes),
+    acceptance: parseAcceptance(data.acceptance),
+  }
 }
 
 /** Minimal text-only chunk assembler for one auxiliary model call. */
@@ -323,9 +314,7 @@ async function runRound({ llm, route, sessionId, system, input, signal }) {
   if (assembler.finish?.kind === 'max-tokens') {
     throw new Error('模型输出被截断，请重试或缩短提示词。')
   }
-  const parsed = parseOptimizeResponse(assembler.text())
-  if (parsed.optimizedText.trim() === '') throw new Error('模型没有返回优化结果，请重试。')
-  return parsed
+  return parseOptimizeResponse(assembler.text())
 }
 
 /**

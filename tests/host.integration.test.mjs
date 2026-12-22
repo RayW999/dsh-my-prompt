@@ -53,6 +53,7 @@ test('host API end to end: state, annotation, export, live update, refresh', asy
   const cleanups = []
   const listeners = new Map()
   let routeHandler = null
+  let optimizeStage = 0
   const ctx = {
     logger: { warn() {}, error() {} },
     sessionQuery,
@@ -64,7 +65,19 @@ test('host API end to end: state, annotation, export, live update, refresh', asy
             return {
               config: { provider: options.provider, model: options.model, maxTokens: options.maxTokens },
               async *stream() {
-                yield { type: 'text-delta', index: 0, text: '<<<OPTIMIZED_PROMPT>>>\n优化后的周报\n<<<CHANGES>>>\n- 更清晰\n<<<AC>>>\n- 包含下周计划' }
+                const reply = optimizeStage % 2 === 0
+                  ? {
+                      prompt: '优化后的周报',
+                      rewrite_notes: ['更清晰'],
+                      acceptance: [{ text: '包含下周计划' }],
+                    }
+                  : {
+                      prompt: '自审后的周报',
+                      review_notes: ['统一语气'],
+                      acceptance: [{ text: '包含下周计划' }],
+                    }
+                optimizeStage += 1
+                yield { type: 'text-delta', index: 0, text: JSON.stringify(reply) }
                 yield { type: 'finish', reason: { kind: 'stop' } }
               },
             }
@@ -542,8 +555,9 @@ test('host API end to end: state, annotation, export, live update, refresh', asy
   // ---- input-box prompt optimization ------------------------------------
   const optimized = await post('/optimize', { sessionId: 's1', text: '帮我写周报' })
   assert.equal(optimized.status, 200)
-  assert.equal(optimized.body.data.optimizedText, '优化后的周报')
+  assert.equal(optimized.body.data.optimizedText, '自审后的周报')
   assert.deepEqual(optimized.body.data.changes, ['更清晰'])
+  assert.deepEqual(optimized.body.data.critique, ['统一语气'])
   assert.deepEqual(optimized.body.data.acceptance, [{ text: '包含下周计划' }])
   assert.equal(optimized.body.data.provider, 'mock-provider')
   assert.equal(optimized.body.data.model, 'mock-model')

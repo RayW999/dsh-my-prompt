@@ -3141,11 +3141,9 @@ function resetAllOptimizeStates() {
 
 // src/client/OptimizeInput.jsx
 var DIRECTIONS = [
-  { id: "concise", key: "optimizeDirectionConcise" },
-  { id: "detailed", key: "optimizeDirectionDetailed" },
-  { id: "technical", key: "optimizeDirectionTechnical" },
-  { id: "structured", key: "optimizeDirectionStructured" },
-  { id: "acceptance", key: "optimizeDirectionAcceptance" }
+  { id: "tight", key: "optimizeDirectionTight" },
+  { id: "concrete", key: "optimizeDirectionConcrete" },
+  { id: "verify", key: "optimizeDirectionVerify" }
 ];
 var DIRECTION_KEYS = Object.fromEntries(DIRECTIONS.map((item) => [item.id, item.key]));
 function directionLabel(t, id) {
@@ -3249,8 +3247,8 @@ function OptimizeComposerPanel({ matched, inputActions, closePanel, t: translate
         title: deriveTitle(active.optimizedText),
         text: active.optimizedText,
         category: "优化",
-        tags: ["优化"],
-        note: ""
+        tags: ["优化", ...active.direction ? [directionLabel(t, active.direction)] : []],
+        note: `输入框优化 · 第 ${active.round ?? activeIndex + 1} 轮${active.direction ? ` · ${directionLabel(t, active.direction)}` : ""}`
       });
       setSaved(true);
       setNotice(t("optimizeSavedNotice"));
@@ -3543,12 +3541,10 @@ var zh = {
   optimizeNoDiff: "这一轮与上一轮没有文本差异",
   optimizeRewriteChanges: "改写说明",
   optimizeSelfReview: "自审修订",
-  optimizeDirections: "换个方向再优化一轮",
-  optimizeDirectionConcise: "更精简",
-  optimizeDirectionDetailed: "更详尽",
-  optimizeDirectionTechnical: "更技术",
-  optimizeDirectionStructured: "结构化",
-  optimizeDirectionAcceptance: "强化验收",
+  optimizeDirections: "选个方向再优化一轮",
+  optimizeDirectionTight: "更精简",
+  optimizeDirectionConcrete: "更具体",
+  optimizeDirectionVerify: "强化验收",
   pickerButton: "提示词",
   pickerButtonTitle: "从已收藏的提示词里选一条",
   pickerTitle: "我的提示词",
@@ -3848,12 +3844,10 @@ var en = {
   optimizeNoDiff: "No text changes from the previous round",
   optimizeRewriteChanges: "Rewrite changes",
   optimizeSelfReview: "Self-review edits",
-  optimizeDirections: "Rerun with a direction",
-  optimizeDirectionConcise: "Concise",
-  optimizeDirectionDetailed: "Detailed",
-  optimizeDirectionTechnical: "Technical",
-  optimizeDirectionStructured: "Structured",
-  optimizeDirectionAcceptance: "Stronger acceptance",
+  optimizeDirections: "Pick a direction for the next round",
+  optimizeDirectionTight: "Tighten",
+  optimizeDirectionConcrete: "Make concrete",
+  optimizeDirectionVerify: "Verify",
   pickerButton: "Prompts",
   pickerButtonTitle: "Pick a saved prompt",
   pickerTitle: "My prompts",

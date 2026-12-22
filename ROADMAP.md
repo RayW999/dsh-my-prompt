@@ -57,7 +57,7 @@
 - **收藏后统一管理**：标题、正文、分类、标签、备注、星标、来源（会话或精选包）、包更新检测。
 - **来源会话**：收藏条目保留 `source.seq` 并提供“来源会话”。当前 DSH `uiWorkspace.openSession(sessionId)` 只支持打开会话，没有消息锚点参数；精准滚动到历史消息需要后续 DSH 能力或 DOM 定位，暂不保证。
 - **开源提示词导入已完成**：8 个包共 2243 条（去重后 2183 条）——6 个精选 10 条包 + 完整 2172 条 CC0-1.0 `CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN`（上游 `f/prompts.chat`）+ 11 条 Apache-2.0 `langgptai/LangGPT` 角色提示词；每个包带 `source`（仓库、URL、许可证、作者、commit，LangGPT 无上游字段），包卡片/详情/收藏副本显示来源；大包每次分页 40 条，搜索和分类筛选覆盖整包；未收录 AIPRM 快照或商业产品系统提示词。
-- **输入框多轮提示词优化已完成**：在 `conversation.input.right` 注册“优化”按钮；`POST /optimize` 通过 Host `llm` 服务按当前会话模型 / 默认模型执行“改写 → 自审”一轮，返回完整修订、改写说明、自审修订、验收标准；`conversation.composer` 原位面板显示逐轮行级差异；被拒绝轮次作为 `previousAttempts` 进入下一轮，支持五个固定方向（更精简 / 更详尽 / 更技术 / 结构化 / 强化验收）。不依赖 `dsh-prompt-optimizer`；不写会话日志。
+- **输入框多轮提示词优化已完成**：在 `conversation.input.right` 注册“优化”按钮；`POST /optimize` 通过 Host `llm` 服务按当前会话模型 / 默认模型执行我们自己的“提示词整理师改写 → 提示词审稿人自审”两段流程（JSON 协议），返回完整修订、改写说明、自审修订、验收标准；`conversation.composer` 原位面板显示逐轮行级差异；被拒绝轮次作为 `previousAttempts` 进入下一轮，支持三个互不重叠的方向（更精简 `tight` / 更具体 `concrete` / 强化验收 `verify`）。不依赖 `dsh-prompt-optimizer`；不写会话日志。
 - **输入框提示词菜单已完成**：`conversation.input.right` 的“提示词”按钮打开 portal 浮层，支持搜索、分类/标签筛选、排序、分页，显示摘要/标签/来源包/备注，可替换或追加到当前草稿。
 
 ## 0.5 — 更顺手的检索与整理

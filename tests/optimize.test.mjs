@@ -8,35 +8,38 @@ import {
   resolveOptimizeRoute,
 } from '../src/host/optimize.js'
 
-const ENVELOPE = [
-  '<<<OPTIMIZED_PROMPT>>>',
-  '目标：写一份周报。',
-  '请根据以下信息完成周报：',
-  '- 本周完成：搜索筛选',
-  '- 下周计划：补充测试',
-  '',
-  '<<<CHANGES>>>',
-  '- 明确目标',
-  '- 补充分点结构',
-  '',
-  '<<<AC>>>',
-  '- 包含本周完成与下周计划',
-  '- 检查清单 `npm test`',
-].join('\n')
+const DEFAULT_REPLY = JSON.stringify({
+  prompt: '目标：写一份周报。\n请根据以下信息完成周报：\n- 本周完成：搜索筛选\n- 下周计划：补充测试',
+  rewrite_notes: ['明确目标', '补充分点结构'],
+  review_notes: ['统一语气', '检查验收标准'],
+  acceptance: [
+    { text: '包含本周完成与下周计划' },
+    { text: '检查清单', check: 'npm test' },
+  ],
+})
 
-test('parses the optimizer envelope and strips code fences', () => {
-  const parsed = parseOptimizeResponse(ENVELOPE)
+test('parses our JSON reply, code fences and review notes', () => {
+  const parsed = parseOptimizeResponse(DEFAULT_REPLY)
   assert.match(parsed.optimizedText, /目标：写一份周报/)
-  assert.match(parsed.optimizedText, /下周计划/)
   assert.deepEqual(parsed.changes, ['明确目标', '补充分点结构'])
   assert.deepEqual(parsed.acceptance, [
     { text: '包含本周完成与下周计划' },
-    { text: '检查清单', command: 'npm test' },
+    { text: '检查清单', check: 'npm test' },
   ])
-  const fenced = parseOptimizeResponse('```markdown\n只改写这一句。\n```')
-  assert.equal(fenced.optimizedText, '只改写这一句。')
-  assert.deepEqual(fenced.changes, [])
-  assert.deepEqual(fenced.acceptance, [])
+  const review = parseOptimizeResponse(JSON.stringify({
+    prompt: '只改写这一句。',
+    review_notes: ['删掉重复表述'],
+    acceptance: ['保留原意'],
+  }))
+  assert.equal(review.optimizedText, '只改写这一句。')
+  assert.deepEqual(review.changes, ['删掉重复表述'])
+  assert.deepEqual(review.acceptance, [{ text: '保留原意' }])
+  const fenced = parseOptimizeResponse(`\`\`\`json\n${JSON.stringify({ prompt: '围栏里的结果', rewrite_notes: [] })}\n\`\`\``)
+  assert.equal(fenced.optimizedText, '围栏里的结果')
+  assert.throws(() => parseOptimizeResponse('not json'), /可解析的优化结果/)
+  assert.throws(() => parseOptimizeResponse('{"rewrite_notes":["x"]}'), /没有返回优化结果/)
+  assert.match(OPTIMIZE_SYSTEM_PROMPT, /提示词整理师/)
+  assert.match(CRITIQUE_SYSTEM_PROMPT, /提示词审稿人/)
 })
 
 test('resolves the composer model, session route and default route in order', () => {
@@ -56,7 +59,7 @@ test('resolves the composer model, session route and default route in order', ()
   assert.equal(resolveOptimizeRoute({ get: () => undefined }, undefined), undefined)
 })
 
-function mockCtx({ response = ENVELOPE, finish = { kind: 'stop' }, fail = false } = {}) {
+function mockCtx({ response = DEFAULT_REPLY, finish = { kind: 'stop' }, fail = false } = {}) {
   const calls = []
   const session = { requestHeader: () => ({ config: { provider: 'mock-provider', model: 'mock-model' } }) }
   const ctx = {
@@ -86,13 +89,14 @@ function mockCtx({ response = ENVELOPE, finish = { kind: 'stop' }, fail = false 
   return { ctx, calls }
 }
 
-test('optimizes a draft through the host llm service', async () => {
+test('runs rewrite then self-review through the host llm service', async () => {
   const { ctx, calls } = mockCtx()
   const result = await optimizeDraft({ ctx, sessionId: 's1', text: '帮我写周报' })
   assert.match(result.optimizedText, /目标：写一份周报/)
   assert.deepEqual(result.changes, ['明确目标', '补充分点结构'])
   assert.deepEqual(result.critique, ['明确目标', '补充分点结构'])
   assert.equal(result.acceptance[0].text, '包含本周完成与下周计划')
+  assert.equal(result.acceptance[1].check, 'npm test')
   assert.equal(result.provider, 'mock-provider')
   assert.equal(result.model, 'mock-model')
   assert.equal(calls.length, 4)
@@ -101,24 +105,24 @@ test('optimizes a draft through the host llm service', async () => {
   assert.equal(calls[1].options.messages[0].role, 'user')
   assert.match(calls[1].options.messages[0].content[0].text, /帮我写周报/)
   assert.equal(calls[3].options.system, CRITIQUE_SYSTEM_PROMPT)
-  assert.match(calls[3].options.messages[0].content[0].text, /--- original draft ---/)
+  assert.match(calls[3].options.messages[0].content[0].text, /【原始草稿】/)
   assert.match(calls[3].options.messages[0].content[0].text, /目标：写一份周报/)
 })
 
-test('passes rerun directions and rejected attempts into both stages', async () => {
+test('passes our three rerun directions and rejected attempts into both stages', async () => {
   const { ctx, calls } = mockCtx()
   const result = await optimizeDraft({
     ctx,
     sessionId: 's1',
     text: '帮我写周报',
-    direction: 'concise',
+    direction: 'tight',
     previousAttempts: ['上一轮太长了'],
   })
-  assert.equal(result.direction, 'concise')
+  assert.equal(result.direction, 'tight')
   assert.equal(result.previousAttempts, 1)
-  assert.match(calls[1].options.system, /concise — cut boilerplate/)
-  assert.match(calls[3].options.system, /concise — cut boilerplate/)
-  assert.match(calls[1].options.messages[0].content[0].text, /rejected result 1/)
+  assert.match(calls[1].options.system, /更精简/)
+  assert.match(calls[3].options.system, /更精简/)
+  assert.match(calls[1].options.messages[0].content[0].text, /已拒绝版本 1/)
   assert.match(calls[1].options.messages[0].content[0].text, /上一轮太长了/)
   assert.match(calls[3].options.messages[0].content[0].text, /上一轮太长了/)
   await assert.rejects(

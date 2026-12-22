@@ -14,11 +14,9 @@ import { diffLines } from './diff.js'
 import { runNextRound, runOptimize, useOptimizeState } from './optimizeStore.js'
 
 const DIRECTIONS = [
-  { id: 'concise', key: 'optimizeDirectionConcise' },
-  { id: 'detailed', key: 'optimizeDirectionDetailed' },
-  { id: 'technical', key: 'optimizeDirectionTechnical' },
-  { id: 'structured', key: 'optimizeDirectionStructured' },
-  { id: 'acceptance', key: 'optimizeDirectionAcceptance' },
+  { id: 'tight', key: 'optimizeDirectionTight' },
+  { id: 'concrete', key: 'optimizeDirectionConcrete' },
+  { id: 'verify', key: 'optimizeDirectionVerify' },
 ]
 const DIRECTION_KEYS = Object.fromEntries(DIRECTIONS.map(item => [item.id, item.key]))
 
@@ -156,8 +154,8 @@ export function OptimizeComposerPanel({ matched, inputActions, closePanel, t: tr
         title: deriveTitle(active.optimizedText),
         text: active.optimizedText,
         category: '优化',
-        tags: ['优化'],
-        note: '',
+        tags: ['优化', ...(active.direction ? [directionLabel(t, active.direction)] : [])],
+        note: `输入框优化 · 第 ${active.round ?? activeIndex + 1} 轮${active.direction ? ` · ${directionLabel(t, active.direction)}` : ''}`,
       })
       setSaved(true)
       setNotice(t('optimizeSavedNotice'))
