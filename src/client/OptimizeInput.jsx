@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import {
   AlertIcon,
   CheckIcon,
@@ -10,7 +10,21 @@ import {
 import { apiCreateLibraryItem } from './api.js'
 import { CSS } from './styles.js'
 import { copyText } from './utils.js'
-import { runOptimize, useOptimizeState } from './optimizeStore.js'
+import { diffLines } from './diff.js'
+import { runNextRound, runOptimize, useOptimizeState } from './optimizeStore.js'
+
+const DIRECTIONS = [
+  { id: 'concise', key: 'optimizeDirectionConcise' },
+  { id: 'detailed', key: 'optimizeDirectionDetailed' },
+  { id: 'technical', key: 'optimizeDirectionTechnical' },
+  { id: 'structured', key: 'optimizeDirectionStructured' },
+  { id: 'acceptance', key: 'optimizeDirectionAcceptance' },
+]
+const DIRECTION_KEYS = Object.fromEntries(DIRECTIONS.map(item => [item.id, item.key]))
+
+function directionLabel(t, id) {
+  return DIRECTION_KEYS[id] ? t(DIRECTION_KEYS[id]) : id
+}
 
 function deriveTitle(text) {
   const first = text
@@ -22,7 +36,7 @@ function deriveTitle(text) {
 }
 
 /**
- * Composer trigger for one-shot prompt optimization. It opens the pending
+ * Composer trigger for multi-round prompt optimization. It opens the pending
  * interaction that renders OptimizeComposerPanel in the conversation's
  * composer seat; no full-screen overlay is involved.
  */
@@ -61,46 +75,72 @@ export function OptimizeInput({ sessionId, useInput, openPanel, t: translate }) 
 }
 
 /**
- * Inline preview rendered in the `conversation.composer` chain. It replaces
- * the composer only while this Session has a pending optimization.
+ * Inline multi-round preview rendered in the `conversation.composer` chain.
+ * Each round is rewrite → self-review. Previous rounds become rejected
+ * attempts for the next round; the five direction buttons rerun with a steer.
  */
 export function OptimizeComposerPanel({ matched, inputActions, closePanel, t: translate }) {
   const t = typeof translate === 'function' ? translate : key => key
   const sessionId = matched?.sessionId
   const state = useOptimizeState(sessionId)
+  const rounds = state.rounds
+  const [selectedIndex, setSelectedIndex] = useState(0)
   const [copied, setCopied] = useState(false)
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
+    if (rounds.length > 0) setSelectedIndex(rounds.length - 1)
+  }, [rounds.length])
+
+  useEffect(() => {
     setCopied(false)
     setSaved(false)
     setSaving(false)
     setNotice('')
-  }, [state.result, state.source, state.phase])
+  }, [selectedIndex, rounds.length])
+
+  const activeIndex = Math.min(selectedIndex, Math.max(0, rounds.length - 1))
+  const active = rounds[activeIndex]
+  const previousText = activeIndex === 0 ? state.source : rounds[activeIndex - 1]?.optimizedText ?? ''
+  const diff = useMemo(
+    () => active ? diffLines(previousText, active.optimizedText) : [],
+    [active, previousText],
+  )
+  const added = diff.filter(line => line.type === 'add').length
+  const removed = diff.filter(line => line.type === 'del').length
+  const hasDiff = added > 0 || removed > 0
 
   if (state.phase === 'idle') return null
 
-  const ready = state.phase === 'ready' && state.result !== null
   const busy = state.phase === 'loading'
-  const changes = Array.isArray(state.result?.changes) ? state.result.changes : []
-  const acceptance = Array.isArray(state.result?.acceptance) ? state.result.acceptance : []
+  const initialLoading = busy && rounds.length === 0
+  const ready = active !== undefined
 
   function close() {
     closePanel?.(sessionId)
   }
 
+  function retry() {
+    if (busy) return
+    if (rounds.length === 0) {
+      void runOptimize(sessionId, state.source)
+      return
+    }
+    void runNextRound(sessionId, null)
+  }
+
   function applyResult() {
     if (!ready) return
-    inputActions?.setDraft?.(state.result.optimizedText)
+    inputActions?.setDraft?.(active.optimizedText)
     close()
   }
 
   async function copyResult() {
     if (!ready) return
     try {
-      await copyText(state.result.optimizedText)
+      await copyText(active.optimizedText)
       setCopied(true)
       setNotice(t('optimizeCopyNotice'))
     } catch {
@@ -113,8 +153,8 @@ export function OptimizeComposerPanel({ matched, inputActions, closePanel, t: tr
     setSaving(true)
     try {
       await apiCreateLibraryItem({
-        title: deriveTitle(state.result.optimizedText),
-        text: state.result.optimizedText,
+        title: deriveTitle(active.optimizedText),
+        text: active.optimizedText,
         category: '优化',
         tags: ['优化'],
         note: '',
@@ -127,6 +167,15 @@ export function OptimizeComposerPanel({ matched, inputActions, closePanel, t: tr
       setSaving(false)
     }
   }
+
+  function runDirection(direction) {
+    if (busy) return
+    void runNextRound(sessionId, direction)
+  }
+
+  const activeChanges = Array.isArray(active?.changes) ? active.changes : []
+  const activeCritique = Array.isArray(active?.critique) ? active.critique : []
+  const activeAcceptance = Array.isArray(active?.acceptance) ? active.acceptance : []
 
   return (
     <div className="mp-opt-inline" role="region" aria-label={t('optimizeTitle')}>
@@ -144,7 +193,7 @@ export function OptimizeComposerPanel({ matched, inputActions, closePanel, t: tr
         </button>
       </header>
 
-      {busy ? (
+      {initialLoading ? (
         <div className="mp-opt-loading" role="status">
           <div className="mp-opt-loading-head">
             <RefreshIcon size={16} className="mp-spin" />
@@ -165,43 +214,116 @@ export function OptimizeComposerPanel({ matched, inputActions, closePanel, t: tr
         </div>
       ) : null}
 
-      {ready ? (
+      {rounds.length > 0 ? (
         <>
-          <div className="mp-opt-meta">
-            <span>{t('optimizeModel')}: {state.result.provider}/{state.result.model}</span>
-          </div>
-          <div className="mp-opt-columns">
-            <section className="mp-opt-section">
-              <h3 className="mp-opt-label">{t('optimizeOriginal')}</h3>
-              <pre className="mp-opt-text">{state.source}</pre>
-            </section>
-            <section className="mp-opt-section mp-opt-section-result">
-              <h3 className="mp-opt-label">{t('optimizeResult')}</h3>
-              <pre className="mp-opt-text">{state.result.optimizedText}</pre>
-            </section>
+          <div className="mp-opt-rounds" role="tablist" aria-label={t('optimizeRounds')}>
+            {rounds.map((round, index) => (
+              <button
+                key={round.round ?? index}
+                type="button"
+                role="tab"
+                aria-selected={index === activeIndex}
+                className={`mp-opt-round-chip${index === activeIndex ? ' is-active' : ''}`}
+                onClick={() => setSelectedIndex(index)}
+              >
+                <span>{t('optimizeRound').replace('{n}', String(index + 1))}</span>
+                {round.direction ? <span className="mp-opt-round-dir">{directionLabel(t, round.direction)}</span> : null}
+              </button>
+            ))}
+            {busy ? (
+              <span className="mp-opt-round-loading" role="status">
+                <RefreshIcon size={14} className="mp-spin" />
+                <span>{t('optimizeRunningNext')}</span>
+              </span>
+            ) : null}
           </div>
 
-          {changes.length > 0 ? (
-            <section className="mp-opt-notes">
-              <h3 className="mp-opt-label">{t('optimizeChanges')}</h3>
-              <ul className="mp-opt-list">
-                {changes.map((change, index) => <li key={`${index}-${change}`}>{change}</li>)}
-              </ul>
-            </section>
-          ) : null}
+          <div className="mp-opt-directions">
+            <span className="mp-opt-label">{t('optimizeDirections')}</span>
+            <div className="mp-opt-direction-chips">
+              {DIRECTIONS.map(direction => (
+                <button
+                  key={direction.id}
+                  type="button"
+                  className={`mp-opt-direction${state.pendingDirection === direction.id && busy ? ' is-pending' : ''}`}
+                  disabled={busy}
+                  onClick={() => runDirection(direction.id)}
+                >
+                  {t(direction.key)}
+                </button>
+              ))}
+            </div>
+          </div>
 
-          {acceptance.length > 0 ? (
-            <section className="mp-opt-notes">
-              <h3 className="mp-opt-label">{t('optimizeAcceptance')}</h3>
-              <ul className="mp-opt-list">
-                {acceptance.map((criterion, index) => (
-                  <li key={`${index}-${criterion.text}`}>
-                    {criterion.text}
-                    {criterion.command ? <code className="mp-opt-command">{criterion.command}</code> : null}
-                  </li>
-                ))}
-              </ul>
-            </section>
+          {active ? (
+            <>
+              <details className="mp-opt-original">
+                <summary>{t('optimizeOriginal')}</summary>
+                <pre className="mp-opt-text">{state.source}</pre>
+              </details>
+
+              <section className="mp-opt-diff" aria-label={t('optimizeDiffAria')}>
+                <div className="mp-opt-diff-head">
+                  <h3 className="mp-opt-label">
+                    {activeIndex === 0 ? t('optimizeDiffOriginal') : t('optimizeDiffPrevious')}
+                  </h3>
+                  <span className="mp-opt-diff-stats">+{added} −{removed}</span>
+                </div>
+                {hasDiff ? (
+                  <div className="mp-opt-diff-body">
+                    {diff.map((line, index) => (
+                      <div key={`${index}-${line.type}`} className={`mp-opt-diff-line is-${line.type}`}>
+                        <span className="mp-opt-diff-sign" aria-hidden="true">{line.type === 'add' ? '+' : line.type === 'del' ? '−' : ' '}</span>
+                        <span>{line.text === '' ? ' ' : line.text}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : <div className="mp-opt-no-diff">{t('optimizeNoDiff')}</div>}
+              </section>
+
+              <details className="mp-opt-result-details">
+                <summary>{t('optimizeResult')}</summary>
+                <pre className="mp-opt-text">{active.optimizedText}</pre>
+              </details>
+
+              <div className="mp-opt-meta">
+                <span>{t('optimizeModel')}: {active.provider}/{active.model}</span>
+              </div>
+
+              <div className="mp-opt-notes-grid">
+                {activeChanges.length > 0 ? (
+                  <section className="mp-opt-notes">
+                    <h3 className="mp-opt-label">{t('optimizeRewriteChanges')}</h3>
+                    <ul className="mp-opt-list">
+                      {activeChanges.map((change, index) => <li key={`${index}-${change}`}>{change}</li>)}
+                    </ul>
+                  </section>
+                ) : null}
+                {activeCritique.length > 0 ? (
+                  <section className="mp-opt-notes">
+                    <h3 className="mp-opt-label">{t('optimizeSelfReview')}</h3>
+                    <ul className="mp-opt-list">
+                      {activeCritique.map((change, index) => <li key={`${index}-${change}`}>{change}</li>)}
+                    </ul>
+                  </section>
+                ) : null}
+              </div>
+
+              {activeAcceptance.length > 0 ? (
+                <section className="mp-opt-notes">
+                  <h3 className="mp-opt-label">{t('optimizeAcceptance')}</h3>
+                  <ul className="mp-opt-list">
+                    {activeAcceptance.map((criterion, index) => (
+                      <li key={`${index}-${criterion.text}`}>
+                        {criterion.text}
+                        {criterion.command ? <code className="mp-opt-command">{criterion.command}</code> : null}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+
+            </>
           ) : null}
         </>
       ) : null}
@@ -211,7 +333,7 @@ export function OptimizeComposerPanel({ matched, inputActions, closePanel, t: tr
         <button type="button" className="mp-btn" onClick={close}>{t('cancel')}</button>
         {ready ? (
           <>
-            <button type="button" className="mp-btn" onClick={() => void runOptimize(sessionId, state.source)}>
+            <button type="button" className="mp-btn" onClick={retry} disabled={busy}>
               <RefreshIcon size={15} />
               <span>{t('optimizeRetry')}</span>
             </button>
@@ -223,14 +345,14 @@ export function OptimizeComposerPanel({ matched, inputActions, closePanel, t: tr
               {saved ? <CheckIcon size={15} /> : null}
               <span>{saved ? t('optimizeSaved') : saving ? t('optimizeSaving') : t('optimizeSaveLibrary')}</span>
             </button>
-            <button type="button" className="mp-btn mp-btn-primary" onClick={applyResult}>
+            <button type="button" className="mp-btn mp-btn-primary" onClick={applyResult} disabled={busy}>
               <CheckIcon size={15} />
               <span>{t('optimizeApply')}</span>
             </button>
           </>
         ) : null}
         {state.phase === 'error' ? (
-          <button type="button" className="mp-btn mp-btn-primary" onClick={() => void runOptimize(sessionId, state.source)}>
+          <button type="button" className="mp-btn mp-btn-primary" onClick={retry} disabled={busy}>
             <RefreshIcon size={15} />
             <span>{t('retry')}</span>
           </button>

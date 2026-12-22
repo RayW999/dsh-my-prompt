@@ -151,12 +151,19 @@ export async function apiGetPack(id, filters = {}) {
   return requestJson(`${API}/packs/${encodeURIComponent(id)}${query ? `?${query}` : ''}`)
 }
 
-export async function apiOptimizePrompt(sessionId, text, signal) {
+export async function apiOptimizePrompt(sessionId, text, options = {}) {
+  const body = { sessionId, text }
+  if (Array.isArray(options.previousAttempts) && options.previousAttempts.length > 0) {
+    body.previousAttempts = options.previousAttempts
+  }
+  if (typeof options.direction === 'string' && options.direction !== '') {
+    body.direction = options.direction
+  }
   return requestJson(`${API}/optimize`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ sessionId, text }),
-    signal,
+    body: JSON.stringify(body),
+    signal: options.signal,
   })
 }
 

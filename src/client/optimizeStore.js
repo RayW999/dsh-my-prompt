@@ -4,8 +4,9 @@ import { apiOptimizePrompt } from './api.js'
 const IDLE = Object.freeze({
   phase: 'idle',
   source: '',
-  result: null,
+  rounds: [],
   error: '',
+  pendingDirection: null,
 })
 
 const states = new Map()
@@ -59,23 +60,60 @@ export function resetOptimize(sessionId) {
   if (states.delete(sessionId)) emit()
 }
 
-/** Start one rewrite; the composer panel reads the state this updates. */
-export async function runOptimize(sessionId, text) {
-  if (typeof sessionId !== 'string' || sessionId === '') return
+async function requestRound(sessionId, text, previousAttempts, direction, rounds) {
   controllers.get(sessionId)?.abort()
   const controller = new AbortController()
   controllers.set(sessionId, controller)
-  setState(sessionId, { phase: 'loading', source: text, result: null, error: '' })
+  setState(sessionId, {
+    phase: 'loading',
+    source: text,
+    rounds,
+    error: '',
+    pendingDirection: direction,
+  })
   try {
-    const result = await apiOptimizePrompt(sessionId, text, controller.signal)
+    const result = await apiOptimizePrompt(sessionId, text, {
+      previousAttempts,
+      direction,
+      signal: controller.signal,
+    })
     if (controllers.get(sessionId) !== controller) return
-    setState(sessionId, { phase: 'ready', result })
+    const round = {
+      ...result,
+      round: rounds.length + 1,
+      direction: result.direction ?? direction ?? null,
+    }
+    setState(sessionId, {
+      phase: 'ready',
+      rounds: [...rounds, round],
+      error: '',
+      pendingDirection: null,
+    })
   } catch (failure) {
     if (controller.signal.aborted) return
-    setState(sessionId, { phase: 'error', error: failure?.message || '' })
+    setState(sessionId, {
+      phase: 'error',
+      error: failure?.message || '',
+      pendingDirection: null,
+    })
   } finally {
     if (controllers.get(sessionId) === controller) controllers.delete(sessionId)
   }
+}
+
+/** Start round 1 for a draft. */
+export async function runOptimize(sessionId, text) {
+  if (typeof sessionId !== 'string' || sessionId === '') return
+  await requestRound(sessionId, text, [], null, [])
+}
+
+/** Reject the current round(s) and run another rewrite → self-review round. */
+export async function runNextRound(sessionId, direction = null) {
+  if (typeof sessionId !== 'string' || sessionId === '') return
+  const state = getOptimizeState(sessionId)
+  if (state.phase === 'loading' || state.source === '') return
+  const previousAttempts = state.rounds.map(round => round.optimizedText).filter(Boolean)
+  await requestRound(sessionId, state.source, previousAttempts, direction, state.rounds)
 }
 
 export function resetAllOptimizeStates() {

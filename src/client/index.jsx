@@ -1,6 +1,7 @@
 import React from 'react'
 import { App } from './App.jsx'
 import { OptimizeComposerPanel, OptimizeInput } from './OptimizeInput.jsx'
+import { PromptPicker } from './PromptPicker.jsx'
 import { PanelIcon } from './Icons.jsx'
 import { en, zh } from './locales.js'
 import { PromptOptimizeInteraction, resetAllOptimizeStates, resetOptimize } from './optimizeStore.js'
@@ -84,6 +85,14 @@ const plugin = {
       locale: NS,
       inject: () => ({ t, openPanel: openOptimizePanel }),
     }, OptimizeInput))
+
+    ctx.slots.inject('conversation.input.right', () => ctx.slots.register({
+      name: 'conversation.input.right',
+      id: 'my-prompt-picker',
+      order: -5,
+      locale: NS,
+      inject: () => ({ t }),
+    }, PromptPicker))
 
     ctx.slots.inject('conversation.composer', () => ctx.slots.register({
       name: 'conversation.composer',

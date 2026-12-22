@@ -114,6 +114,9 @@ if (registered.filter(item => item.name === 'sidebar.panellist').length !== 1) t
 if (!registered.some(item => item.name === 'conversation.input.right' && item.id === 'my-prompt-optimize')) {
   throw new Error('composer optimizer trigger was not registered')
 }
+if (!registered.some(item => item.name === 'conversation.input.right' && item.id === 'my-prompt-picker')) {
+  throw new Error('composer saved-prompt picker was not registered')
+}
 if (!registered.some(item => item.name === 'conversation.composer' && typeof item.select === 'function')) {
   throw new Error('composer optimizer panel was not registered')
 }

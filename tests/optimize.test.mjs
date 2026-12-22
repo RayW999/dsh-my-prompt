@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  CRITIQUE_SYSTEM_PROMPT,
   OPTIMIZE_SYSTEM_PROMPT,
   optimizeDraft,
   parseOptimizeResponse,
@@ -90,14 +91,44 @@ test('optimizes a draft through the host llm service', async () => {
   const result = await optimizeDraft({ ctx, sessionId: 's1', text: '帮我写周报' })
   assert.match(result.optimizedText, /目标：写一份周报/)
   assert.deepEqual(result.changes, ['明确目标', '补充分点结构'])
+  assert.deepEqual(result.critique, ['明确目标', '补充分点结构'])
   assert.equal(result.acceptance[0].text, '包含本周完成与下周计划')
   assert.equal(result.provider, 'mock-provider')
   assert.equal(result.model, 'mock-model')
-  assert.equal(calls.length, 2)
+  assert.equal(calls.length, 4)
   assert.equal(calls[0].options.provider, 'mock-provider')
   assert.equal(calls[1].options.system, OPTIMIZE_SYSTEM_PROMPT)
   assert.equal(calls[1].options.messages[0].role, 'user')
   assert.match(calls[1].options.messages[0].content[0].text, /帮我写周报/)
+  assert.equal(calls[3].options.system, CRITIQUE_SYSTEM_PROMPT)
+  assert.match(calls[3].options.messages[0].content[0].text, /--- original draft ---/)
+  assert.match(calls[3].options.messages[0].content[0].text, /目标：写一份周报/)
+})
+
+test('passes rerun directions and rejected attempts into both stages', async () => {
+  const { ctx, calls } = mockCtx()
+  const result = await optimizeDraft({
+    ctx,
+    sessionId: 's1',
+    text: '帮我写周报',
+    direction: 'concise',
+    previousAttempts: ['上一轮太长了'],
+  })
+  assert.equal(result.direction, 'concise')
+  assert.equal(result.previousAttempts, 1)
+  assert.match(calls[1].options.system, /concise — cut boilerplate/)
+  assert.match(calls[3].options.system, /concise — cut boilerplate/)
+  assert.match(calls[1].options.messages[0].content[0].text, /rejected result 1/)
+  assert.match(calls[1].options.messages[0].content[0].text, /上一轮太长了/)
+  assert.match(calls[3].options.messages[0].content[0].text, /上一轮太长了/)
+  await assert.rejects(
+    () => optimizeDraft({ ctx, sessionId: 's1', text: 'hello', direction: 'nope' }),
+    /不支持的优化方向/,
+  )
+  await assert.rejects(
+    () => optimizeDraft({ ctx, sessionId: 's1', text: 'hello', previousAttempts: 'nope' }),
+    /previousAttempts 必须是数组/,
+  )
 })
 
 test('rejects empty drafts, oversized drafts, missing routes and failed streams', async () => {

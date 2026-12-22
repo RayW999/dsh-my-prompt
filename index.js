@@ -897,7 +897,14 @@ export function apply(ctx) {
       const timeout = setTimeout(() => controller.abort(new Error('timeout')), 90_000)
       timeout.unref?.()
       try {
-        const result = await optimizeDraft({ ctx, sessionId, text, signal: controller.signal })
+        const result = await optimizeDraft({
+          ctx,
+          sessionId,
+          text,
+          signal: controller.signal,
+          direction: body.direction,
+          previousAttempts: body.previousAttempts,
+        })
         sendData(res, result)
       } catch (error) {
         if (controller.signal.aborted) {
