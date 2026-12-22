@@ -88,6 +88,7 @@ const reactStub = {
   useMemo() {},
   useRef() {},
   useCallback() {},
+  useSyncExternalStore(_subscribe, getSnapshot) { return getSnapshot() },
   Fragment: 'react.fragment',
 }
 const plugin = loaded.factory(name => {
@@ -99,6 +100,7 @@ const registered = []
 plugin.apply({
   effect(fn) { fn() },
   locale: { register() {}, bind() { return key => key } },
+  uiSession: { registerPendingInteraction() { return () => {} } },
   slots: {
     inject(_name, fn) { return fn() },
     register(options, component) { registered.push({ ...options, component: typeof component }) },
@@ -109,6 +111,12 @@ if (!registered.some(item => item.name === 'main' && item.key === 'my-prompt')) 
 if (!registered.some(item => item.name === 'sidebar.panellist' && item.id === 'my-prompt')) throw new Error('sidebar entry was not registered')
 if (registered.filter(item => item.name === 'main').length !== 1) throw new Error('only one main slot should be registered')
 if (registered.filter(item => item.name === 'sidebar.panellist').length !== 1) throw new Error('only one sidebar entry should be registered')
+if (!registered.some(item => item.name === 'conversation.input.right' && item.id === 'my-prompt-optimize')) {
+  throw new Error('composer optimizer trigger was not registered')
+}
+if (!registered.some(item => item.name === 'conversation.composer' && typeof item.select === 'function')) {
+  throw new Error('composer optimizer panel was not registered')
+}
 
 const loadedPacks = await loadPacksFromDirectory()
 if (loadedPacks.warnings.length > 0) throw new Error(`curated pack validation failed: ${loadedPacks.warnings.join('; ')}`)

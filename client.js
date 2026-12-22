@@ -41,7 +41,7 @@ __export(index_exports, {
   default: () => index_default
 });
 module.exports = __toCommonJS(index_exports);
-var import_react10 = __toESM(require("react"), 1);
+var import_react11 = __toESM(require("react"), 1);
 
 // src/client/App.jsx
 var import_react8 = __toESM(require("react"), 1);
@@ -2314,6 +2314,18 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 }
 .mp-opt-panel *, .mp-opt-panel *::before, .mp-opt-panel *::after { box-sizing: border-box; }
 .mp-opt-panel button { font-family: inherit; }
+.mp-opt-inline {
+  box-sizing: border-box; width: 100%; padding: 14px 16px 12px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 14px;
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+  box-shadow: 0 6px 24px rgba(15, 23, 42, .06);
+  font-family: inherit; font-size: 13px; line-height: 1.55;
+}
+.mp-opt-inline *, .mp-opt-inline *::before, .mp-opt-inline *::after { box-sizing: border-box; }
+.mp-opt-inline button { font-family: inherit; }
+.mp-opt-inline .mp-opt-head { margin-bottom: 10px; }
+.mp-opt-inline .mp-opt-text { max-height: 220px; }
+.mp-opt-inline-notice { margin-right: auto; font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .mp-opt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
 .mp-opt-heading { display: flex; align-items: flex-start; gap: 11px; min-width: 0; }
 .mp-opt-icon {
@@ -2836,140 +2848,172 @@ function App({ t, openSession, initialView = "library" }) {
 }
 
 // src/client/OptimizeInput.jsx
-var import_react9 = __toESM(require("react"), 1);
+var import_react10 = __toESM(require("react"), 1);
+
+// src/client/optimizeStore.js
+var import_react9 = require("react");
+var IDLE = Object.freeze({
+  phase: "idle",
+  source: "",
+  result: null,
+  error: ""
+});
+var states = /* @__PURE__ */ new Map();
+var controllers = /* @__PURE__ */ new Map();
+var listeners = /* @__PURE__ */ new Set();
+var PromptOptimizeInteraction = class {
+  constructor(sessionId) {
+    this.kind = "my-prompt-optimize";
+    this.key = `my-prompt-optimize:${sessionId}`;
+    this.sessionId = sessionId;
+  }
+  static keyOf(sessionId) {
+    return `my-prompt-optimize:${sessionId}`;
+  }
+};
+function emit() {
+  for (const listener of [...listeners]) listener();
+}
+function setState(sessionId, patch) {
+  states.set(sessionId, { ...states.get(sessionId) ?? IDLE, ...patch });
+  emit();
+}
+function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+function getOptimizeState(sessionId) {
+  if (typeof sessionId !== "string" || sessionId === "") return IDLE;
+  return states.get(sessionId) ?? IDLE;
+}
+function useOptimizeState(sessionId) {
+  return (0, import_react9.useSyncExternalStore)(
+    subscribe,
+    () => getOptimizeState(sessionId),
+    () => getOptimizeState(sessionId)
+  );
+}
+function resetOptimize(sessionId) {
+  if (typeof sessionId !== "string" || sessionId === "") return;
+  controllers.get(sessionId)?.abort();
+  controllers.delete(sessionId);
+  if (states.delete(sessionId)) emit();
+}
+async function runOptimize(sessionId, text) {
+  if (typeof sessionId !== "string" || sessionId === "") return;
+  controllers.get(sessionId)?.abort();
+  const controller = new AbortController();
+  controllers.set(sessionId, controller);
+  setState(sessionId, { phase: "loading", source: text, result: null, error: "" });
+  try {
+    const result = await apiOptimizePrompt(sessionId, text, controller.signal);
+    if (controllers.get(sessionId) !== controller) return;
+    setState(sessionId, { phase: "ready", result });
+  } catch (failure) {
+    if (controller.signal.aborted) return;
+    setState(sessionId, { phase: "error", error: failure?.message || "" });
+  } finally {
+    if (controllers.get(sessionId) === controller) controllers.delete(sessionId);
+  }
+}
+function resetAllOptimizeStates() {
+  for (const controller of controllers.values()) controller.abort();
+  controllers.clear();
+  if (states.size > 0) {
+    states.clear();
+    emit();
+  }
+}
+
+// src/client/OptimizeInput.jsx
 function deriveTitle(text) {
   const first = text.split(/\r?\n/).map((line) => line.replace(/^#+\s*/, "").replace(/[*`>#]/g, "").trim()).find((line) => line !== "");
   const title = (first || "优化后的提示词").replace(/\s+/g, " ").slice(0, 60);
   return title || "优化后的提示词";
 }
-function OptimizeInput({ sessionId, useInput, inputActions, useDocumentPortal, t: translate }) {
+function OptimizeInput({ sessionId, useInput, openPanel, t: translate }) {
   const t = typeof translate === "function" ? translate : (key) => key;
   const rawDraft = typeof useInput === "function" ? useInput((input) => input.draft) : "";
   const draft = typeof rawDraft === "string" ? rawDraft : "";
-  const DocumentPortal = typeof useDocumentPortal === "function" ? useDocumentPortal() : null;
-  const [open, setOpen] = (0, import_react9.useState)(false);
-  const [phase, setPhase] = (0, import_react9.useState)("idle");
-  const [source, setSource] = (0, import_react9.useState)("");
-  const [result, setResult] = (0, import_react9.useState)(null);
-  const [error, setError] = (0, import_react9.useState)("");
-  const [saved, setSaved] = (0, import_react9.useState)(false);
-  const [copied, setCopied] = (0, import_react9.useState)(false);
-  const [saving, setSaving] = (0, import_react9.useState)(false);
-  const [notice, setNotice] = (0, import_react9.useState)("");
-  const requestRef = (0, import_react9.useRef)(null);
-  const noticeTimer = (0, import_react9.useRef)(null);
-  (0, import_react9.useEffect)(() => () => {
-    requestRef.current?.abort();
-    clearTimeout(noticeTimer.current);
-  }, []);
-  (0, import_react9.useEffect)(() => {
-    if (!open) return void 0;
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") close();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  });
-  function showNotice(text) {
-    setNotice(text);
-    clearTimeout(noticeTimer.current);
-    noticeTimer.current = setTimeout(() => setNotice(""), 2400);
+  const state = useOptimizeState(sessionId);
+  const busy = state.phase === "loading";
+  const disabled = draft.trim() === "" || busy;
+  function start() {
+    if (disabled) return;
+    openPanel?.(sessionId);
+    void runOptimize(sessionId, draft);
   }
-  async function runOptimize(text) {
-    if (text.trim() === "") {
-      showNotice(t("optimizeEmpty"));
-      return;
-    }
-    requestRef.current?.abort();
-    const controller = new AbortController();
-    requestRef.current = controller;
-    setSource(text);
-    setOpen(true);
-    setPhase("loading");
-    setResult(null);
-    setError("");
-    setSaved(false);
+  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("style", null, CSS), /* @__PURE__ */ import_react10.default.createElement("span", { className: "mp-opt-anchor" }, /* @__PURE__ */ import_react10.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-opt-trigger",
+      disabled,
+      onClick: start,
+      title: draft.trim() === "" ? t("optimizeEmpty") : t("optimizeTitle"),
+      "aria-label": t("optimizeTitle")
+    },
+    busy ? /* @__PURE__ */ import_react10.default.createElement(RefreshIcon, { size: 15, className: "mp-spin" }) : /* @__PURE__ */ import_react10.default.createElement(SparkIcon, { size: 15 }),
+    /* @__PURE__ */ import_react10.default.createElement("span", null, busy ? t("optimizeRunning") : t("optimizeButton"))
+  )));
+}
+function OptimizeComposerPanel({ matched, inputActions, closePanel, t: translate }) {
+  const t = typeof translate === "function" ? translate : (key) => key;
+  const sessionId = matched?.sessionId;
+  const state = useOptimizeState(sessionId);
+  const [copied, setCopied] = (0, import_react10.useState)(false);
+  const [saved, setSaved] = (0, import_react10.useState)(false);
+  const [saving, setSaving] = (0, import_react10.useState)(false);
+  const [notice, setNotice] = (0, import_react10.useState)("");
+  (0, import_react10.useEffect)(() => {
     setCopied(false);
+    setSaved(false);
     setSaving(false);
-    try {
-      const data = await apiOptimizePrompt(sessionId, text, controller.signal);
-      if (requestRef.current !== controller) return;
-      setResult(data);
-      setPhase("ready");
-    } catch (failure) {
-      if (controller.signal.aborted) return;
-      setError(failure?.message || t("optimizeErrorTitle"));
-      setPhase("error");
-    } finally {
-      if (requestRef.current === controller) requestRef.current = null;
-    }
-  }
+    setNotice("");
+  }, [state.result, state.source, state.phase]);
+  if (state.phase === "idle") return null;
+  const ready = state.phase === "ready" && state.result !== null;
+  const busy = state.phase === "loading";
+  const changes = Array.isArray(state.result?.changes) ? state.result.changes : [];
+  const acceptance = Array.isArray(state.result?.acceptance) ? state.result.acceptance : [];
   function close() {
-    requestRef.current?.abort();
-    requestRef.current = null;
-    setOpen(false);
-    setPhase("idle");
-    setError("");
-    setResult(null);
-    setSaving(false);
+    closePanel?.(sessionId);
   }
   function applyResult() {
-    if (!result || phase !== "ready") return;
-    inputActions?.setDraft?.(result.optimizedText);
+    if (!ready) return;
+    inputActions?.setDraft?.(state.result.optimizedText);
     close();
-    showNotice(t("optimizeApplied"));
   }
   async function copyResult() {
-    if (!result) return;
+    if (!ready) return;
     try {
-      await copyText(result.optimizedText);
+      await copyText(state.result.optimizedText);
       setCopied(true);
-      showNotice(t("optimizeCopyNotice"));
+      setNotice(t("optimizeCopyNotice"));
     } catch {
-      showNotice(t("optimizeCopyFailed"));
+      setNotice(t("optimizeCopyFailed"));
     }
   }
   async function saveResult() {
-    if (!result || saving || saved) return;
+    if (!ready || saving || saved) return;
     setSaving(true);
     try {
       await apiCreateLibraryItem({
-        title: deriveTitle(result.optimizedText),
-        text: result.optimizedText,
+        title: deriveTitle(state.result.optimizedText),
+        text: state.result.optimizedText,
         category: "优化",
         tags: ["优化"],
         note: ""
       });
       setSaved(true);
-      showNotice(t("optimizeSavedNotice"));
+      setNotice(t("optimizeSavedNotice"));
     } catch (failure) {
-      showNotice(failure?.message || t("optimizeSavingFailed"));
+      setNotice(failure?.message || t("optimizeSavingFailed"));
     } finally {
       setSaving(false);
     }
   }
-  const ready = phase === "ready" && result !== null;
-  const busy = phase === "loading";
-  const changes = Array.isArray(result?.changes) ? result.changes : [];
-  const acceptance = Array.isArray(result?.acceptance) ? result.acceptance : [];
-  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement("style", null, CSS), /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-opt-anchor" }, /* @__PURE__ */ import_react9.default.createElement(
-    "button",
-    {
-      type: "button",
-      className: "mp-opt-trigger",
-      disabled: draft.trim() === "" || busy,
-      onClick: () => void runOptimize(draft),
-      title: draft.trim() === "" ? t("optimizeEmpty") : t("optimizeTitle"),
-      "aria-label": t("optimizeTitle")
-    },
-    busy ? /* @__PURE__ */ import_react9.default.createElement(RefreshIcon, { size: 15, className: "mp-spin" }) : /* @__PURE__ */ import_react9.default.createElement(SparkIcon, { size: 15 }),
-    /* @__PURE__ */ import_react9.default.createElement("span", null, busy ? t("optimizeRunning") : t("optimizeButton"))
-  )), open ? (() => {
-    const modal = /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-overlay", onMouseDown: (event) => {
-      if (event.target === event.currentTarget) close();
-    } }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-panel", role: "dialog", "aria-modal": "true", "aria-labelledby": "mp-opt-title" }, /* @__PURE__ */ import_react9.default.createElement("header", { className: "mp-opt-head" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-heading" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react9.default.createElement(SparkIcon, { size: 19 })), /* @__PURE__ */ import_react9.default.createElement("div", null, /* @__PURE__ */ import_react9.default.createElement("h2", { id: "mp-opt-title", className: "mp-opt-title" }, t("optimizeTitle")), /* @__PURE__ */ import_react9.default.createElement("p", { className: "mp-opt-sub" }, t("optimizeSubtitle")))), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-opt-close", onClick: close, "aria-label": t("close"), title: t("close") }, /* @__PURE__ */ import_react9.default.createElement(XIcon, { size: 17 }))), busy ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-loading", role: "status" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-loading-head" }, /* @__PURE__ */ import_react9.default.createElement(RefreshIcon, { size: 16, className: "mp-spin" }), /* @__PURE__ */ import_react9.default.createElement("span", null, t("optimizeRunning"))), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-label" }, t("optimizeOriginal")), /* @__PURE__ */ import_react9.default.createElement("pre", { className: "mp-opt-text" }, source)) : null, phase === "error" ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-error", role: "alert" }, /* @__PURE__ */ import_react9.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react9.default.createElement("div", null, /* @__PURE__ */ import_react9.default.createElement("strong", null, t("optimizeErrorTitle")), /* @__PURE__ */ import_react9.default.createElement("p", null, error))) : null, ready ? /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-meta" }, /* @__PURE__ */ import_react9.default.createElement("span", null, t("optimizeModel"), ": ", result.provider, "/", result.model)), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-columns" }, /* @__PURE__ */ import_react9.default.createElement("section", { className: "mp-opt-section" }, /* @__PURE__ */ import_react9.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeOriginal")), /* @__PURE__ */ import_react9.default.createElement("pre", { className: "mp-opt-text" }, source)), /* @__PURE__ */ import_react9.default.createElement("section", { className: "mp-opt-section mp-opt-section-result" }, /* @__PURE__ */ import_react9.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeResult")), /* @__PURE__ */ import_react9.default.createElement("pre", { className: "mp-opt-text" }, result.optimizedText))), changes.length > 0 ? /* @__PURE__ */ import_react9.default.createElement("section", { className: "mp-opt-notes" }, /* @__PURE__ */ import_react9.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeChanges")), /* @__PURE__ */ import_react9.default.createElement("ul", { className: "mp-opt-list" }, changes.map((change, index) => /* @__PURE__ */ import_react9.default.createElement("li", { key: `${index}-${change}` }, change)))) : null, acceptance.length > 0 ? /* @__PURE__ */ import_react9.default.createElement("section", { className: "mp-opt-notes" }, /* @__PURE__ */ import_react9.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeAcceptance")), /* @__PURE__ */ import_react9.default.createElement("ul", { className: "mp-opt-list" }, acceptance.map((criterion, index) => /* @__PURE__ */ import_react9.default.createElement("li", { key: `${index}-${criterion.text}` }, criterion.text, criterion.command ? /* @__PURE__ */ import_react9.default.createElement("code", { className: "mp-opt-command" }, criterion.command) : null)))) : null) : null, /* @__PURE__ */ import_react9.default.createElement("footer", { className: "mp-opt-actions" }, /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn", onClick: close }, t("cancel")), ready ? /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void runOptimize(source) }, /* @__PURE__ */ import_react9.default.createElement(RefreshIcon, { size: 15 }), /* @__PURE__ */ import_react9.default.createElement("span", null, t("optimizeRetry"))), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void copyResult() }, copied ? /* @__PURE__ */ import_react9.default.createElement(CheckIcon, { size: 15 }) : /* @__PURE__ */ import_react9.default.createElement(CopyIcon, { size: 15 }), /* @__PURE__ */ import_react9.default.createElement("span", null, copied ? t("copied") : t("optimizeCopy"))), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void saveResult(), disabled: saving || saved }, saved ? /* @__PURE__ */ import_react9.default.createElement(CheckIcon, { size: 15 }) : null, /* @__PURE__ */ import_react9.default.createElement("span", null, saved ? t("optimizeSaved") : saving ? t("optimizeSaving") : t("optimizeSaveLibrary"))), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: applyResult }, /* @__PURE__ */ import_react9.default.createElement(CheckIcon, { size: 15 }), /* @__PURE__ */ import_react9.default.createElement("span", null, t("optimizeApply")))) : null, phase === "error" ? /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => void runOptimize(source) }, /* @__PURE__ */ import_react9.default.createElement(RefreshIcon, { size: 15 }), /* @__PURE__ */ import_react9.default.createElement("span", null, t("retry"))) : null)));
-    return DocumentPortal ? import_react9.default.createElement(DocumentPortal, null, modal) : modal;
-  })() : null, notice !== "" ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-opt-notice", role: "status" }, notice) : null);
+  return /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-inline", role: "region", "aria-label": t("optimizeTitle") }, /* @__PURE__ */ import_react10.default.createElement("style", null, CSS), /* @__PURE__ */ import_react10.default.createElement("header", { className: "mp-opt-head" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-heading" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react10.default.createElement(SparkIcon, { size: 19 })), /* @__PURE__ */ import_react10.default.createElement("div", null, /* @__PURE__ */ import_react10.default.createElement("h2", { className: "mp-opt-title" }, t("optimizeTitle")), /* @__PURE__ */ import_react10.default.createElement("p", { className: "mp-opt-sub" }, t("optimizeSubtitle")))), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "mp-opt-close", onClick: close, "aria-label": t("close"), title: t("close") }, /* @__PURE__ */ import_react10.default.createElement(XIcon, { size: 17 }))), busy ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-loading", role: "status" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-loading-head" }, /* @__PURE__ */ import_react10.default.createElement(RefreshIcon, { size: 16, className: "mp-spin" }), /* @__PURE__ */ import_react10.default.createElement("span", null, t("optimizeRunning"))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-label" }, t("optimizeOriginal")), /* @__PURE__ */ import_react10.default.createElement("pre", { className: "mp-opt-text" }, state.source)) : null, state.phase === "error" ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-error", role: "alert" }, /* @__PURE__ */ import_react10.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react10.default.createElement("div", null, /* @__PURE__ */ import_react10.default.createElement("strong", null, t("optimizeErrorTitle")), /* @__PURE__ */ import_react10.default.createElement("p", null, state.error || t("optimizeErrorTitle")))) : null, ready ? /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-meta" }, /* @__PURE__ */ import_react10.default.createElement("span", null, t("optimizeModel"), ": ", state.result.provider, "/", state.result.model)), /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-columns" }, /* @__PURE__ */ import_react10.default.createElement("section", { className: "mp-opt-section" }, /* @__PURE__ */ import_react10.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeOriginal")), /* @__PURE__ */ import_react10.default.createElement("pre", { className: "mp-opt-text" }, state.source)), /* @__PURE__ */ import_react10.default.createElement("section", { className: "mp-opt-section mp-opt-section-result" }, /* @__PURE__ */ import_react10.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeResult")), /* @__PURE__ */ import_react10.default.createElement("pre", { className: "mp-opt-text" }, state.result.optimizedText))), changes.length > 0 ? /* @__PURE__ */ import_react10.default.createElement("section", { className: "mp-opt-notes" }, /* @__PURE__ */ import_react10.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeChanges")), /* @__PURE__ */ import_react10.default.createElement("ul", { className: "mp-opt-list" }, changes.map((change, index) => /* @__PURE__ */ import_react10.default.createElement("li", { key: `${index}-${change}` }, change)))) : null, acceptance.length > 0 ? /* @__PURE__ */ import_react10.default.createElement("section", { className: "mp-opt-notes" }, /* @__PURE__ */ import_react10.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeAcceptance")), /* @__PURE__ */ import_react10.default.createElement("ul", { className: "mp-opt-list" }, acceptance.map((criterion, index) => /* @__PURE__ */ import_react10.default.createElement("li", { key: `${index}-${criterion.text}` }, criterion.text, criterion.command ? /* @__PURE__ */ import_react10.default.createElement("code", { className: "mp-opt-command" }, criterion.command) : null)))) : null) : null, /* @__PURE__ */ import_react10.default.createElement("footer", { className: "mp-opt-actions" }, notice !== "" ? /* @__PURE__ */ import_react10.default.createElement("span", { className: "mp-opt-inline-notice", role: "status" }, notice) : null, /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "mp-btn", onClick: close }, t("cancel")), ready ? /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void runOptimize(sessionId, state.source) }, /* @__PURE__ */ import_react10.default.createElement(RefreshIcon, { size: 15 }), /* @__PURE__ */ import_react10.default.createElement("span", null, t("optimizeRetry"))), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void copyResult() }, copied ? /* @__PURE__ */ import_react10.default.createElement(CheckIcon, { size: 15 }) : /* @__PURE__ */ import_react10.default.createElement(CopyIcon, { size: 15 }), /* @__PURE__ */ import_react10.default.createElement("span", null, copied ? t("copied") : t("optimizeCopy"))), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void saveResult(), disabled: saving || saved }, saved ? /* @__PURE__ */ import_react10.default.createElement(CheckIcon, { size: 15 }) : null, /* @__PURE__ */ import_react10.default.createElement("span", null, saved ? t("optimizeSaved") : saving ? t("optimizeSaving") : t("optimizeSaveLibrary"))), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: applyResult }, /* @__PURE__ */ import_react10.default.createElement(CheckIcon, { size: 15 }), /* @__PURE__ */ import_react10.default.createElement("span", null, t("optimizeApply")))) : null, state.phase === "error" ? /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => void runOptimize(sessionId, state.source) }, /* @__PURE__ */ import_react10.default.createElement(RefreshIcon, { size: 15 }), /* @__PURE__ */ import_react10.default.createElement("span", null, t("retry"))) : null));
 }
 
 // src/client/locales.js
@@ -2987,7 +3031,6 @@ var zh = {
   optimizeSaveLibrary: "保存到我的提示词",
   optimizeSaved: "已保存",
   optimizeApply: "替换草稿",
-  optimizeApplied: "已替换输入框草稿",
   optimizeSavedNotice: "已保存到我的提示词",
   optimizeCopyNotice: "已复制优化结果",
   optimizeEmpty: "请先输入要优化的提示词",
@@ -3256,7 +3299,6 @@ var en = {
   optimizeSaveLibrary: "Save to My prompts",
   optimizeSaved: "Saved",
   optimizeApply: "Replace draft",
-  optimizeApplied: "Draft replaced",
   optimizeSavedNotice: "Saved to My prompts",
   optimizeCopyNotice: "Optimized prompt copied",
   optimizeEmpty: "Type a prompt to optimize first",
@@ -3516,10 +3558,12 @@ var en = {
 var NS = "myPrompt";
 var PANEL_ID = "my-prompt";
 var plugin = {
-  inject: ["slots", "locale"],
+  inject: ["slots", "locale", "uiSession"],
   apply(ctx) {
     ctx.effect(() => ctx.locale.register(NS, { zh, en }), "dsh-my-prompt: locale");
     const translate = ctx.locale.bind(NS);
+    const optimizePreviews = /* @__PURE__ */ new Map();
+    const registerOptimizeInteraction = ctx.uiSession.registerPendingInteraction(() => 0);
     function t(key, vars) {
       let text = translate(key);
       if (typeof text !== "string" || text === "") text = en[key] ?? zh[key] ?? key;
@@ -3541,6 +3585,26 @@ var plugin = {
       }
     }
     const pageFace = { t, openSession };
+    function closeOptimizePanel(sessionId) {
+      optimizePreviews.get(sessionId)?.();
+      optimizePreviews.delete(sessionId);
+      resetOptimize(sessionId);
+    }
+    function openOptimizePanel(sessionId) {
+      if (typeof sessionId !== "string" || sessionId === "") return;
+      optimizePreviews.get(sessionId)?.();
+      const preview = new PromptOptimizeInteraction(sessionId);
+      optimizePreviews.set(sessionId, registerOptimizeInteraction(preview, () => {
+        optimizePreviews.delete(sessionId);
+        resetOptimize(sessionId);
+        return Promise.resolve();
+      }));
+    }
+    ctx.effect(() => () => {
+      for (const unpublish of optimizePreviews.values()) unpublish();
+      optimizePreviews.clear();
+      resetAllOptimizeStates();
+    }, "dsh-my-prompt: optimizer cleanup");
     ctx.slots.inject("main", () => ctx.slots.register({
       name: "main",
       key: PANEL_ID,
@@ -3558,8 +3622,14 @@ var plugin = {
       name: "conversation.input.right",
       id: "my-prompt-optimize",
       locale: NS,
-      inject: () => ({ t })
+      inject: () => ({ t, openPanel: openOptimizePanel })
     }, OptimizeInput));
+    ctx.slots.inject("conversation.composer", () => ctx.slots.register({
+      name: "conversation.composer",
+      select: ({ pendingInteraction }) => pendingInteraction instanceof PromptOptimizeInteraction ? pendingInteraction : null,
+      locale: NS,
+      inject: () => ({ t, closePanel: closeOptimizePanel })
+    }, OptimizeComposerPanel));
   }
 };
 var index_default = plugin;

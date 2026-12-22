@@ -1,17 +1,20 @@
 import React from 'react'
 import { App } from './App.jsx'
-import { OptimizeInput } from './OptimizeInput.jsx'
+import { OptimizeComposerPanel, OptimizeInput } from './OptimizeInput.jsx'
 import { PanelIcon } from './Icons.jsx'
 import { en, zh } from './locales.js'
+import { PromptOptimizeInteraction, resetAllOptimizeStates, resetOptimize } from './optimizeStore.js'
 
 const NS = 'myPrompt'
 const PANEL_ID = 'my-prompt'
 
 const plugin = {
-  inject: ['slots', 'locale'],
+  inject: ['slots', 'locale', 'uiSession'],
   apply(ctx) {
     ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'dsh-my-prompt: locale')
     const translate = ctx.locale.bind(NS)
+    const optimizePreviews = new Map()
+    const registerOptimizeInteraction = ctx.uiSession.registerPendingInteraction(() => 0)
 
     function t(key, vars) {
       let text = translate(key)
@@ -37,6 +40,29 @@ const plugin = {
 
     const pageFace = { t, openSession }
 
+    function closeOptimizePanel(sessionId) {
+      optimizePreviews.get(sessionId)?.()
+      optimizePreviews.delete(sessionId)
+      resetOptimize(sessionId)
+    }
+
+    function openOptimizePanel(sessionId) {
+      if (typeof sessionId !== 'string' || sessionId === '') return
+      optimizePreviews.get(sessionId)?.()
+      const preview = new PromptOptimizeInteraction(sessionId)
+      optimizePreviews.set(sessionId, registerOptimizeInteraction(preview, () => {
+        optimizePreviews.delete(sessionId)
+        resetOptimize(sessionId)
+        return Promise.resolve()
+      }))
+    }
+
+    ctx.effect(() => () => {
+      for (const unpublish of optimizePreviews.values()) unpublish()
+      optimizePreviews.clear()
+      resetAllOptimizeStates()
+    }, 'dsh-my-prompt: optimizer cleanup')
+
     ctx.slots.inject('main', () => ctx.slots.register({
       name: 'main',
       key: PANEL_ID,
@@ -56,8 +82,15 @@ const plugin = {
       name: 'conversation.input.right',
       id: 'my-prompt-optimize',
       locale: NS,
-      inject: () => ({ t }),
+      inject: () => ({ t, openPanel: openOptimizePanel }),
     }, OptimizeInput))
+
+    ctx.slots.inject('conversation.composer', () => ctx.slots.register({
+      name: 'conversation.composer',
+      select: ({ pendingInteraction }) => pendingInteraction instanceof PromptOptimizeInteraction ? pendingInteraction : null,
+      locale: NS,
+      inject: () => ({ t, closePanel: closeOptimizePanel }),
+    }, OptimizeComposerPanel))
   },
 }
 

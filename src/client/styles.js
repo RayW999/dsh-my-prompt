@@ -636,6 +636,18 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 }
 .mp-opt-panel *, .mp-opt-panel *::before, .mp-opt-panel *::after { box-sizing: border-box; }
 .mp-opt-panel button { font-family: inherit; }
+.mp-opt-inline {
+  box-sizing: border-box; width: 100%; padding: 14px 16px 12px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 14px;
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+  box-shadow: 0 6px 24px rgba(15, 23, 42, .06);
+  font-family: inherit; font-size: 13px; line-height: 1.55;
+}
+.mp-opt-inline *, .mp-opt-inline *::before, .mp-opt-inline *::after { box-sizing: border-box; }
+.mp-opt-inline button { font-family: inherit; }
+.mp-opt-inline .mp-opt-head { margin-bottom: 10px; }
+.mp-opt-inline .mp-opt-text { max-height: 220px; }
+.mp-opt-inline-notice { margin-right: auto; font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .mp-opt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
 .mp-opt-heading { display: flex; align-items: flex-start; gap: 11px; min-width: 0; }
 .mp-opt-icon {
