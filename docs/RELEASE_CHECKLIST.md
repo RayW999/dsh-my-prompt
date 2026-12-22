@@ -1,21 +1,22 @@
 # 发布与社区收录检查清单
 
-最近更新：2026-12-22 08:37 +08:00。版本 `0.1.1`，DSH `0.3.0-rc.4`，Node 24 / npm 11。
+最近更新：2026-12-22 08:59 +08:00。版本 `0.2.0`，DSH `0.3.0-rc.4`，Node 24 / npm 11。
 功能边界见 [AGENTS.md](../AGENTS.md)，路线见 [ROADMAP.md](../ROADMAP.md)。
 
 ## 已完成
 
-- `npm run build` 重建 `client.js` 后工作树无差异（105,765 bytes）。
-- `npm run check`：20 个必需文件、124 个语言键、122 个引用字符串通过。
-- `npm test`：22/22 通过。Windows 沙箱里若遇到 `spawn EPERM`，用 `node --test --test-isolation=none tests/*.test.mjs`。
+- `npm run build` 重建 `client.js` 后工作树无差异（168,377 bytes）。
+- `npm run check`：24 个必需文件、187 个语言键、185 个引用字符串通过。
+- `npm test`：31/31 通过。Windows 沙箱里若遇到 `spawn EPERM`，用 `node --test --test-isolation=none tests/*.test.mjs`。
 - desktop profile 的 `dsh-my-prompt` 依赖是 `link:C:/Users/Ray/Documents/deepseek-harness/default-workspace/dsh-my-prompt`；插件条目 `include:dsh-my-prompt` 为 `enabled` / `fiberPhase: active`；未登录 owner 请求 `/dsh-my-prompt/api/state` 返回 401。
-- 截图：4 张**合成演示数据**的截图在 `assets/screenshots/`（`archive-overview.png`、`search-results.png`、`archive-overview-en.png`、`hidden-manager.png`），由本地隔离 harness 用真实插件 UI 组件 + 合成 API 数据渲染，不读真实会话；`screenshots.json` 已写；两份 README 已加 Screenshots 段落。0.1.1 的截图已重生成，展示“已屏蔽”统计卡和隐藏管理面板。
-- `CHANGELOG.md` 已加 `0.1.1` 条目；`package.json` 的 `files` 增加 `screenshots.json`、`CHANGELOG.md`，并把 `docs` 收窄为 `docs/DETAIL.md`（本清单不进 npm 包）。
-- **npm 已发布**：`dsh-my-prompt@0.1.1` 于 2026-12-22T00:34:47.929Z（北京时间 2026-12-22 08:34:47）上线；`dist-tags.latest` = `0.1.1`。
-  - registry 的 `versions` 含 `0.0.0-stage`（首次发布新包名时的占位）、`0.1.0`、`0.1.1`；`latest` 指向 `0.1.1`，tarball 为 `https://registry.npmjs.org/dsh-my-prompt/-/dsh-my-prompt-0.1.1.tgz`。
-  - 验证：`npm pack dsh-my-prompt@0.1.1` 下载 913,251 bytes / 38 files（unpacked 1,195,225 bytes，shasum `b1d1e9a8edf95df944b1ab4ecbf222633dcc7a5f`）；解包后 `node scripts/check.mjs` 通过，22/22 测试通过。
-  - 干净 profile：临时 `DSH_HOME`，`dsh plugin --profile web add dsh-my-prompt@0.1.1` 成功（pnpm 11.28.5，2.3s）；`dsh --profile web --dump-config` 出现 `dsh-my-prompt`；随后 `remove` 成功，dump-config 不再出现该插件。两份 README 的 npm 安装说明已写 `@0.1.1`。
+- 截图：5 张**合成演示数据**的截图在 `assets/screenshots/`（`archive-overview.png`、`search-results.png`、`archive-overview-en.png`、`library-overview.png`、`hidden-manager.png`），由本地隔离 harness 用真实插件 UI 组件 + 合成 API 数据渲染，不读真实会话；`screenshots.json` 已写；两份 README 已加 Screenshots 段落。0.2.0 新增词库总览，并重生成全部旧截图。
+- `CHANGELOG.md` 已加 `0.2.0` 条目；`package.json` 的 `files` 增加 `screenshots.json`、`CHANGELOG.md`，并把 `docs` 收窄为 `docs/DETAIL.md`（本清单不进 npm 包）。
+- **npm 已发布**：`dsh-my-prompt@0.2.0` 于 2026-12-22T00:58:03.157Z（北京时间 2026-12-22 08:58:03）上线；`dist-tags.latest` = `0.2.0`。
+  - registry 的 `versions` 含 `0.0.0-stage`、`0.1.0`、`0.1.1`、`0.2.0`；`latest` 指向 `0.2.0`，tarball 为 `https://registry.npmjs.org/dsh-my-prompt/-/dsh-my-prompt-0.2.0.tgz`。
+  - 验证：`npm pack dsh-my-prompt@0.2.0` 下载 1,124,859 bytes / 44 files（unpacked 1,558,649 bytes，shasum `ad1bab27e6598f5d7b157ea97fd935a9e3ce89fd`）；解包后 `node scripts/check.mjs` 通过，31/31 测试通过。
+  - 干净 profile：临时 `DSH_HOME`，`dsh plugin --profile web add dsh-my-prompt@0.2.0` 成功（pnpm 11.28.5，4.3s）；`dsh --profile web --dump-config` 出现 `dsh-my-prompt`；随后 `remove` 成功，dump-config 不再出现该插件。两份 README 的 npm 安装说明已写 `@0.2.0`。
   - 发布注意：npm 11 在非交互 shell 里 EOTP 的 `authUrl` 会被打码；需要走网页验证流程，在浏览器打开完整链接后点 **Use security key** 并用 WebAuthn 确认。该链接约 5 分钟过期。
+- 0.1.1 记录（保留）：`dsh-my-prompt@0.1.1` 于 2026-12-22T00:34:47.929Z 上线；tarball 913,251 bytes / 38 files，22/22 测试通过，干净 profile 安装验证通过。
 - 0.1.0 首发记录（保留）：`dsh-my-prompt@0.1.0` 于 2026-12-21T17:27:16Z 上线，tarball 677,763 bytes，解包后 16/16 测试通过，干净 profile 安装验证通过。
 - npm 登录：`hidewellray`；`dsh-my-prompt` 已被本账号发布。
 - GitHub：公开仓库，MIT，创建于 2026-12-21T15:55:28Z；topics 含 `dsh-plugin`；`main` 为默认分支；`assets/icon.png` 512×512 PNG，raw URL 200。
