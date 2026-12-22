@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here.
 
+## [0.3.0] - 2026-12-22
+
+### Added
+
+- Six bundled Chinese prompt packs (30 prompts) under `content/packs/`: 写作与表达、工作与效率、学习与思考、编程与技术、角色与对话、结构化模板.
+- **Curated packs** tab inside the prompt library page: browse packs, open a pack, search and filter by category, copy prompts, and import one prompt or all/current results into My library.
+- Source-pack metadata (`sourcePack`) with a content hash on imported library items.
+- Pack update detection: untouched copies show an update button; edited copies show a notice and are never overwritten.
+- Host endpoints `GET /packs`, `GET /packs/:id?q=&category=`, `POST /library/from-pack`.
+- Pack loader/validator `src/host/packs.js`; release check now validates all bundled packs and requires Chinese-only content.
+
+### Changed
+
+- `content/` is included in the npm package; `library_items` keeps its domain version at 1.
+- Imported pack copies become ordinary editable library items (favorite, tags, note, delete all work as usual).
+
 ## [0.2.0] - 2026-12-22
 
 ### Added

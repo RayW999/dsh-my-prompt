@@ -6,6 +6,7 @@ import {
   EditIcon,
   FolderIcon,
   NoteIcon,
+  RefreshIcon,
   StarIcon,
   TrashIcon,
 } from './Icons.jsx'
@@ -22,6 +23,7 @@ export function LibraryCard({
   onToggleFavorite,
   onEdit,
   onDelete,
+  onUpdateFromPack,
   onTagClick,
   onCategoryClick,
 }) {
@@ -65,6 +67,11 @@ export function LibraryCard({
             <span className="mp-library-badge mp-library-favorite" aria-label={t('favorited')}>
               <StarIcon size={12} filled />
               <span>{t('favorited')}</span>
+            </span>
+          ) : null}
+          {item.sourcePack ? (
+            <span className="mp-library-badge mp-library-pack-badge">
+              {t('packFromBadge')}{item.sourcePackName ? ` · ${item.sourcePackName}` : ''}
             </span>
           ) : null}
         </div>
@@ -111,6 +118,24 @@ export function LibraryCard({
             <div className="mp-note-text">{item.note}</div>
           </div>
         </div>
+      ) : null}
+
+      {item.updateAvailable ? (
+        <div className="mp-library-pack-update" role="status">
+          <span>{t('packUpdateAvailable')}</span>
+          <button
+            type="button"
+            className="mp-btn"
+            disabled={!storageAvailable}
+            onClick={() => onUpdateFromPack(item)}
+          >
+            <RefreshIcon size={15} />
+            <span>{t('packUpdateAction')}</span>
+          </button>
+        </div>
+      ) : null}
+      {item.edited ? (
+        <div className="mp-library-pack-edited" role="status">{t('packEditedNotice')}</div>
       ) : null}
 
       <div className="mp-card-actions">

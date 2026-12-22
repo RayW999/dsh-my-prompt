@@ -136,3 +136,26 @@ export async function apiImportLibrary(payload, onConflict) {
     body: JSON.stringify(payload),
   })
 }
+
+export async function apiGetPacks() {
+  return requestJson(`${API}/packs`)
+}
+
+export async function apiGetPack(id, filters = {}) {
+  const params = new URLSearchParams()
+  if (filters.q) params.set('q', filters.q)
+  if (filters.category) params.set('category', filters.category)
+  const query = params.toString()
+  return requestJson(`${API}/packs/${encodeURIComponent(id)}${query ? `?${query}` : ''}`)
+}
+
+export async function apiLibraryFromPack(packId, itemIds, update = false) {
+  const body = { packId }
+  if (itemIds !== undefined) body.itemIds = itemIds
+  if (update === true) body.update = true
+  return requestJson(`${API}/library/from-pack`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}

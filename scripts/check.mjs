@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import { en, zh } from '../src/client/locales.js'
+import { loadPacksFromDirectory } from '../src/host/packs.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const required = [
@@ -15,6 +16,7 @@ const required = [
   'src/host/archive.js',
   'src/host/annotations.js',
   'src/host/library.js',
+  'src/host/packs.js',
   'src/host/storage.js',
   'src/host/export.js',
   'src/client/App.jsx',
@@ -22,6 +24,7 @@ const required = [
   'src/client/LibraryApp.jsx',
   'src/client/LibraryCard.jsx',
   'src/client/LibraryEditor.jsx',
+  'src/client/PackBrowser.jsx',
   'src/client/index.jsx',
   'src/client/styles.js',
   'locale/zh.json',
@@ -43,6 +46,7 @@ if (pkg.dsh?.client?.platform !== 'web') throw new Error('missing web client man
 for (const entry of ['.', './client', './locale/*.json', './icon', './package.json']) {
   if (!pkg.exports?.[entry]) throw new Error(`missing export ${entry}`)
 }
+if (!Array.isArray(pkg.files) || !pkg.files.includes('content')) throw new Error('package files must include content')
 
 const zhKeys = Object.keys(zh).sort()
 const enKeys = Object.keys(en).sort()
@@ -105,5 +109,12 @@ if (!registered.some(item => item.name === 'main' && item.key === 'my-prompt')) 
 if (!registered.some(item => item.name === 'sidebar.panellist' && item.id === 'my-prompt')) throw new Error('sidebar entry was not registered')
 if (!registered.some(item => item.name === 'main' && item.key === 'my-prompt-library')) throw new Error('library main slot was not registered')
 if (!registered.some(item => item.name === 'sidebar.panellist' && item.id === 'my-prompt-library')) throw new Error('library sidebar entry was not registered')
+
+const loadedPacks = await loadPacksFromDirectory()
+if (loadedPacks.warnings.length > 0) throw new Error(`curated pack validation failed: ${loadedPacks.warnings.join('; ')}`)
+if (loadedPacks.packs.size === 0) throw new Error('no curated packs found')
+for (const pack of loadedPacks.packs.values()) {
+  if (pack.language !== 'zh') throw new Error(`pack ${pack.id} must be Chinese-only`)
+}
 
 process.stdout.write(`Checks passed: ${required.length} required files, ${zhKeys.length} locale keys, ${used.size} referenced strings, client bundle ${Buffer.byteLength(bundle, 'utf8')} bytes.\n`)

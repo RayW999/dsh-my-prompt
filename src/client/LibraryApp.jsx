@@ -9,17 +9,20 @@ import {
   PlusIcon,
   RefreshIcon,
   SearchIcon,
+  SparkIcon,
   StarIcon,
   UploadIcon,
   XIcon,
 } from './Icons.jsx'
 import { LibraryCard } from './LibraryCard.jsx'
 import { LibraryEditor } from './LibraryEditor.jsx'
+import { PackBrowser } from './PackBrowser.jsx'
 import {
   apiDeleteLibraryItem,
   apiExportLibrary,
   apiGetLibrary,
   apiImportLibrary,
+  apiLibraryFromPack,
   apiUpdateLibraryItem,
 } from './api.js'
 import { copyText, downloadText, fileTimestamp, isEditableTarget, shortcutLabel } from './utils.js'
@@ -28,6 +31,7 @@ const PAGE_SIZE = 40
 const EMPTY_STATS = { total: 0, favorites: 0, categories: 0, tags: 0 }
 
 export function LibraryApp({ t }) {
+  const [view, setView] = useState('library')
   const [queryInput, setQueryInput] = useState('')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
@@ -205,6 +209,18 @@ export function LibraryApp({ t }) {
     }
   }, [showToast, t])
 
+  const handleUpdateFromPack = useCallback(async (item) => {
+    try {
+      const result = await apiLibraryFromPack(item.sourcePack.id, [item.sourcePack.itemId], true)
+      setReloadKey(key => key + 1)
+      if (result.updated > 0) showToast(t('packUpdateDone'), 'success')
+      else if (result.edited > 0) showToast(t('packUpdateEdited'), 'error')
+      else showToast(t('packAlreadyCurrent'), 'success')
+    } catch (updateError) {
+      showToast(updateError?.message || t('packUpdateFailed'), 'error')
+    }
+  }, [showToast, t])
+
   const handleEditorSaved = useCallback((item, mode) => {
     setEditor(null)
     setReloadKey(key => key + 1)
@@ -305,11 +321,13 @@ export function LibraryApp({ t }) {
           <div className="mp-hero-main">
             <div className="mp-hero-icon" aria-hidden="true"><LibraryIcon size={26} /></div>
             <div className="mp-hero-copy">
-              <h1 className="mp-title">{t('libraryTitle')}</h1>
-              <p className="mp-subtitle">{t('librarySubtitle')}</p>
+              <h1 className="mp-title">{view === 'packs' ? t('packsTitle') : t('libraryTitle')}</h1>
+              <p className="mp-subtitle">{view === 'packs' ? t('packsSubtitle') : t('librarySubtitle')}</p>
             </div>
           </div>
           <div className="mp-hero-actions">
+            {view === 'library' ? (
+              <>
             <button
               type="button"
               className="mp-btn mp-btn-ghost"
@@ -377,9 +395,36 @@ export function LibraryApp({ t }) {
               aria-label={t('libraryImport')}
               onChange={handleImportFile}
             />
+              </>
+            ) : null}
           </div>
         </header>
 
+        <div className="mp-tabs" role="tablist" aria-label={t('libraryTabsAria')}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'library'}
+            className={`mp-tab${view === 'library' ? ' is-active' : ''}`}
+            onClick={() => setView('library')}
+          >
+            <LibraryIcon size={16} />
+            <span>{t('libraryTabMine')}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'packs'}
+            className={`mp-tab${view === 'packs' ? ' is-active' : ''}`}
+            onClick={() => setView('packs')}
+          >
+            <SparkIcon size={16} />
+            <span>{t('libraryTabPacks')}</span>
+          </button>
+        </div>
+
+        {view === 'library' ? (
+          <>
         <section className="mp-stats mp-stats-4" aria-label={t('libraryTitle')}>
           <div className="mp-stat">
             <span className="mp-stat-label">{t('libraryStatsTotal')}</span>
@@ -558,6 +603,7 @@ export function LibraryApp({ t }) {
                 onToggleFavorite={handleToggleFavorite}
                 onEdit={entry => setEditor({ item: entry })}
                 onDelete={handleDelete}
+                onUpdateFromPack={handleUpdateFromPack}
                 onTagClick={nextTag => setTag(current => current === nextTag ? '' : nextTag)}
                 onCategoryClick={nextCategory => setCategory(current => current === nextCategory ? '' : nextCategory)}
               />
@@ -575,8 +621,16 @@ export function LibraryApp({ t }) {
         {hasItems && data && !data.hasMore && !loading ? (
           <div className="mp-end">{t('endOfList')}</div>
         ) : null}
+          </>
+        ) : (
+          <PackBrowser
+            t={t}
+            showToast={showToast}
+            onLibraryChanged={() => setReloadKey(key => key + 1)}
+          />
+        )}
 
-        <footer className="mp-footer">{t('libraryFooter')}</footer>
+        <footer className="mp-footer">{view === 'packs' ? t('packsFooter') : t('libraryFooter')}</footer>
       </div>
 
       {editor ? (

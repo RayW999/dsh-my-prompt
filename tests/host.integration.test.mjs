@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import http from 'node:http'
 import test from 'node:test'
 import { apply, inject, name } from '../index.js'
+import { contentHash } from '../src/host/packs.js'
 
 function makeSessionQuery() {
   const header = { id: 's1', createdAt: 100, cwd: 'C:\\work\\demo' }
@@ -393,4 +394,107 @@ test('host API end to end: state, annotation, export, live update, refresh', asy
   assert.equal(finalState.body.data.stats.favorites, 1)
   assert.equal(finalState.body.data.items.find(item => item.id === firstId).annotation.note, 'keep this')
   assert.equal(storage.maps.library_items.size, 2)
+
+  // ---- built-in curated prompt packs -----------------------------------
+  const packList = await get('/packs')
+  assert.equal(packList.status, 200)
+  assert.equal(packList.body.data.packs.length, 6)
+  assert.equal(packList.body.data.packs[0].id, 'writing-zh')
+  assert.equal(packList.body.data.packs[0].language, 'zh')
+  assert.equal(packList.body.data.packs[0].itemCount, 5)
+  assert.equal(packList.body.data.packs[0].items, undefined)
+
+  const packFull = await get('/packs/writing-zh')
+  assert.equal(packFull.status, 200)
+  assert.equal(packFull.body.data.total, 5)
+  assert.equal(packFull.body.data.items.length, 5)
+  assert.equal(packFull.body.data.name, '写作与表达')
+  const packFiltered = await get('/packs/writing-zh?q=%E6%94%B9%E5%86%99&category=%E6%94%B9%E5%86%99')
+  assert.equal(packFiltered.body.data.total, 2)
+  assert.equal((await get('/packs/missing')).status, 404)
+
+  const packImport = await post('/library/from-pack', {
+    packId: 'writing-zh',
+    itemIds: ['title-options', 'summary-three-levels'],
+  })
+  assert.equal(packImport.status, 200)
+  assert.equal(packImport.body.data.created, 2)
+  assert.equal(packImport.body.data.updated, 0)
+  assert.equal(packImport.body.data.skipped, 0)
+  assert.equal(packImport.body.data.total, 2)
+  assert.equal(storage.maps.library_items.size, 4)
+  const packImportAgain = await post('/library/from-pack', {
+    packId: 'writing-zh',
+    itemIds: ['title-options', 'summary-three-levels'],
+  })
+  assert.equal(packImportAgain.body.data.created, 0)
+  assert.equal(packImportAgain.body.data.skipped, 2)
+  assert.equal(storage.maps.library_items.size, 4)
+  const importedPackSearch = await get('/library?q=%E6%A0%87%E9%A2%98%E5%A4%87%E9%80%89')
+  assert.equal(importedPackSearch.body.data.total, 1)
+  assert.equal(importedPackSearch.body.data.items[0].sourcePack.id, 'writing-zh')
+  assert.equal(importedPackSearch.body.data.items[0].sourcePack.version, '1.0.0')
+  assert.equal(importedPackSearch.body.data.items[0].sourcePack.itemId, 'title-options')
+  assert.equal(importedPackSearch.body.data.items[0].sourcePack.hash, contentHash(packFull.body.data.items.find(item => item.id === 'title-options')))
+  assert.equal(importedPackSearch.body.data.items[0].sourcePackName, '写作与表达')
+  assert.equal(importedPackSearch.body.data.items[0].updateAvailable, undefined)
+  assert.equal(importedPackSearch.body.data.items[0].edited, undefined)
+
+  // Simulate a pack update: old copies point at an old hash. One is untouched,
+  // the other has been edited by the user.
+  const packItem = packFull.body.data.items.find(item => item.id === 'rewrite-three-ways')
+  const packFields = {
+    title: packItem.title, text: packItem.text, category: packItem.category, tags: packItem.tags, note: packItem.note,
+  }
+  const oldFields = { ...packFields, title: '旧版标题' }
+  const oldHash = contentHash(oldFields)
+  const oldRef = { id: 'writing-zh', version: '0.9.0', itemId: 'rewrite-three-ways', hash: oldHash }
+  const oldImport = await post('/library/import', [
+    { id: 'old-unmodified', ...oldFields, createdAt: 10, updatedAt: 10, favorite: false, sourcePack: oldRef },
+    { id: 'old-edited', ...oldFields, title: '用户改过的标题', createdAt: 10, updatedAt: 10, favorite: false, sourcePack: oldRef },
+  ])
+  assert.equal(oldImport.status, 200)
+  assert.equal(oldImport.body.data.imported, 2)
+  assert.equal(storage.maps.library_items.size, 6)
+  const oldUnmodifiedView = await get('/library?q=%E6%97%A7%E7%89%88%E6%A0%87%E9%A2%98')
+  assert.equal(oldUnmodifiedView.body.data.total, 1)
+  assert.equal(oldUnmodifiedView.body.data.items[0].id, 'old-unmodified')
+  assert.equal(oldUnmodifiedView.body.data.items[0].updateAvailable, true)
+  assert.equal(oldUnmodifiedView.body.data.items[0].edited, undefined)
+  const oldEditedView = await get('/library?q=%E7%94%A8%E6%88%B7%E6%94%B9%E8%BF%87')
+  assert.equal(oldEditedView.body.data.total, 1)
+  assert.equal(oldEditedView.body.data.items[0].id, 'old-edited')
+  assert.equal(oldEditedView.body.data.items[0].edited, true)
+  assert.equal(oldEditedView.body.data.items[0].updateAvailable, undefined)
+
+  const packUpdate = await post('/library/from-pack', {
+    packId: 'writing-zh',
+    itemIds: ['rewrite-three-ways'],
+    update: true,
+  })
+  assert.equal(packUpdate.status, 200)
+  assert.equal(packUpdate.body.data.created, 0)
+  assert.equal(packUpdate.body.data.updated, 1)
+  assert.equal(packUpdate.body.data.edited, 1)
+  assert.equal(packUpdate.body.data.skipped, 1)
+  const updatedCopy = await get('/library?q=%E4%B8%89%E7%A7%8D%E6%94%B9%E5%86%99')
+  assert.equal(updatedCopy.body.data.total, 1)
+  assert.equal(updatedCopy.body.data.items[0].id, 'old-unmodified')
+  assert.equal(updatedCopy.body.data.items[0].title, packItem.title)
+  assert.equal(updatedCopy.body.data.items[0].sourcePack.version, '1.0.0')
+  assert.equal(updatedCopy.body.data.items[0].sourcePack.hash, contentHash(packItem))
+  assert.equal(updatedCopy.body.data.items[0].updateAvailable, undefined)
+  const editedStill = await get('/library?q=%E7%94%A8%E6%88%B7%E6%94%B9%E8%BF%87')
+  assert.equal(editedStill.body.data.items[0].title, '用户改过的标题')
+  assert.equal(editedStill.body.data.items[0].edited, true)
+  assert.equal(storage.maps.library_items.size, 6)
+
+  const invalidPackImport = await post('/library/from-pack', { packId: 'missing' })
+  assert.equal(invalidPackImport.status, 404)
+  const invalidPackItems = await post('/library/from-pack', { packId: 'writing-zh', itemIds: ['missing'] })
+  assert.equal(invalidPackItems.status, 400)
+  const emptyPackItems = await post('/library/from-pack', { packId: 'writing-zh', itemIds: [] })
+  assert.equal(emptyPackItems.status, 400)
+  const invalidUpdateFlag = await post('/library/from-pack', { packId: 'writing-zh', update: 'yes' })
+  assert.equal(invalidUpdateFlag.status, 400)
 })

@@ -2,7 +2,7 @@
 
 <img src="assets/icon.png" width="96" alt="dsh-my-prompt icon">
 
-**A private prompt archive and personal prompt library for DeepSeek Harness.** Search, browse and copy every prompt you have sent across your DSH sessions, then keep the prompts worth reusing in a library of your own.
+**A private prompt archive, personal prompt library and bundled Chinese prompt packs for DeepSeek Harness.** Search, browse and copy every prompt you have sent across your DSH sessions, keep the prompts worth reusing in a library of your own, and start from a curated set when you need a fresh idea.
 
 [中文说明](README.zh-CN.md) · [Roadmap](ROADMAP.md) · [Details](docs/DETAIL.md)
 
@@ -18,6 +18,10 @@ Synthetic demo data, rendered from the real plugin UI in an isolated local harne
 
 ![Personal prompt library](assets/screenshots/library-overview.png)
 
+![Curated prompt packs](assets/screenshots/packs-overview.png)
+
+![Curated pack detail](assets/screenshots/pack-detail.png)
+
 ![English UI](assets/screenshots/archive-overview-en.png)
 
 ## What it does
@@ -29,12 +33,13 @@ Synthetic demo data, rendered from the real plugin UI in an isolated local harne
 - **Organizes what you find** with favorites, tags, notes, workspace/date/tag/favorite filters, and newest/oldest/relevance sorting.
 - **Hides noise without touching sessions** — hide a single prompt or a whole session; hidden items stay out of lists, search, stats and exports until restored from the Hidden panel. Hidden sessions keep new prompts hidden too.
 - **Keeps a personal prompt library** — create, edit, favorite and categorize your own prompts; save archive prompts as independent snapshots; search title, text, notes, tags and category; export/import JSON.
+- **Ships curated Chinese prompt packs** — six read-only packs (30 prompts) bundled offline under `content/packs/`, with pack search, copy and import into the library. Untouched copies can be updated when a pack changes; edited copies are kept.
 - **Exports** the current filtered result as Markdown or JSON.
 - **Stays local**: no network calls, no telemetry, no model requests. Session logs are read-only; favorites, tags, notes, hidden state and library items live in the plugin's own DSH storage domain.
 
 ## Install
 
-> Status: 0.2.0, developed and tested against DSH `0.3.0-rc.4` on Windows. Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). Published on npm as [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) (0.2.0).
+> Status: 0.3.0, developed and tested against DSH `0.3.0-rc.4` on Windows. Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). Published on npm as [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) (0.3.0).
 
 ### From npm
 
@@ -47,7 +52,7 @@ dsh plugin --profile desktop add dsh-my-prompt
 You can also install it from DSH's plugin manager. If the newest release is not picked up yet (pnpm ignores versions published in the last 24 hours), pin the version:
 
 ```sh
-dsh plugin --profile desktop add dsh-my-prompt@0.2.0
+dsh plugin --profile desktop add dsh-my-prompt@0.3.0
 ```
 
 ### From a local checkout
@@ -59,7 +64,7 @@ Requirements:
 - DSH with the `sessionQuery` and `webServer` services (included in the standard web/desktop profile).
 - `storageDomain` for durable favorites, tags, notes, hidden state and the prompt library. Without it, browsing/search/copy/export still work; organizing and library controls become read-only with a visible notice.
 
-After reloading, open **My prompts** (我的提示词) or **Prompt library** (我的提示词库) from the sidebar. If you just created a session or sent prompts, the archive page updates from live session events; **Refresh** performs a full rescan.
+After reloading, open **My prompts** (我的提示词) or **Prompt library** (我的提示词库) from the sidebar; the library page has tabs for **My library** and **Curated packs**. If you just created a session or sent prompts, the archive page updates from live session events; **Refresh** performs a full rescan.
 
 ## Using it
 
@@ -74,6 +79,8 @@ After reloading, open **My prompts** (我的提示词) or **Prompt library** (�
 | Build your library | Open **Prompt library** in the sidebar. Use **New prompt** to write one, or **Save to library** on an archive card to create an independent snapshot with its source. |
 | Organize the library | Edit title, text, category, tags, note and favorite; search covers all of those fields; filter by category, tag or favorites and sort by newest, oldest or title. |
 | Back up or restore the library | Export Markdown or JSON from the library page. Import a JSON export; when an item ID already exists, choose **Skip existing** or **Overwrite existing**. |
+| Browse curated packs | Open **Prompt library** → **Curated packs**. Six Chinese packs ship with the plugin; open one to search, copy prompts, or import one prompt / all / current results into **My library**. |
+| Update an imported pack copy | When a pack changes, untouched copies show **Update to latest**; edited copies show a notice and are kept as-is. |
 | Export | Open **Export** → Markdown or JSON for the currently filtered archive set. |
 | Open the source chat | Click **Open session**; DSH switches to that session. Scrolling to the exact message is not guaranteed in 0.1. |
 
@@ -86,6 +93,7 @@ After reloading, open **My prompts** (我的提示词) or **Prompt library** (�
 - Only the current DSH profile is covered. Cross-profile merging is intentionally out of scope for now.
 - Hiding only affects the plugin's view: session logs are never changed. A hidden session stays hidden for prompts sent later until you unhide it; prompt-level and session-level hiding are separate layers.
 - The prompt library is separate from the archive: saving a prompt copies its text and source metadata, but not its favorites, tags or notes. Editing or deleting a library item never changes session history.
+- Curated packs are Chinese-only, read-only and offline. Imported copies are ordinary editable library items; an untouched copy can follow pack updates, while an edited copy is never overwritten.
 - Prompt history may contain sensitive content. Everything stays local, but review exported files or screenshots before sharing them.
 
 ## Privacy and storage
@@ -94,6 +102,7 @@ After reloading, open **My prompts** (我的提示词) or **Prompt library** (�
 - **Derived index:** held in memory and rebuilt on start or Refresh.
 - **Annotations:** stored in DSH storage domain `dsh_my_prompt`, table `annotations` (normally under `~/.dsh/storages/dsh_my_prompt.json`). Prompt-level hidden flags live there too; hidden sessions live in the `hidden_sessions` table of the same domain.
 - **Prompt library:** stored in the same domain, table `library_items`; entries keep their own `category`, `tags`, `favorite`, `note` and optional `source`/`sourcePack` metadata. The library is separate from session logs.
+- **Curated packs:** static JSON files under `content/packs/`, shipped with the plugin; no network fetch. `sourcePack` on an imported copy stores the pack id, version, item id and content hash.
 - **Network:** the API is same-origin under `/dsh-my-prompt/api`, owner-authenticated, and performs no outbound requests.
 
 ## Development
@@ -112,8 +121,10 @@ index.js                     Host service: sync, live events, owner-only API, SS
 src/host/archive.js          Pure extraction, projection, search, filters, pagination
 src/host/annotations.js      Favorites/tags/notes and hidden-prompt rules
 src/host/library.js          Personal prompt library: validation, snapshots, search, import/export
+src/host/packs.js            Curated pack loader, validation, search and update hashes
 src/host/storage.js          DSH storage domain schema
 src/host/export.js           Markdown and JSON exporters
+content/packs/               Bundled Chinese prompt packs (read-only JSON)
 src/client/                  React pages, cards, icons, locale, styles, API helpers
 tests/                       node:test unit and HTTP integration tests
 ```
@@ -122,10 +133,11 @@ No runtime dependencies are loaded besides React from DSH's own module table. Th
 
 ## Status and roadmap
 
+- `0.3.0` — curated Chinese prompt packs: six offline packs, pack browsing/search, import into the library, update detection.
 - `0.2.0` — personal prompt library: create/edit/delete, archive snapshots, search and filters, JSON/Markdown export and JSON import with conflict choice.
 - `0.1.1` — hide prompts or whole sessions, restore them from the Hidden panel.
 - `0.1.0` — archive, search, one-click copy, favorites/tags/notes, export, live update.
-- Next: bundled curated prompt packs (`0.3`), richer search and batch tools (`0.4`), workflow integrations (`0.5`).
+- Next: richer search and batch tools (`0.4`), workflow integrations (`0.5`).
 
 See [ROADMAP.md](ROADMAP.md) for the planned module boundaries and what is intentionally out of scope. The project is not listed in `awesome-dsh-plugin` yet; the entry is prepared and the repository-age rule is the remaining gate.
 

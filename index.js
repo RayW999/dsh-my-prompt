@@ -23,6 +23,7 @@ import {
   applyLibraryPatch,
   createLibraryItem,
   findLibraryItemByPromptId,
+  findLibraryItemsBySourcePack,
   fromPrompt as libraryFromPrompt,
   libraryItemProblem,
   libraryItemView,
@@ -33,6 +34,15 @@ import {
   selectLibraryItems,
 } from './src/host/library.js'
 import { DOMAIN_SPEC } from './src/host/storage.js'
+import {
+  contentHash,
+  decorateLibraryItem,
+  loadPacksFromDirectory,
+  packDetail,
+  packSummaries,
+  pickPackItems,
+  sourcePackRef,
+} from './src/host/packs.js'
 
 /** Bundle row id. */
 export const name = 'dsh-my-prompt'
@@ -132,6 +142,7 @@ export function apply(ctx) {
   const annotations = new Map()
   const hiddenSessions = new Map()
   const library = new Map()
+  let packs = new Map()
   let annotationsTable = null
   let hiddenSessionsTable = null
   let libraryTable = null
@@ -318,6 +329,13 @@ export function apply(ctx) {
   }
 
   const initPromise = (async () => {
+    try {
+      const loaded = await loadPacksFromDirectory()
+      packs = loaded.packs
+      for (const warning of loaded.warnings) ctx.logger.warn(`dsh-my-prompt: 跳过精选提示词包：${warning}`)
+    } catch (error) {
+      ctx.logger.warn(`dsh-my-prompt: 读取精选提示词包失败：${errorMessage(error)}`)
+    }
     await openStorage()
     await syncAll()
     ready = true
@@ -520,8 +538,10 @@ export function apply(ctx) {
   }
 
   function libraryState(filters, page, pageSize) {
+    const state = queryLibrary(library, filters, page, pageSize)
     return {
-      ...queryLibrary(library, filters, page, pageSize),
+      ...state,
+      items: state.items.map(item => decorateLibraryItem(item, packs)),
       storageAvailable: libraryTable !== null,
       storageError,
     }
@@ -544,7 +564,7 @@ export function apply(ctx) {
     await libraryTable.put(item.id, item)
     library.set(item.id, libraryItemView(item))
     broadcast()
-    return { item: libraryItemView(item) }
+    return { item: decorateLibraryItem(libraryItemView(item), packs) }
   }
 
   async function updateLibraryEntry(id, body) {
@@ -560,7 +580,7 @@ export function apply(ctx) {
     await libraryTable.put(id, next)
     library.set(id, libraryItemView(next))
     broadcast()
-    return { item: libraryItemView(next) }
+    return { item: decorateLibraryItem(libraryItemView(next), packs) }
   }
 
   async function deleteLibraryEntry(id) {
@@ -632,6 +652,74 @@ export function apply(ctx) {
     return { imported, skipped, needsConflictChoice: false, conflicts: [], total: items.length }
   }
 
+  async function importLibraryFromPack(body) {
+    ensureLibraryStorage()
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new ApiError('invalid_pack_import', '请求内容格式不正确。', 400)
+    }
+    if (typeof body.packId !== 'string' || body.packId === '') {
+      throw new ApiError('invalid_pack_import', '缺少提示词包 ID。', 400)
+    }
+    if (body.update !== undefined && typeof body.update !== 'boolean') {
+      throw new ApiError('invalid_pack_import', 'update 必须是布尔值。', 400)
+    }
+    const pack = packs.get(body.packId)
+    if (!pack) throw new ApiError('not_found', '找不到这个精选提示词包。', 404)
+    let items
+    try {
+      items = pickPackItems(pack, body.itemIds)
+    } catch (error) {
+      throw new ApiError('invalid_pack_import', errorMessage(error), 400)
+    }
+    let created = 0
+    let updated = 0
+    let skipped = 0
+    let edited = 0
+    for (const packItem of items) {
+      const existingItems = findLibraryItemsBySourcePack(library, pack.id, packItem.id)
+      if (existingItems.length > 0) {
+        for (const existing of existingItems) {
+          if (body.update === true) {
+            if (contentHash(existing) === existing.sourcePack?.hash) {
+              const next = {
+                ...existing,
+                title: packItem.title,
+                text: packItem.text,
+                category: packItem.category,
+                tags: [...packItem.tags],
+                note: packItem.note,
+                updatedAt: Date.now(),
+                sourcePack: sourcePackRef(pack, packItem),
+              }
+              await libraryTable.put(existing.id, next)
+              library.set(existing.id, libraryItemView(next))
+              updated += 1
+            } else {
+              edited += 1
+              skipped += 1
+            }
+          } else {
+            skipped += 1
+          }
+        }
+        continue
+      }
+      const item = createLibraryItem({
+        title: packItem.title,
+        text: packItem.text,
+        category: packItem.category,
+        tags: packItem.tags,
+        note: packItem.note,
+      }, { now: Date.now() })
+      item.sourcePack = sourcePackRef(pack, packItem)
+      await libraryTable.put(item.id, item)
+      library.set(item.id, libraryItemView(item))
+      created += 1
+    }
+    if (created > 0 || updated > 0) broadcast()
+    return { created, updated, skipped, edited, total: items.length, packId: pack.id, packVersion: pack.version }
+  }
+
   // ------------------------------------------------------------- HTTP
 
   async function dispatch(method, sub, url, req, res) {
@@ -688,6 +776,12 @@ export function apply(ctx) {
       sendData(res, await libraryEntryFromPrompt(await readJson(req)))
       return
     }
+    if (sub === '/library/from-pack') {
+      if (method !== 'POST') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      await initPromise
+      sendData(res, await importLibraryFromPack(await readJson(req)))
+      return
+    }
     if (sub === '/library/export') {
       if (method !== 'GET') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
       await initPromise
@@ -729,6 +823,28 @@ export function apply(ctx) {
         return
       }
       throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+    }
+    if (sub === '/packs') {
+      if (method !== 'GET') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      await initPromise
+      sendData(res, { packs: packSummaries(packs) })
+      return
+    }
+    if (sub.startsWith('/packs/')) {
+      if (method !== 'GET') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      await initPromise
+      let id
+      try {
+        id = decodeURIComponent(sub.slice('/packs/'.length))
+      } catch {
+        throw new ApiError('invalid_pack_id', '提示词包 ID 格式不正确。', 400)
+      }
+      const pack = packs.get(id)
+      if (!pack) throw new ApiError('not_found', '找不到这个精选提示词包。', 404)
+      const q = (url.searchParams.get('q') ?? '').slice(0, 1000)
+      const category = (url.searchParams.get('category') ?? '').trim()
+      sendData(res, packDetail(pack, { q, category }))
+      return
     }
     if (sub === '/refresh') {
       if (method !== 'POST') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)

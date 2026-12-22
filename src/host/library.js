@@ -223,6 +223,19 @@ export function libraryItemView(item) {
   return view
 }
 
+export function findLibraryItemsBySourcePack(items, packId, itemId) {
+  const list = items instanceof Map ? items.values() : items
+  const found = []
+  for (const item of list) {
+    if (item.sourcePack?.id === packId && item.sourcePack?.itemId === itemId) found.push(item)
+  }
+  return found
+}
+
+export function findLibraryItemBySourcePack(items, packId, itemId) {
+  return findLibraryItemsBySourcePack(items, packId, itemId)[0] ?? null
+}
+
 export function findLibraryItemByPromptId(items, promptId) {
   const list = items instanceof Map ? items.values() : items
   for (const item of list) {

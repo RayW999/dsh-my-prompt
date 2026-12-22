@@ -14,11 +14,12 @@ Read `ROADMAP.md` before adding a feature (module boundaries and reserved storag
 - User organization data lives in the DSH storage domain `dsh_my_prompt`: `annotations` (favorites/tags/notes/hidden), `hidden_sessions`, and `library_items` (personal prompt library). Session data stays out of that file.
 - Copy puts the exact prompt text on the clipboard — never highlight markup, timestamps, tags or notes.
 - UI strings live in both `locale/en.json` and `locale/zh.json`, and in `src/client/locales.js`; keep the key sets in sync.
+- Curated prompt packs are Chinese-only static JSON under `content/packs/`, bundled offline. Imported copies keep `sourcePack` metadata + content hash; untouched copies can update, edited copies are never overwritten.
 - The UI is JSX built into the committed `client.js`. Rebuild after every client change.
 
 ## Verify
 
 - `npm run build` — rebuild `client.js` from `src/client/*.jsx`.
 - `npm run check` — manifest, locale, bundle and registration checks.
-- `npm test` — host unit + HTTP integration tests (31 at the 0.2.0 baseline). In the Windows DSH sandbox the test runner's child-process spawn fails with `EPERM`; run the same suite in-process with `node --test --test-isolation=none tests/*.test.mjs`.
-- Baseline: version 0.2.0 (2026-12-22), Node 24 / npm 11, only devDependency is esbuild.
+- `npm test` — host unit + HTTP integration tests (37 at the 0.3.0 baseline). In the Windows DSH sandbox the test runner's child-process spawn fails with `EPERM`; run the same suite in-process with `node --test --test-isolation=none tests/*.test.mjs`.
+- Baseline: version 0.3.0 (2026-12-22), Node 24 / npm 11, only devDependency is esbuild.
