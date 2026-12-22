@@ -12,7 +12,8 @@ All notable changes to this project are documented here.
 - History cards have one save action (`收藏` / `已收藏`) instead of both favorite and save-to-library. Tags, notes, categories and edits live only on saved copies; history stays read-only.
 - The library's favorite is now called **星标** to distinguish it from saving a prompt into the collection.
 - Saved prompts that came from history now include the source `seq` and a **Source chat** button. Curated packs use the same saved collection.
-- **Open-source curated prompts.** Replaced the 30 original prompts with 60 prompts (6 packs × 10) curated from the CC0-1.0 `CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN` collection (upstream `f/prompts.chat`). Packs carry source repository, URL, upstream, license and commit metadata; pack cards, details and saved copies display the source.
+- **Open-source prompt library.** Replaced the 30 original prompts with 8 open-source packs (2,243 entries): six curated 10-prompt packs, the full 2,172-prompt CC0-1.0 `CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN` collection (upstream `f/prompts.chat`), and an 11-prompt Apache-2.0 `langgptai/LangGPT` role pack. Packs carry source repository, URL, license and commit metadata; pack cards, details and saved copies display the source. Pack detail paginates 40 prompts at a time and searches/filters the whole pack.
+- `GET /packs/:id` now accepts `page` / `pageSize` and returns `matchedItemIds`, `page`, `pageSize` and `hasMore`; the library text limit is 100,000 characters so the two longest upstream prompts are included.
 
 ## [0.3.1] - 2026-12-22
 

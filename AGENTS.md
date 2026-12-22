@@ -15,12 +15,12 @@ Read `ROADMAP.md` before adding a feature (module boundaries and reserved storag
 - The workspace has one sidebar entry and three persistent tabs: My prompts (saved collection, default), Prompt history (read-only archive) and Curated. History cards have a single save action; organization metadata belongs only to saved copies.
 - Copy puts the exact prompt text on the clipboard — never highlight markup, timestamps, tags or notes.
 - UI strings live in both `locale/en.json` and `locale/zh.json`, and in `src/client/locales.js`; keep the key sets in sync.
-- Curated prompt packs are Chinese-only static JSON under `content/packs/`, bundled offline. They are curated from the CC0-1.0 `CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN` collection (upstream `f/prompts.chat`) and carry pack-level `source` metadata (repository, URL, upstream, license, author, commit) shown in the UI. Imported copies keep `sourcePack` metadata + content hash; untouched copies can update, edited copies are never overwritten.
+- Curated prompt packs are Chinese-only static JSON under `content/packs/`, bundled offline. They come from the CC0-1.0 `CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN` collection (upstream `f/prompts.chat`) and the Apache-2.0 `langgptai/LangGPT` repository, and carry pack-level `source` metadata (repository, URL, upstream when present, license, author, commit) shown in the UI. The full CC0 collection is bundled as `open-zh` (2172 items); pack detail paginates 40 at a time and returns `matchedItemIds` for filtered imports. Imported copies keep `sourcePack` metadata + content hash; untouched copies can update, edited copies are never overwritten.
 - The UI is JSX built into the committed `client.js`. Rebuild after every client change.
 
 ## Verify
 
 - `npm run build` — rebuild `client.js` from `src/client/*.jsx`.
 - `npm run check` — manifest, locale, bundle and registration checks.
-- `npm test` — host unit + HTTP integration tests (38 at the 0.4.0 baseline). In the Windows DSH sandbox the test runner's child-process spawn fails with `EPERM`; run the same suite in-process with `node --test --test-isolation=none tests/*.test.mjs`.
+- `npm test` — host unit + HTTP integration tests (39 at the 0.4.0 baseline). In the Windows DSH sandbox the test runner's child-process spawn fails with `EPERM`; run the same suite in-process with `node --test --test-isolation=none tests/*.test.mjs`.
 - Baseline: version 0.4.0 (2026-12-22), Node 24 / npm 11, only devDependency is esbuild.

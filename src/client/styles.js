@@ -353,6 +353,7 @@ button.mp-tag:hover { color: var(--dsw-alias-label-primary); border-color: var(-
 .mp-skeleton-short { width: 42%; }
 .mp-load-more-wrap { display: flex; justify-content: center; padding: 4px 0; }
 .mp-load-more { min-width: 150px; }
+.mp-pack-more { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0 4px; }
 .mp-end { padding: 7px 0 1px; text-align: center; font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .mp-footer { padding: 2px 8px 6px; text-align: center; font-size: 11px; line-height: 1.55; color: var(--dsw-alias-label-secondary); }
 

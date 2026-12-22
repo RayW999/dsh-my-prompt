@@ -14,7 +14,7 @@ import {
 import { parseTerms } from './archive.js'
 
 export const LIBRARY_TITLE_MAX = 200
-export const LIBRARY_TEXT_MAX = 50_000
+export const LIBRARY_TEXT_MAX = 100_000
 export const LIBRARY_CATEGORY_MAX = 40
 
 const ITEM_KEYS = new Set([

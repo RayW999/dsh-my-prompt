@@ -145,6 +145,7 @@ export function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
   const [selectedId, setSelectedId] = useState(null)
   const [detail, setDetail] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
+  const [detailLoadingMore, setDetailLoadingMore] = useState(false)
   const [detailError, setDetailError] = useState('')
   const [detailReloadKey, setDetailReloadKey] = useState(0)
   const [queryInput, setQueryInput] = useState('')
@@ -185,11 +186,13 @@ export function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
       setDetail(null)
       setDetailError('')
       setDetailLoading(false)
+      setDetailLoadingMore(false)
       return undefined
     }
     let active = true
     const seq = ++requestSeq.current
     setDetailLoading(true)
+    setDetailLoadingMore(false)
     setDetailError('')
     apiGetPack(selectedId, { q: query, category })
       .then(result => {
@@ -210,6 +213,7 @@ export function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
     setSelectedId(packId)
     setDetail(null)
     setDetailError('')
+    setDetailLoadingMore(false)
     setQueryInput('')
     setQuery('')
     setCategory('')
@@ -219,6 +223,7 @@ export function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
     setSelectedId(null)
     setDetail(null)
     setDetailError('')
+    setDetailLoadingMore(false)
     setQueryInput('')
     setQuery('')
     setCategory('')
@@ -251,6 +256,25 @@ export function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
       showToast(importError?.message || t('packImportFailed'), 'error')
     } finally {
       setImportingKey(null)
+    }
+  }
+
+  async function loadMoreDetail() {
+    if (!detail || detailLoadingMore || !detail.hasMore || selectedId === null) return
+    const seq = requestSeq.current
+    setDetailLoadingMore(true)
+    try {
+      const next = await apiGetPack(selectedId, { q: query, category, page: detail.page + 1 })
+      if (seq !== requestSeq.current) return
+      setDetail(current => (
+        current && current.page === detail.page
+          ? { ...next, items: [...current.items, ...next.items] }
+          : current
+      ))
+    } catch (loadError) {
+      if (seq === requestSeq.current) showToast(loadError?.message || t('packErrorTitle'), 'error')
+    } finally {
+      if (seq === requestSeq.current) setDetailLoadingMore(false)
     }
   }
 
@@ -329,7 +353,7 @@ export function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
     ? [{ name: category, count: 0 }, ...categories]
     : categories
   const hasFilters = query !== '' || category !== ''
-  const filteredIds = detail ? detail.items.map(item => item.id) : []
+  const filteredIds = detail ? (detail.matchedItemIds || detail.items.map(item => item.id)) : []
 
   return (
     <div className="mp-pack-browser">
@@ -477,6 +501,19 @@ export function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
               ))}
             </div>
           )}
+          {detail.hasMore ? (
+            <div className="mp-pack-more">
+              <button
+                type="button"
+                className="mp-btn"
+                disabled={detailLoadingMore}
+                onClick={() => void loadMoreDetail()}
+              >
+                {detailLoadingMore ? t('loadingMore') : t('loadMore')}
+              </button>
+              <span className="mp-muted">{t('packShownCount').replace('{shown}', String(detail.items.length)).replace('{total}', String(detail.total))}</span>
+            </div>
+          ) : null}
         </>
       ) : null}
     </div>

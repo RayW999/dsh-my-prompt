@@ -62,7 +62,7 @@ test('rejects missing fields, overlong fields and unknown keys', () => {
   assert.throws(() => createLibraryItem({ title: '   ', text: 'y' }), /title is required/)
   assert.throws(() => createLibraryItem({ title: 'x', text: '   ' }), /text is required/)
   assert.throws(() => createLibraryItem({ title: 'x'.repeat(201), text: 'y' }), /at most 200/)
-  assert.throws(() => createLibraryItem({ title: 'x', text: 'y'.repeat(50_001) }), /at most 50000/)
+  assert.throws(() => createLibraryItem({ title: 'x', text: 'y'.repeat(100_001) }), /at most 100000/)
   assert.throws(() => createLibraryItem({ title: 'x', text: 'y', category: 'c'.repeat(41) }), /at most 40/)
   assert.throws(() => createLibraryItem({ title: 'x', text: 'y', note: 'n'.repeat(4001) }), /at most 4000/)
   assert.throws(() => createLibraryItem({ title: 'x', text: 'y', tags: Array.from({ length: 13 }, (_, i) => `t${i}`) }), /at most 12 tags/)

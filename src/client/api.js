@@ -145,6 +145,8 @@ export async function apiGetPack(id, filters = {}) {
   const params = new URLSearchParams()
   if (filters.q) params.set('q', filters.q)
   if (filters.category) params.set('category', filters.category)
+  if (filters.page) params.set('page', String(filters.page))
+  if (filters.pageSize) params.set('pageSize', String(filters.pageSize))
   const query = params.toString()
   return requestJson(`${API}/packs/${encodeURIComponent(id)}${query ? `?${query}` : ''}`)
 }

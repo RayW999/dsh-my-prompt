@@ -18,15 +18,20 @@ const { packs } = loaded
 
 test('loads the bundled Chinese packs in the expected order', () => {
   assert.deepEqual(loaded.warnings, [])
-  assert.equal(packs.size, 6)
+  assert.equal(packs.size, 8)
   assert.deepEqual(packSummaries(packs).map(pack => pack.id), [
     'writing-zh', 'work-zh', 'learning-zh', 'code-zh', 'role-zh', 'template-zh',
+    'open-zh', 'langgpt-zh',
   ])
+  const expectedCounts = {
+    'writing-zh': 10, 'work-zh': 10, 'learning-zh': 10, 'code-zh': 10,
+    'role-zh': 10, 'template-zh': 10, 'open-zh': 2172, 'langgpt-zh': 11,
+  }
   for (const pack of packs.values()) {
     assert.equal(pack.language, 'zh')
-    assert.equal(pack.items.length, 10)
-    assert.equal(pack.source.repository, 'CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN')
-    assert.equal(pack.source.license, 'CC0-1.0')
+    assert.equal(pack.items.length, expectedCounts[pack.id])
+    assert.ok(pack.source.repository.length > 0)
+    assert.ok(pack.source.license.length > 0)
     assert.match(pack.source.url, /^https:\/\/github\.com\//)
     assert.equal(packProblem(pack), null)
     for (const item of pack.items) {
@@ -35,6 +40,11 @@ test('loads the bundled Chinese packs in the expected order', () => {
       assert.ok(item.tags.length > 0)
     }
   }
+  assert.equal(packs.get('writing-zh').source.repository, 'CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN')
+  assert.equal(packs.get('writing-zh').source.license, 'CC0-1.0')
+  assert.equal(packs.get('open-zh').source.repository, 'CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN')
+  assert.equal(packs.get('langgpt-zh').source.repository, 'langgptai/LangGPT')
+  assert.equal(packs.get('langgpt-zh').source.license, 'Apache-2.0')
 })
 
 test('rejects malformed packs', () => {
@@ -82,6 +92,28 @@ test('pack detail filters title, text, note, tags and category', () => {
   const none = packDetail(pack, { q: '不存在的关键词' })
   assert.equal(none.total, 0)
   assert.equal(none.categories.length, full.categories.length)
+})
+
+test('paginates large packs and returns all matched ids for import', () => {
+  const open = packs.get('open-zh')
+  const first = packDetail(open, { pageSize: 40 })
+  assert.equal(first.total, 2172)
+  assert.equal(first.items.length, 40)
+  assert.equal(first.page, 1)
+  assert.equal(first.pageSize, 40)
+  assert.equal(first.hasMore, true)
+  assert.equal(first.matchedItemIds.length, 2172)
+  const last = packDetail(open, { pageSize: 100, page: 22 })
+  assert.equal(last.items.length, 72)
+  assert.equal(last.hasMore, false)
+  const filtered = packDetail(open, { q: '苏格拉底', pageSize: 5 })
+  assert.ok(filtered.total > 0)
+  assert.equal(filtered.matchedItemIds.length, filtered.total)
+  assert.ok(filtered.items.length <= 5)
+  const byCategory = packDetail(open, { category: '写作与表达', pageSize: 100 })
+  assert.ok(byCategory.total > 0)
+  assert.ok(byCategory.items.every(item => item.category === '写作与表达'))
+  assert.equal(byCategory.matchedItemIds.length, byCategory.total)
 })
 
 test('decorates library items with up-to-date, updateAvailable and edited states', () => {

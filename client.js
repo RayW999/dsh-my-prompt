@@ -271,6 +271,8 @@ async function apiGetPack(id, filters = {}) {
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
   if (filters.category) params.set("category", filters.category);
+  if (filters.page) params.set("page", String(filters.page));
+  if (filters.pageSize) params.set("pageSize", String(filters.pageSize));
   const query = params.toString();
   return requestJson(`${API}/packs/${encodeURIComponent(id)}${query ? `?${query}` : ""}`);
 }
@@ -1010,6 +1012,7 @@ function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
   const [selectedId, setSelectedId] = (0, import_react6.useState)(null);
   const [detail, setDetail] = (0, import_react6.useState)(null);
   const [detailLoading, setDetailLoading] = (0, import_react6.useState)(false);
+  const [detailLoadingMore, setDetailLoadingMore] = (0, import_react6.useState)(false);
   const [detailError, setDetailError] = (0, import_react6.useState)("");
   const [detailReloadKey, setDetailReloadKey] = (0, import_react6.useState)(0);
   const [queryInput, setQueryInput] = (0, import_react6.useState)("");
@@ -1046,11 +1049,13 @@ function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
       setDetail(null);
       setDetailError("");
       setDetailLoading(false);
+      setDetailLoadingMore(false);
       return void 0;
     }
     let active = true;
     const seq = ++requestSeq.current;
     setDetailLoading(true);
+    setDetailLoadingMore(false);
     setDetailError("");
     apiGetPack(selectedId, { q: query, category }).then((result) => {
       if (active && seq === requestSeq.current) setDetail(result);
@@ -1068,6 +1073,7 @@ function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
     setSelectedId(packId);
     setDetail(null);
     setDetailError("");
+    setDetailLoadingMore(false);
     setQueryInput("");
     setQuery("");
     setCategory("");
@@ -1076,6 +1082,7 @@ function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
     setSelectedId(null);
     setDetail(null);
     setDetailError("");
+    setDetailLoadingMore(false);
     setQueryInput("");
     setQuery("");
     setCategory("");
@@ -1108,13 +1115,27 @@ function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
       setImportingKey(null);
     }
   }
+  async function loadMoreDetail() {
+    if (!detail || detailLoadingMore || !detail.hasMore || selectedId === null) return;
+    const seq = requestSeq.current;
+    setDetailLoadingMore(true);
+    try {
+      const next = await apiGetPack(selectedId, { q: query, category, page: detail.page + 1 });
+      if (seq !== requestSeq.current) return;
+      setDetail((current) => current && current.page === detail.page ? { ...next, items: [...current.items, ...next.items] } : current);
+    } catch (loadError) {
+      if (seq === requestSeq.current) showToast(loadError?.message || t("packErrorTitle"), "error");
+    } finally {
+      if (seq === requestSeq.current) setDetailLoadingMore(false);
+    }
+  }
   if (selectedId === null) {
     return /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-browser" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-main-head" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-main-heading" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-kicker" }, t("libraryTabPacks")), /* @__PURE__ */ import_react6.default.createElement("h2", { className: "mp-main-title" }, t("packsListTitle"))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-result-meta" }, packs.length > 0 ? /* @__PURE__ */ import_react6.default.createElement("span", null, t("packCount").replace("{n}", String(packs.length))) : null, /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "mp-btn mp-btn-ghost", onClick: () => setListReloadKey((key) => key + 1), title: t("refresh") }, /* @__PURE__ */ import_react6.default.createElement(RefreshIcon, { size: 16, className: listLoading ? "mp-spin" : "" }), /* @__PURE__ */ import_react6.default.createElement("span", null, t("refresh"))))), listLoading && packs.length === 0 ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-muted mp-library-loading" }, t("loading")) : null, listError !== "" ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-banner mp-banner-error", role: "alert" }, /* @__PURE__ */ import_react6.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("strong", null, t("packErrorTitle")), /* @__PURE__ */ import_react6.default.createElement("p", null, listError)), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setListReloadKey((key) => key + 1) }, t("retry"))) : null, !listLoading && listError === "" && packs.length === 0 ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-empty" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react6.default.createElement(InboxIcon, { size: 26 })), /* @__PURE__ */ import_react6.default.createElement("h3", { className: "mp-empty-title" }, t("packEmptyTitle")), /* @__PURE__ */ import_react6.default.createElement("p", { className: "mp-empty-body" }, t("packEmptyBody"))) : null, packs.length > 0 ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-grid" }, packs.map((pack) => /* @__PURE__ */ import_react6.default.createElement("article", { className: "mp-pack-card", key: pack.id }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-card-head" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react6.default.createElement(SparkIcon, { size: 21 })), /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-card-main" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-kicker" }, pack.category, " · ", t("packItemCount").replace("{n}", String(pack.itemCount)), " · ", t("packVersion").replace("{version}", pack.version)), /* @__PURE__ */ import_react6.default.createElement("h3", { className: "mp-pack-title" }, pack.name), /* @__PURE__ */ import_react6.default.createElement("p", { className: "mp-pack-desc" }, pack.description))), pack.tags.length > 0 ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-card-tags" }, pack.tags.map((tag) => /* @__PURE__ */ import_react6.default.createElement("span", { className: "mp-tag", key: tag }, tag))) : null, /* @__PURE__ */ import_react6.default.createElement(PackSource, { source: pack.source, t }), /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-card-actions" }, /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => openPack(pack.id) }, /* @__PURE__ */ import_react6.default.createElement(LibraryIcon, { size: 16 }), /* @__PURE__ */ import_react6.default.createElement("span", null, t("packOpen"))))))) : null);
   }
   const categories = detail?.categories || [];
   const categoryOptions = category && !categories.some((option) => option.name === category) ? [{ name: category, count: 0 }, ...categories] : categories;
   const hasFilters = query !== "" || category !== "";
-  const filteredIds = detail ? detail.items.map((item) => item.id) : [];
+  const filteredIds = detail ? detail.matchedItemIds || detail.items.map((item) => item.id) : [];
   return /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-browser" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-main-head" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-main-heading" }, /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "mp-link-btn mp-pack-back", onClick: closePack }, "← ", t("packBack")), detail ? /* @__PURE__ */ import_react6.default.createElement(import_react6.default.Fragment, null, /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-kicker" }, detail.category, " · ", t("packVersion").replace("{version}", detail.version)), /* @__PURE__ */ import_react6.default.createElement("h2", { className: "mp-main-title" }, detail.name)) : /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-kicker" }, t("libraryTabPacks"))), detail ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-result-meta" }, /* @__PURE__ */ import_react6.default.createElement(
     "button",
     {
@@ -1202,7 +1223,16 @@ function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
       },
       onCategoryClick: (nextCategory) => setCategory((current) => current === nextCategory ? "" : nextCategory)
     }
-  )))) : null);
+  ))), detail.hasMore ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "mp-pack-more" }, /* @__PURE__ */ import_react6.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-btn",
+      disabled: detailLoadingMore,
+      onClick: () => void loadMoreDetail()
+    },
+    detailLoadingMore ? t("loadingMore") : t("loadMore")
+  ), /* @__PURE__ */ import_react6.default.createElement("span", { className: "mp-muted" }, t("packShownCount").replace("{shown}", String(detail.items.length)).replace("{total}", String(detail.total)))) : null) : null);
 }
 
 // src/client/LibraryApp.jsx
@@ -1993,6 +2023,7 @@ button.mp-tag:hover { color: var(--dsw-alias-label-primary); border-color: var(-
 .mp-skeleton-short { width: 42%; }
 .mp-load-more-wrap { display: flex; justify-content: center; padding: 4px 0; }
 .mp-load-more { min-width: 150px; }
+.mp-pack-more { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0 4px; }
 .mp-end { padding: 7px 0 1px; text-align: center; font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .mp-footer { padding: 2px 8px 6px; text-align: center; font-size: 11px; line-height: 1.55; color: var(--dsw-alias-label-secondary); }
 
@@ -2759,6 +2790,7 @@ var zh = {
   sessionLabel: "当前会话",
   promptsCount: "{n} 条提示词",
   matchedCount: "匹配 {n} 条",
+  packShownCount: "已显示 {shown} / {total} 条",
   showingMatched: "匹配 {n} / 共 {total} 条",
   loadMore: "加载更多",
   loadingMore: "加载中…",
@@ -3005,6 +3037,7 @@ var en = {
   sessionLabel: "Current session",
   promptsCount: "{n} prompts",
   matchedCount: "{n} matches",
+  packShownCount: "Showing {shown} of {total}",
   showingMatched: "{n} of {total} prompts",
   loadMore: "Load more",
   loadingMore: "Loading…",

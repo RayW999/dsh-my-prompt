@@ -917,7 +917,9 @@ export function apply(ctx) {
       if (!pack) throw new ApiError('not_found', '找不到这个精选提示词包。', 404)
       const q = (url.searchParams.get('q') ?? '').slice(0, 1000)
       const category = (url.searchParams.get('category') ?? '').trim()
-      sendData(res, packDetail(pack, { q, category }))
+      const page = url.searchParams.get('page') ?? undefined
+      const pageSize = url.searchParams.get('pageSize') ?? undefined
+      sendData(res, packDetail(pack, { q, category, page, pageSize }))
       return
     }
     if (sub === '/refresh') {

@@ -246,11 +246,23 @@ function matchesPackItem(item, filters, lowerTerms) {
 export function packDetail(pack, filters = {}) {
   const terms = parseTerms(typeof filters.q === 'string' ? filters.q : '')
   const lowerTerms = terms.map(term => term.toLowerCase())
-  const items = pack.items.filter(item => matchesPackItem(item, filters, lowerTerms)).map(packItemView)
+  const matched = pack.items.filter(item => matchesPackItem(item, filters, lowerTerms))
+  const requestedSize = Number(filters.pageSize)
+  const pageSize = Number.isFinite(requestedSize) && requestedSize > 0
+    ? Math.min(100, Math.floor(requestedSize))
+    : 40
+  const requestedPage = Number(filters.page)
+  const page = Number.isFinite(requestedPage) && requestedPage > 0 ? Math.floor(requestedPage) : 1
+  const start = (page - 1) * pageSize
+  const items = matched.slice(start, start + pageSize).map(packItemView)
   return {
     ...packSummary(pack),
     items,
-    total: items.length,
+    total: matched.length,
+    matchedItemIds: matched.map(item => item.id),
+    page,
+    pageSize,
+    hasMore: start + items.length < matched.length,
     ...packFacets(pack),
   }
 }
