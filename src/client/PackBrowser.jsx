@@ -120,7 +120,7 @@ function importSummary(t, result) {
   return parts.length > 0 ? parts.join(' · ') : t('packImportedNothing')
 }
 
-export function PackBrowser({ t, showToast, onLibraryChanged }) {
+export function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
   const [packs, setPacks] = useState([])
   const [listLoading, setListLoading] = useState(true)
   const [listError, setListError] = useState('')
@@ -144,7 +144,10 @@ export function PackBrowser({ t, showToast, onLibraryChanged }) {
     setListError('')
     apiGetPacks()
       .then(result => {
-        if (active) setPacks(result.packs || [])
+        if (!active) return
+        const nextPacks = result.packs || []
+        setPacks(nextPacks)
+        onCountChange?.(nextPacks.length)
       })
       .catch(loadError => {
         if (active) setListError(loadError?.message || t('packErrorTitle'))
@@ -153,7 +156,7 @@ export function PackBrowser({ t, showToast, onLibraryChanged }) {
         if (active) setListLoading(false)
       })
     return () => { active = false }
-  }, [listReloadKey, t])
+  }, [listReloadKey, t, onCountChange])
 
   useEffect(() => {
     const timer = setTimeout(() => setQuery(queryInput.trim()), 250)
@@ -438,7 +441,7 @@ export function PackBrowser({ t, showToast, onLibraryChanged }) {
               ) : null}
             </div>
           ) : (
-            <div className={`mp-card-list${detailLoading ? ' is-refreshing' : ''}`}>
+            <div className={`mp-card-list mp-card-grid-pack${detailLoading ? ' is-refreshing' : ''}`}>
               {detail.items.map(item => (
                 <PackItemCard
                   key={item.id}

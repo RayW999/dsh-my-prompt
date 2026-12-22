@@ -32,14 +32,15 @@ Synthetic demo data, rendered from the real plugin UI in an isolated local harne
 - **Adds one-click copy everywhere** — every prompt card has an always-visible Copy button that copies the complete original text (newlines, whitespace, code and punctuation preserved), not the timestamp, tags or UI chrome.
 - **One saved collection for everything you keep** — save prompts from history, from curated packs, or create your own; then edit title/text, categorize, tag, star, add notes, search, export/import JSON. The old library and archive favorites are merged; legacy favorites/tags/notes migrate automatically at startup.
 - **Hides noise without touching sessions** — hide a single prompt or a whole session; hidden items stay out of lists, search, stats and exports until restored from the Hidden panel. Hidden sessions keep new prompts hidden too.
-- **Three persistent tabs** — **My prompts** (saved collection, the default home), **History** (read-only archive) and **Curated prompts**. History cards have one **Save** action; tags, notes, categories and edits live on the saved copy, not on history.
+- **Three prominent tabs** — **My prompts** (saved collection, the default home), **History** (read-only archive) and **Curated prompts** — as large icon cards with descriptions, count badges and a strong active state. History cards have one **Save** action; tags, notes, categories and edits live on the saved copy, not on history.
+- **Dense responsive layout** — saved prompts use a 3-column masonry grid, history uses a 2-column card wall beside the session rail, pack lists use 3 columns and pack details 2; narrow screens collapse to one column.
 - **Ships curated Chinese prompt packs** — six read-only packs (30 prompts) bundled offline under `content/packs/`, with pack search, copy and save into My prompts. Untouched copies can be updated when a pack changes; edited copies are kept.
 - **Exports** the current filtered archive or saved-collection result as Markdown or JSON.
 - **Stays local**: no network calls, no telemetry, no model requests. Session logs are read-only; saved prompts, hidden state and annotations live in the plugin's own DSH storage domain.
 
 ## Install
 
-> Status: 0.4.0, developed and tested against DSH `0.3.0-rc.4` on Windows. Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). Published on npm as [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) (0.4.0).
+> Status: 0.4.0 (awaiting acceptance; npm latest is 0.3.1), developed and tested against DSH `0.3.0-rc.4` on Windows. Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). Published on npm as [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) (0.3.1).
 
 ### From npm
 
@@ -52,7 +53,7 @@ dsh plugin --profile desktop add dsh-my-prompt
 You can also install it from DSH's plugin manager. If the newest release is not picked up yet (pnpm ignores versions published in the last 24 hours), pin the version:
 
 ```sh
-dsh plugin --profile desktop add dsh-my-prompt@0.4.0
+dsh plugin --profile desktop add dsh-my-prompt@0.3.1
 ```
 
 ### From a local checkout
@@ -64,7 +65,7 @@ Requirements:
 - DSH with the `sessionQuery` and `webServer` services (included in the standard web/desktop profile).
 - `storageDomain` for saved prompts, hidden state and annotations. Without it, browsing/search/copy/export still work; saving and organizing controls become read-only with a visible notice.
 
-After reloading, open **My prompts** (我的提示词) from the sidebar — it is the only sidebar entry. The page opens on **My prompts** (your saved collection) and keeps three tabs visible: **My prompts**, **History** and **Curated**. History cards have a single **Save** action; saved prompts have **Open source session** when they came from a conversation. History updates from live session events; **Refresh** performs a full rescan. On first start, legacy archive favorites, tags and notes are migrated into saved prompts automatically.
+After reloading, open **My prompts** (我的提示词) from the sidebar — it is the only sidebar entry. The page opens on **My prompts** (your saved collection) and keeps three tabs visible: **My prompts**, **History** and **Curated**. History cards have a single **Save** action; saved prompts have **Source chat** when they came from a conversation. History updates from live session events; **Refresh** performs a full rescan. On first start, legacy archive favorites, tags and notes are migrated into saved prompts automatically.
 
 ## Using it
 
@@ -82,7 +83,7 @@ After reloading, open **My prompts** (我的提示词) from the sidebar — it i
 | Browse curated prompts | Open **Curated**. Six Chinese packs ship with the plugin; open one to search, copy prompts, or save one prompt / all / current results into **My prompts**. |
 | Update a saved curated prompt | When a pack changes, untouched copies show **Update to latest**; edited copies show a notice and are kept as-is. |
 | Export history | In **History**, use **Export** → Markdown or JSON for the currently filtered archive set. |
-| Open the source chat | History cards have **Open session**; saved prompts from history have **Open source session**. DSH opens the conversation. Jumping to the exact message is planned for a future DSH API and not guaranteed yet. |
+| Open the source chat | History cards have **Open session**; saved prompts from history have **Source chat**. DSH opens the conversation. Jumping to the exact message is planned for a future DSH API and not guaranteed yet. |
 
 ### Good to know
 

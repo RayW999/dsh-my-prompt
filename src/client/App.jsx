@@ -73,6 +73,8 @@ export function App({ t, openSession, initialView = 'library' }) {
   const [copiedId, setCopiedId] = useState(null)
   const [hiddenOpen, setHiddenOpen] = useState(false)
   const [view, setView] = useState(initialView)
+  const [libraryCount, setLibraryCount] = useState(null)
+  const [packCount, setPackCount] = useState(null)
 
   const searchRef = useRef(null)
   const requestSeq = useRef(0)
@@ -415,8 +417,12 @@ export function App({ t, openSession, initialView = 'library' }) {
             className={`mp-tab${view === 'library' ? ' is-active' : ''}`}
             onClick={() => setView('library')}
           >
-            <LibraryIcon size={16} />
-            <span>{t('libraryTabMine')}</span>
+            <span className="mp-tab-icon" aria-hidden="true"><LibraryIcon size={21} /></span>
+            <span className="mp-tab-copy">
+              <span className="mp-tab-label">{t('libraryTabMine')}</span>
+              <span className="mp-tab-desc">{t('libraryTabMineHint')}</span>
+            </span>
+            {libraryCount !== null ? <span className="mp-tab-count">{libraryCount}</span> : null}
           </button>
           <button
             type="button"
@@ -425,8 +431,12 @@ export function App({ t, openSession, initialView = 'library' }) {
             className={`mp-tab${view === 'archive' ? ' is-active' : ''}`}
             onClick={() => setView('archive')}
           >
-            <InboxIcon size={16} />
-            <span>{t('archiveTab')}</span>
+            <span className="mp-tab-icon" aria-hidden="true"><InboxIcon size={21} /></span>
+            <span className="mp-tab-copy">
+              <span className="mp-tab-label">{t('archiveTab')}</span>
+              <span className="mp-tab-desc">{t('archiveTabHint')}</span>
+            </span>
+            {data ? <span className="mp-tab-count">{data.stats.totalPrompts}</span> : null}
           </button>
           <button
             type="button"
@@ -435,8 +445,12 @@ export function App({ t, openSession, initialView = 'library' }) {
             className={`mp-tab${view === 'packs' ? ' is-active' : ''}`}
             onClick={() => setView('packs')}
           >
-            <SparkIcon size={16} />
-            <span>{t('libraryTabPacks')}</span>
+            <span className="mp-tab-icon" aria-hidden="true"><SparkIcon size={21} /></span>
+            <span className="mp-tab-copy">
+              <span className="mp-tab-label">{t('libraryTabPacks')}</span>
+              <span className="mp-tab-desc">{t('libraryTabPacksHint')}</span>
+            </span>
+            {packCount !== null ? <span className="mp-tab-count">{packCount}</span> : null}
           </button>
         </div>
 
@@ -661,7 +675,7 @@ export function App({ t, openSession, initialView = 'library' }) {
             ) : null}
 
             {hasItems ? (
-              <div className={`mp-card-list${loading ? ' is-refreshing' : ''}`}>
+              <div className={`mp-card-list mp-card-grid-history${loading ? ' is-refreshing' : ''}`}>
                 {items.map(item => (
                   <PromptCard
                     key={item.id}
@@ -699,6 +713,8 @@ export function App({ t, openSession, initialView = 'library' }) {
             view={view}
             onNavigate={setView}
             onOpenSession={openSession}
+            onCountChange={setLibraryCount}
+            onPackCountChange={setPackCount}
           />
         )}
 

@@ -28,7 +28,7 @@ import { copyText, downloadText, fileTimestamp, isEditableTarget, shortcutLabel 
 const PAGE_SIZE = 40
 const EMPTY_STATS = { total: 0, favorites: 0, categories: 0, tags: 0 }
 
-export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession }) {
+export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession, onCountChange, onPackCountChange }) {
   const [queryInput, setQueryInput] = useState('')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
@@ -310,6 +310,10 @@ export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession }) {
   const libraryEmpty = showEmptyState && data.total === 0 && !hasActiveFilters
   const storageAvailable = data?.storageAvailable !== false
 
+  useEffect(() => {
+    if (data) onCountChange?.(data.total)
+  }, [data, onCountChange])
+
   return (
     <div className="mp-library-view">
       {view === 'library' ? (
@@ -556,7 +560,7 @@ export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession }) {
         ) : null}
 
         {hasItems ? (
-          <div className={`mp-card-list${loading ? ' is-refreshing' : ''}`}>
+          <div className={`mp-card-list mp-card-grid-saved${loading ? ' is-refreshing' : ''}`}>
             {items.map(item => (
               <LibraryCard
                 key={item.id}
@@ -594,6 +598,7 @@ export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession }) {
             t={t}
             showToast={showToast}
             onLibraryChanged={() => setReloadKey(key => key + 1)}
+            onCountChange={onPackCountChange}
           />
         )}
 
