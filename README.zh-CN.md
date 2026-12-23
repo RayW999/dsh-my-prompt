@@ -52,7 +52,7 @@
 
 ## 安装
 
-> 当前开发版本 `0.4.0`（待验收，npm 最新为 `0.3.1`），在 Windows 上针对 DSH `0.3.0-rc.4` 开发和验证。代码仓库：[RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt)。已发布到 npm：[`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt)（0.3.1）。
+> 当前版本 `0.4.0`（已发布到 npm，最新为 `0.4.0`），在 Windows 上针对 DSH `0.3.0-rc.4` 开发和验证。代码仓库：[RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt)。已发布到 npm：[`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt)（0.4.0）。
 
 ### 从 npm 安装
 
@@ -65,7 +65,7 @@ dsh plugin --profile desktop add dsh-my-prompt
 也可以在 DSH 的插件管理器里安装。如果刚发布的版本还没被选到（pnpm 会忽略发布未满 24 小时的版本），请指定版本号：
 
 ```sh
-dsh plugin --profile desktop add dsh-my-prompt@0.3.1
+dsh plugin --profile desktop add dsh-my-prompt@0.4.0
 ```
 
 ### 从本地目录安装
@@ -152,7 +152,7 @@ tests/                       node:test 单元测试和 HTTP 集成测试
 - `0.1.0`：历史归档、搜索、一键复制、收藏/标签/备注、导出、实时更新。
 - 下一步：导入许可证允许的开源提示词仓库（逐条保留来源和许可证）、更丰富的检索与批量操作（0.5）、工作流集成（0.6）。
 
-具体模块边界、预留字段与社区投稿前检查见 [ROADMAP.md](ROADMAP.md)。代码仓库已经建立；截图与 awesome 投稿条目已准备好，本插件尚未提交到 `awesome-dsh-plugin`（需等仓库创建满 1 天）。
+具体模块边界、预留字段与社区投稿前检查见 [ROADMAP.md](ROADMAP.md)。本插件已收录进 [`awesome-dsh-plugin`](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25613)（2026-12-22 合并）。
 
 ## 许可证
 

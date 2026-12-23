@@ -1,7 +1,18 @@
 # 发布与社区收录检查清单
 
-最近更新：2026-12-22 13:15 +08:00。版本 `0.3.1`，DSH `0.3.0-rc.4`，Node 24 / npm 11。
+最近更新：2026-12-23 14:18 +08:00。版本 `0.4.0`（npm `latest`），DSH `0.3.0-rc.4`，Node 24 / npm 11。
 功能边界见 [AGENTS.md](../AGENTS.md)，路线见 [ROADMAP.md](../ROADMAP.md)。
+
+## 0.4.0（2026-12-23，npm 已发布）
+
+- **npm 已发布**：`dsh-my-prompt@0.4.0` 于 **2026-12-23T06:16:11.820Z**（北京时间 14:16:11）上线，`dist-tags.latest` = `0.4.0`。
+  - Tarball：`https://registry.npmjs.org/dsh-my-prompt/-/dsh-my-prompt-0.4.0.tgz`（5,202,010 bytes / 69 files；unpacked 9,525,866 bytes；shasum `40ef32d63e6267a2055f4a146942b8e064f42d74`）。
+  - 下载解包验证：`node scripts/check.mjs` 通过（26 files / 301 locale keys / 278 refs / client 257,241 bytes）；`node --test --test-isolation=none tests/*.test.mjs` **44/44 通过**。
+  - 干净 profile：临时 `DSH_HOME`，`dsh plugin --profile web add dsh-my-prompt@0.4.0` 成功（pnpm 11.28.5，3.1s）；`dsh --profile web --dump-config` 出现 `dsh-my-prompt`。
+  - 发布过程：npm CLI 登录过期后先用 `npm login --auth-type=web` 重新登录为 `hidewellray`；再发起 `npm publish --access public`，在浏览器完成 **Use security key** 确认；registry 约 2 分钟后可查。两份 README 的安装说明已更新为 `@0.4.0`。
+- 0.4.0 功能：统一“我的提示词”收藏集合与三标签工作台；8 个开源中文包（2243 条）；输入框多轮优化（整理师改写 → 审稿人自审，自研 JSON 协议，三轮方向 `tight` / `concrete` / `verify`，逐轮 diff）；输入框“提示词”菜单（搜索/筛选/排序/分页，替换或追加）。
+- **awesome-dsh-plugin 已收录**：PR [#25613](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25613) 于 2026-12-22T19:47:07Z 被 `fkysly` 合并；`Submission gate` 与 `check` 均为 success；upstream `data/plugins/RayW999__dsh-my-prompt.yml` 可访问（HTTP 200）。PR 只新增该条目文件，fork 内 README 生成校验通过（16871 entries）。
+- 仍需处理：SkillPie 精选提交（`local/skillpie-entry.json` 已准备；Fork `skillpie/dsh-plugins`，在 `dsh-plugins-plugin/plugins.json` 增加条目后提 PR）。
 
 ## 已完成
 
@@ -27,11 +38,10 @@
 
 ## 仍待办
 
-### awesome-dsh-plugin：等仓库满 1 天
+### awesome-dsh-plugin：已收录（PR #25613 已合并）
 
-- 最早可投稿时间：**2026-12-22T15:55:28Z**，即北京时间 **2026-12-22 23:55:28**。现在还不能开 PR。
-- 一个 PR 只新增一个文件：`data/plugins/RayW999__dsh-my-prompt.yml`；不要手改 README，不要加 `npm:` 字段，不要动其他条目。
-- 已通过本地 `validateEntries` 的草稿：
+- 合并时间：2026-12-22T19:47:07Z（北京时间 2026-12-23 03:47:07）；合并人 `fkysly`；两个检查均 success。
+- 收录条目：`data/plugins/RayW999__dsh-my-prompt.yml`。以下为提交时的草稿内容：
 
   ```yaml
   url: https://github.com/RayW999/dsh-my-prompt
@@ -43,8 +53,7 @@
   icon: https://raw.githubusercontent.com/RayW999/dsh-my-prompt/main/assets/icon.png
   ```
 
-- 提交步骤与 PR 正文见 `local/awesome-submission.md`。
-- 合并后更新 README 的“尚未提交到 awesome-dsh-plugin / not listed yet”文案。
+- 投稿记录与 PR 正文见 `local/awesome-submission.md`；README 已更新为已收录。
 
 ### SkillPie 精选
 
@@ -55,6 +64,6 @@
 
 ## 不要做
 
-- 不要提前提 awesome PR（仓库年龄不够）。
+- 不要重复提交已合并的 awesome 条目；如需修改，只更新自己的 `data/plugins/RayW999__dsh-my-prompt.yml` 并开新 PR。
 - 不要用真实提示词/用户名/余额/私有仓库做截图或示例。
 - 不要手改 awesome 列表生成的 README；一个 PR 只加自己的条目文件。

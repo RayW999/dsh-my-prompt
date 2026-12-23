@@ -52,7 +52,7 @@ Synthetic demo data, rendered from the real plugin UI in an isolated local harne
 
 ## Install
 
-> Status: 0.4.0 (awaiting acceptance; npm latest is 0.3.1), developed and tested against DSH `0.3.0-rc.4` on Windows. Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). Published on npm as [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) (0.3.1).
+> Status: 0.4.0 (published on npm; latest is 0.4.0), developed and tested against DSH `0.3.0-rc.4` on Windows. Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). Published on npm as [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) (0.4.0).
 
 ### From npm
 
@@ -65,7 +65,7 @@ dsh plugin --profile desktop add dsh-my-prompt
 You can also install it from DSH's plugin manager. If the newest release is not picked up yet (pnpm ignores versions published in the last 24 hours), pin the version:
 
 ```sh
-dsh plugin --profile desktop add dsh-my-prompt@0.3.1
+dsh plugin --profile desktop add dsh-my-prompt@0.4.0
 ```
 
 ### From a local checkout
@@ -154,7 +154,7 @@ No runtime dependencies are loaded besides React from DSH's own module table. Th
 - `0.1.0` — archive, search, one-click copy, favorites/tags/notes, export, live update.
 - Next: import licensed open-source prompt collections with per-item source attribution, plus richer search and batch tools (`0.5`); workflow integrations (`0.6`).
 
-See [ROADMAP.md](ROADMAP.md) for the planned module boundaries and what is intentionally out of scope. The project is not listed in `awesome-dsh-plugin` yet; the entry is prepared and the repository-age rule is the remaining gate.
+See [ROADMAP.md](ROADMAP.md) for the planned module boundaries and what is intentionally out of scope. The project is listed in [`awesome-dsh-plugin`](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25613) (merged 2026-12-22).
 
 ## License
 
