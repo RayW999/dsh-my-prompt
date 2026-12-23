@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [0.4.1] - 2026-12-23
+
+### Fixed
+
+- **Optimizer no longer fails when the model reports `max-tokens` with a complete answer.** Reasoning models (reproduced on `opencode-go/deepseek-v4.1-flash`) can finish a round with `max-tokens` even after emitting the complete JSON object. The host now parses the JSON first and accepts a complete rewrite/self-review; only genuinely incomplete output reports “模型输出被截断”. Previously every Optimize click on such a response showed “优化失败：模型输出被截断”.
+
 ## [0.4.0] - 2026-12-23
 
 ### Changed

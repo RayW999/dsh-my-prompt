@@ -311,10 +311,16 @@ async function runRound({ llm, route, sessionId, system, input, signal }) {
   }
   const failure = finishFailure(assembler.finish)
   if (failure) throw new Error(failure)
-  if (assembler.finish?.kind === 'max-tokens') {
-    throw new Error('模型输出被截断，请重试或缩短提示词。')
+  // Reasoning models can report `max-tokens` even when the complete JSON
+  // answer is already present. Accept the round when it parses; only report
+  // truncation when the output is actually incomplete.
+  const truncated = assembler.finish?.kind === 'max-tokens'
+  try {
+    return parseOptimizeResponse(assembler.text())
+  } catch (error) {
+    if (truncated) throw new Error('模型输出被截断，请缩短提示词或重试。')
+    throw error
   }
-  return parseOptimizeResponse(assembler.text())
 }
 
 /**
