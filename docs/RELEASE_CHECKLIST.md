@@ -1,7 +1,16 @@
 # 发布与社区收录检查清单
 
-最近更新：2026-12-23 14:18 +08:00。版本 `0.4.0`（npm `latest`），DSH `0.3.0-rc.4`，Node 24 / npm 11。
+最近更新：2026-12-23 15:01 +08:00。版本 `0.4.1`（npm `latest`），DSH `0.3.0-rc.4`，Node 24 / npm 11。
 功能边界见 [AGENTS.md](../AGENTS.md)，路线见 [ROADMAP.md](../ROADMAP.md)。
+
+## 0.4.1（2026-12-23，npm 已发布，优化器截断误报修复）
+
+- **修复**：`deepseek-v4.1-flash` 等推理模型在完整 JSON 已返回后仍可能以 `max-tokens` 结束。旧代码无条件把 `max-tokens` 判为“模型输出被截断”，导致每次优化都失败；现在先解析 JSON，完整则接受，只有输出确实不完整才报截断。
+- **验证**：在真实 DSH 窗口用当前会话模型 `opencode-go/deepseek-v4.1-flash` 重试“帮我整理一份简洁的项目进展说明，保留关键事实。”，成功得到第 1 轮、逐轮差异、改写说明、自审修订与验收标准。
+- **npm 发布**：`dsh-my-prompt@0.4.1` 于 **2026-12-23T06:59:15.735Z**（北京时间 14:59:15）上线，`dist-tags.latest` = `0.4.1`。
+  - Tarball：`https://registry.npmjs.org/dsh-my-prompt/-/dsh-my-prompt-0.4.1.tgz`（5,202,401 bytes / 69 files；unpacked 9,526,943 bytes；shasum `21521864bfb8ddf25b1640955a7c47f8df358cfd`）。
+  - 下载解包验证：`node scripts/check.mjs` 通过；`node --test --test-isolation=none tests/*.test.mjs` **44/44 通过**。
+- 源码提交：`5e7e003 fix: accept complete optimizer output on max-tokens finish`。
 
 ## 0.4.0（2026-12-23，npm 已发布）
 
