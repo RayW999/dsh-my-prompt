@@ -8,7 +8,10 @@
 
 export const OPTIMIZE_MAX_INPUT_CHARS = 60_000
 export const OPTIMIZE_DIRECTIONS = ['tight', 'concrete', 'verify']
-const MAX_OUTPUT_TOKENS = 2048
+// Long drafts expand into a full rewrite plus notes and acceptance criteria.
+// 2048 tokens was frequently exhausted by reasoning models on ~1k-character
+// prompts, leaving incomplete JSON. Give each stage enough room to finish.
+const MAX_OUTPUT_TOKENS = 8192
 const MAX_CHANGES = 6
 const MAX_ACCEPTANCE = 4
 const MAX_PREVIOUS_ATTEMPTS = 4

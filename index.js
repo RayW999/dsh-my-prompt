@@ -894,7 +894,7 @@ export function apply(ctx) {
         if (!res.writableEnded) controller.abort(new Error('client closed'))
       }
       res.on('close', onClose)
-      const timeout = setTimeout(() => controller.abort(new Error('timeout')), 90_000)
+      const timeout = setTimeout(() => controller.abort(new Error('timeout')), 180_000)
       timeout.unref?.()
       try {
         const result = await optimizeDraft({

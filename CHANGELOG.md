@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [0.4.2] - 2026-12-24
+
+### Fixed
+
+- **Long drafts no longer truncate the optimizer output.** Each rewrite/self-review stage now has 8192 output tokens (up from 2048), and the HTTP timeout is 180 seconds (up from 90). Reproduced in a fresh blank conversation: a 1,094-character draft failed with “模型输出被截断”; after the increase, the same draft in the same new conversation completed round 1 with the diff, rewrite notes, self-review edits and acceptance criteria.
+
 ## [0.4.1] - 2026-12-23
 
 ### Fixed

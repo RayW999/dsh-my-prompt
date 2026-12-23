@@ -101,6 +101,7 @@ test('runs rewrite then self-review through the host llm service', async () => {
   assert.equal(result.model, 'mock-model')
   assert.equal(calls.length, 4)
   assert.equal(calls[0].options.provider, 'mock-provider')
+  assert.equal(calls[0].options.maxTokens, 8192)
   assert.equal(calls[1].options.system, OPTIMIZE_SYSTEM_PROMPT)
   assert.equal(calls[1].options.messages[0].role, 'user')
   assert.match(calls[1].options.messages[0].content[0].text, /帮我写周报/)
