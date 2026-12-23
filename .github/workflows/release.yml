@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'RayW999/dsh-my-prompt'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Rebuild committed client bundle
+        run: npm run build
+
+      - name: Ensure client bundle is up to date
+        run: git diff --exit-code -- client.js
+
+      - name: Check
+        run: npm run check
+
+      - name: Test
+        run: npm test
+
+      - name: Check whether this version is already on npm
+        id: version
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if npm view "dsh-my-prompt@${VERSION}" version --registry=https://registry.npmjs.org >/dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "dsh-my-prompt@${VERSION} is already published; skipping npm publish."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "dsh-my-prompt@${VERSION} is new; publishing."
+          fi
+
+      - name: Publish to npm (trusted publishing)
+        if: steps.version.outputs.publish == 'true'
+        run: npm publish --access public --provenance --registry=https://registry.npmjs.org
+
+      - name: Wait for the published version on the npm registry
+        if: steps.version.outputs.publish == 'true'
+        shell: bash
+        run: |
+          for i in $(seq 1 40); do
+            if npm view "dsh-my-prompt@${VERSION}" version --registry=https://registry.npmjs.org >/dev/null 2>&1; then
+              echo "dsh-my-prompt@${VERSION} is live on npm."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Timed out waiting for dsh-my-prompt@${VERSION} on the npm registry." >&2
+          exit 1
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+
+      - name: Verify market directory presence
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # awesome-dsh-plugin stores a versionless entry; SkillPie's catalog
+          # auto-aligns versions from npm after the listing is merged.
+          curl -fsSL https://raw.githubusercontent.com/awesome-dsh-plugin/awesome-dsh-plugin/main/data/plugins/RayW999__dsh-my-prompt.yml >/dev/null
+          echo "awesome-dsh-plugin entry is present."
+          curl -fsSL https://registry.npmjs.org/dsh-my-prompt | node -e '
+            let raw = "";
+            process.stdin.on("data", chunk => { raw += chunk; });
+            process.stdin.on("end", () => {
+              const doc = JSON.parse(raw);
+              const version = process.env.VERSION;
+              console.log(`npm latest=${doc["dist-tags"].latest}, release=${version}`);
+              if (doc["dist-tags"].latest !== version) {
+                console.error("npm latest does not match the released version yet.");
+                process.exit(1);
+              }
+            });
+          '
