@@ -25,3 +25,11 @@ Read `ROADMAP.md` before adding a feature (module boundaries and reserved storag
 - `npm run check` — manifest, locale, bundle and registration checks.
 - `npm test` — host unit + HTTP integration tests (44 at the 0.4.0 baseline). In the Windows DSH sandbox the test runner's child-process spawn fails with `EPERM`; run the same suite in-process with `node --test --test-isolation=none tests/*.test.mjs`.
 - Baseline: version 0.4.0 (2026-12-22), Node 24 / npm 11, only devDependency is esbuild.
+
+## Release automation
+
+- Pushing a version bump to `main` triggers `.github/workflows/release.yml`: it rebuilds `client.js`, runs `check` and the full test suite, and publishes to npm only when that exact `package.json` version is not already on the registry. The workflow then waits for the registry and verifies the npm `latest` tag and the versionless awesome-dsh-plugin entry.
+- npm authentication uses OIDC trusted publishing (no `NPM_TOKEN` secret): trusted publisher `github` for `RayW999/dsh-my-prompt`, workflow file `release.yml`, permissions `createPackage` and `createStagedPackage`. Do not replace this with a long-lived token.
+- To release a new version: update `package.json` + `package-lock.json`, `CHANGELOG.md`, the README install pin and `docs/RELEASE_CHECKLIST.md`; run `npm run build`, `npm run check`, `npm test`; commit and push `main`. Watch the Actions run; never push a version bump without finishing all checks.
+- Source propagation: npm is the version source of truth; awesome-dsh-plugin stores a versionless entry (already live); the SkillPie market catalog (`skillpie/dsh-plugins` → `dsh-plugins-plugin/plugins.json`) auto-aligns `version` from npm through its own Actions once our listing PR is merged. A release is not complete until npm `latest`, the awesome entry and the SkillPie catalog all show the new version (or the pending market PR has been updated with it).
+- Never commit npm or GitHub credentials; never print tokens in replies.

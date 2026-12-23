@@ -3,6 +3,13 @@
 最近更新：2026-12-23 15:01 +08:00。版本 `0.4.1`（npm `latest`），DSH `0.3.0-rc.4`，Node 24 / npm 11。
 功能边界见 [AGENTS.md](../AGENTS.md)，路线见 [ROADMAP.md](../ROADMAP.md)。
 
+## 自动发布流水线（2026-12-23 启用）
+
+- `.github/workflows/release.yml` 在 `main` 每次推送时运行：重建 `client.js`、`npm run check`、`npm test`；若 `package.json` 版本尚未出现在 npm，则通过 OIDC 自动 `npm publish --access public --provenance`，随后等待 registry 并校验 npm `latest` 与 awesome 条目。
+- npm trusted publisher 已配置：GitHub 仓库 `RayW999/dsh-my-prompt` / workflow `release.yml`；允许 `createPackage`（npm publish）与 `createStagedPackage`。不需要 `NPM_TOKEN` secret。
+- 首次运行（提交 `73549de`，run #1）：**success**；当时 `0.4.1` 已发布，因此只运行校验、未重复发布。[运行记录](https://github.com/RayW999/dsh-my-prompt/actions/runs/51273412331)。
+- 以后升级流程：更新 `package.json`/`package-lock.json`/`CHANGELOG.md`/README 安装版本/本清单 → `npm run build && npm run check && npm test` → commit/push `main` → Actions 自动发布；npm 是版本源，awesome 条目无版本字段，SkillPie 目录在收录合并后由其 Actions 自动对齐 npm 版本。
+
 ## 0.4.1（2026-12-23，npm 已发布，优化器截断误报修复）
 
 - **修复**：`deepseek-v4.1-flash` 等推理模型在完整 JSON 已返回后仍可能以 `max-tokens` 结束。旧代码无条件把 `max-tokens` 判为“模型输出被截断”，导致每次优化都失败；现在先解析 JSON，完整则接受，只有输出确实不完整才报截断。
