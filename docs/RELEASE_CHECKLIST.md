@@ -1,7 +1,15 @@
 # 发布与社区收录检查清单
 
-最近更新：2026-12-23 15:01 +08:00。版本 `0.4.1`（npm `latest`），DSH `0.3.0-rc.4`，Node 24 / npm 11。
+最近更新：2026-12-24 01:00 +08:00。版本 `0.4.2`（npm `latest`），DSH `0.3.0-rc.4`，Node 24 / npm 11。
 功能边界见 [AGENTS.md](../AGENTS.md)，路线见 [ROADMAP.md](../ROADMAP.md)。
+
+## 0.4.2（2026-12-24，npm 已发布，长草稿截断修复）
+
+- **复现**：在一个全新空白会话内粘贴约 1,094 字草稿点击优化，第一轮显示“优化失败：模型输出被截断，请缩短提示词或重试。”；同一会话用 23 字短草稿可成功。根因是两段改写/自审每段 `MAX_OUTPUT_TOKENS` 只有 2048，较长草稿的完整 JSON 加推理输出会被截断。
+- **修复**：`MAX_OUTPUT_TOKENS` 2048 → 8192；Host `/optimize` 超时 90s → 180s。用同一新会话、同一 1,094 字草稿重试，第 1 轮成功显示差异、改写说明、自审修订和验收标准。
+- **npm 自动发布**：推送 `b67832d fix: raise optimizer output budget for long drafts` 后，[Release run #3](https://github.com/RayW999/dsh-my-prompt/actions/runs/51386255428) 通过 OIDC trusted publishing 自动发布并 success；`latest=0.4.2` 于 **2026-12-23T16:53:10.579Z**（北京时间 2026-12-24 00:53:10）生效。
+  - Tarball：`https://registry.npmjs.org/dsh-my-prompt/-/dsh-my-prompt-0.4.2.tgz`（69 files；unpacked 9,527,706 bytes；shasum `2472e355f54ff9d355bf6614094c427159f684db`）。
+- **SkillPie PR #8**：分支 `add-dsh-my-prompt` 已更新到 `version: 0.4.2`（提交 `db745b3`）；PR 仍为 open，待合并。
 
 ## 自动发布流水线（2026-12-23 启用）
 
@@ -75,7 +83,7 @@
 
 - 索引：`https://skillpie.cn/api/plugins/index.json`（当前 profile 的 plugin-market 索引）；条目来自 npm。
 - 提交：Fork `RayW999/dsh-plugins` 分支 `add-dsh-my-prompt`（提交 `2ba4fac`）→ [skillpie/dsh-plugins PR #8](https://github.com/skillpie/dsh-plugins/pull/8)，open / mergeable clean。
-- 条目：`dsh-plugins-plugin/plugins.json` 中 `dsh-my-prompt`（`title: 我的提示词`、`version: 0.4.1`、`category: session`、7 个标签、中英文描述、icon）；JSON 校验通过，entries 从 11 增至 12。
+- 条目：`dsh-plugins-plugin/plugins.json` 中 `dsh-my-prompt`（`title: 我的提示词`、`version: 0.4.2`、`category: session`、7 个标签、中英文描述、icon）；JSON 校验通过，entries 从 11 增至 12。
 - 记录见 `local/skillpie-submission.md` 和 `local/skillpie-entry.json`。
 - 合并后 `skillpie.cn/api/plugins/index.json` 才会出现 `dsh-my-prompt`；目前尚未合并。
 
