@@ -21,7 +21,7 @@
   - 发布过程：npm CLI 登录过期后先用 `npm login --auth-type=web` 重新登录为 `hidewellray`；再发起 `npm publish --access public`，在浏览器完成 **Use security key** 确认；registry 约 2 分钟后可查。两份 README 的安装说明已更新为 `@0.4.0`。
 - 0.4.0 功能：统一“我的提示词”收藏集合与三标签工作台；8 个开源中文包（2243 条）；输入框多轮优化（整理师改写 → 审稿人自审，自研 JSON 协议，三轮方向 `tight` / `concrete` / `verify`，逐轮 diff）；输入框“提示词”菜单（搜索/筛选/排序/分页，替换或追加）。
 - **awesome-dsh-plugin 已收录**：PR [#25613](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25613) 于 2026-12-22T19:47:07Z 被 `fkysly` 合并；`Submission gate` 与 `check` 均为 success；upstream `data/plugins/RayW999__dsh-my-prompt.yml` 可访问（HTTP 200）。PR 只新增该条目文件，fork 内 README 生成校验通过（16871 entries）。
-- 仍需处理：SkillPie 精选提交（`local/skillpie-entry.json` 已准备；Fork `skillpie/dsh-plugins`，在 `dsh-plugins-plugin/plugins.json` 增加条目后提 PR）。
+- SkillPie 市场：已提交 [PR #8](https://github.com/skillpie/dsh-plugins/pull/8)（open，等待维护者审核合并；只改 `dsh-plugins-plugin/plugins.json` 新增 `dsh-my-prompt@0.4.1` 条目，+20 行）。
 
 ## 已完成
 
@@ -64,12 +64,13 @@
 
 - 投稿记录与 PR 正文见 `local/awesome-submission.md`；README 已更新为已收录。
 
-### SkillPie 精选
+### SkillPie 精选：已提交 PR #8（等审核）
 
 - 索引：`https://skillpie.cn/api/plugins/index.json`（当前 profile 的 plugin-market 索引）；条目来自 npm。
-- 提交：Fork `skillpie/dsh-plugins` → 修改 `dsh-plugins-plugin/plugins.json` 的 `entries` → PR；需要 GitHub 登录/授权，当前维护会话只被授权 push 本仓库。
-- 准备条目：`local/skillpie-entry.json`（`package: dsh-my-prompt`、`title: 我的提示词`、`description`、`tags`、`homepage`、`author`、`category: session`、`descriptionEn`）。
-- npm 已发布，前置条件已满足。
+- 提交：Fork `RayW999/dsh-plugins` 分支 `add-dsh-my-prompt`（提交 `2ba4fac`）→ [skillpie/dsh-plugins PR #8](https://github.com/skillpie/dsh-plugins/pull/8)，open / mergeable clean。
+- 条目：`dsh-plugins-plugin/plugins.json` 中 `dsh-my-prompt`（`title: 我的提示词`、`version: 0.4.1`、`category: session`、7 个标签、中英文描述、icon）；JSON 校验通过，entries 从 11 增至 12。
+- 记录见 `local/skillpie-submission.md` 和 `local/skillpie-entry.json`。
+- 合并后 `skillpie.cn/api/plugins/index.json` 才会出现 `dsh-my-prompt`；目前尚未合并。
 
 ## 不要做
 
