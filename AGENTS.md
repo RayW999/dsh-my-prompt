@@ -33,3 +33,10 @@ Read `ROADMAP.md` before adding a feature (module boundaries and reserved storag
 - To release a new version: update `package.json` + `package-lock.json`, `CHANGELOG.md`, the README install pin and `docs/RELEASE_CHECKLIST.md`; run `npm run build`, `npm run check`, `npm test`; commit and push `main`. Watch the Actions run; never push a version bump without finishing all checks.
 - Source propagation: npm is the version source of truth; awesome-dsh-plugin stores a versionless entry (already live); the SkillPie market catalog (`skillpie/dsh-plugins` → `dsh-plugins-plugin/plugins.json`) auto-aligns `version` from npm through its own Actions once our listing PR is merged. A release is not complete until npm `latest`, the awesome entry and the SkillPie catalog all show the new version (or the pending market PR has been updated with it).
 - Never commit npm or GitHub credentials; never print tokens in replies.
+
+## Nightly upgrade runs
+
+- A daily 02:00 Asia/Shanghai scheduled task advances the roadmap while the user sleeps; follow `docs/NIGHTLY_WORKFLOW.md` for the closed test/review/handoff chain.
+- One smallest coherent `0.5` slice per night, in roadmap order; `0.6` is research-only until the user approves implementation. Never build the cancelled "fill composer / send to session" feature.
+- **Nightly runs must not release**: never bump `package.json` / lockfile version, tag, `npm login`, `npm publish`, or edit npm/awesome/SkillPie market listings. A version bump on `main` triggers auto-publishing. Commit without version bump, push, verify CI `Release` is green and skipped publishing (npm `latest` stays `0.4.2`), and leave release to the user after morning testing.
+- Nightly runs must pass `npm run build`, `npm run check`, `npm test`, relevant synthetic-data UI smoke when UI changes, an independent read-only review subagent (or documented adversarial self-review fallback), CI success, and a `local/nightly/YYYY-MM-DD.md` handoff report before reporting done.
