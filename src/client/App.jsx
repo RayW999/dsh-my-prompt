@@ -525,6 +525,7 @@ export function App({ t, openSession, initialView = 'library' }) {
               <button type="button" className="mp-link-btn" onClick={clearFilters}>{t('clearFilters')}</button>
             ) : null}
           </div>
+          <p className="mp-query-help">{t('queryHintHistory')}</p>
         </section>
 
         {data && data.storageAvailable === false ? (

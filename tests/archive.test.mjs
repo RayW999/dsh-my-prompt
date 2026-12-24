@@ -226,3 +226,46 @@ test('queryState threads hiddenSessions through pagination and facets', () => {
   assert.equal(state.stats.hiddenSessions, 1)
   assert.deepEqual(state.sessions.map(session => session.id), ['s1'])
 })
+
+test('query syntax excludes terms and filters history by tag or session', () => {
+  const { sessions, annotations } = makeArchive()
+  const withoutBeta = selectPrompts(sessions, annotations, { q: '-beta' })
+  assert.deepEqual(withoutBeta.items.map(item => item.prompt.id).sort(), ['s1:2', 's1:3'])
+  const helloWithoutBeta = selectPrompts(sessions, annotations, { q: 'hello -beta' })
+  assert.deepEqual(helloWithoutBeta.items.map(item => item.prompt.id), ['s1:2'])
+  assert.deepEqual(helloWithoutBeta.terms, ['hello'])
+
+  const byTag = selectPrompts(sessions, annotations, { q: 'tag:code -tag:review' })
+  assert.deepEqual(byTag.items.map(item => item.prompt.id), ['s2:2'])
+  const bySessionTitle = selectPrompts(sessions, annotations, { q: 'session:alpha' })
+  assert.deepEqual(bySessionTitle.items.map(item => item.prompt.id).sort(), ['s1:2', 's1:3'])
+  const excludedSession = selectPrompts(sessions, annotations, { q: '-session:beta' })
+  assert.deepEqual(excludedSession.items.map(item => item.prompt.id).sort(), ['s1:2', 's1:3'])
+  const byId = selectPrompts(sessions, annotations, { q: 'session:s1 "code review"' })
+  assert.deepEqual(byId.items.map(item => item.prompt.id), ['s1:3'])
+  // A query-level tag filter composes with the explicit dropdown filter.
+  assert.equal(selectPrompts(sessions, annotations, { q: 'tag:review', tag: 'code' }).total, 1)
+})
+
+test('query syntax applies inclusive local date bounds to history prompt times', () => {
+  const day = (date, hour = 12) => new Date(2026, 11, date, hour).getTime()
+  const a = snapshot('s1', [
+    event(1, 1000, 'session/title', { title: 'Timed alpha' }),
+    user(2, day(10), 'old prompt'),
+    user(3, day(15), 'target prompt'),
+  ])
+  const b = snapshot('s2', [
+    event(1, 1000, 'session/title', { title: 'Timed beta' }),
+    user(2, day(20), 'later prompt'),
+  ])
+  const sessions = new Map([
+    ['s1', buildSessionArchive(a.record, a.snapshot)],
+    ['s2', buildSessionArchive(b.record, b.snapshot)],
+  ])
+  const oneDay = selectPrompts(sessions, new Map(), { q: 'after:2026-12-15 before:2026-12-15' })
+  assert.deepEqual(oneDay.items.map(item => item.prompt.id), ['s1:3'])
+  const beforeOnly = selectPrompts(sessions, new Map(), { q: 'before:2026-12-15' })
+  assert.deepEqual(beforeOnly.items.map(item => item.prompt.id), ['s1:3', 's1:2'])
+  const range = selectPrompts(sessions, new Map(), { q: 'after:2026-12-11 before:2026-12-31' })
+  assert.deepEqual(range.items.map(item => item.prompt.id), ['s2:2', 's1:3'])
+})

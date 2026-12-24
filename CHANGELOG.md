@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+### Added
+
+- **Query syntax for prompt history and saved prompts.** Both search boxes now accept `-word` / `-"phrase"` exclusions, quoted phrases, `tag:name` / `-tag:name` (saved prompts), `session:id-or-title` / `-session:...`, and inclusive local-date bounds `after:YYYY-MM-DD` / `before:YYYY-MM-DD`. The syntax composes with the existing workspace/time/category/tag/starred controls; unknown prefixes, empty values and invalid dates stay ordinary literal terms, and quoted text such as `"tag:work"` stays a literal phrase. Saved-prompt highlighting now uses the parsed literal terms, so a quoted phrase highlights as one hit. A compact syntax hint appears below both search toolbars, and the composer's saved-prompt picker shares the library query behavior. Curated pack search keeps its original literal term semantics (`-word` and `tag:` stay plain words there). No storage schema or session-log changes.
+
 ## [0.4.2] - 2026-12-24
 
 ### Fixed

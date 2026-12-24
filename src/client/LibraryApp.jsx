@@ -24,6 +24,7 @@ import {
   apiUpdateLibraryItem,
 } from './api.js'
 import { copyText, downloadText, fileTimestamp, isEditableTarget, shortcutLabel } from './utils.js'
+import { parseTerms } from '../host/query.js'
 
 const PAGE_SIZE = 40
 const EMPTY_STATS = { total: 0, favorites: 0, categories: 0, tags: 0 }
@@ -302,7 +303,7 @@ export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession, onC
   const tagOptions = tag && !tagCounts.some(option => option.tag === tag)
     ? [{ tag, count: 0 }, ...tagCounts]
     : tagCounts
-  const terms = useMemo(() => query.trim() === '' ? [] : query.trim().split(/\s+/), [query])
+  const terms = useMemo(() => parseTerms(query), [query])
   const hasItems = items.length > 0
   const showInitialLoading = loading && !data
   const showErrorState = error !== '' && !hasItems
@@ -473,6 +474,7 @@ export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession, onC
               <button type="button" className="mp-link-btn" onClick={clearFilters}>{t('clearFilters')}</button>
             ) : null}
           </div>
+          <p className="mp-query-help">{t('queryHintLibrary')}</p>
         </section>
 
         {data && data.storageAvailable === false ? (

@@ -176,6 +176,49 @@ test('filters, sorts and builds library facets', () => {
   assert.equal(page2.hasMore, false)
 })
 
+test('query syntax filters saved prompts by exclusion, tags, source session and source time', () => {
+  const day = (date, hour = 12) => new Date(2026, 11, date, hour).getTime()
+  const first = makeItem('a', {
+    title: 'Weekly report', text: 'Plan the weekly update', note: 'Friday routine', category: 'work',
+    tags: ['Weekly', 'Team'], now: day(1),
+  })
+  first.source = {
+    promptId: 's1:2', sessionId: 's1', sessionTitle: 'Alpha Session', cwd: null,
+    time: day(15), promptIndex: 1, seq: 2,
+  }
+  const second = makeItem('b', {
+    title: 'Review checklist', text: 'Check code and tests', note: 'before merge',
+    tags: ['review', 'Weekly'], now: day(20),
+  })
+  second.source = {
+    promptId: 's2:1', sessionId: 's2', sessionTitle: 'Beta Session', cwd: null,
+    time: day(20), promptIndex: 1, seq: 1,
+  }
+  const third = makeItem('c', {
+    title: 'Manual note', text: 'weekly routine', category: 'notes', tags: ['review'], now: day(10),
+  })
+  const library = [first, second, third]
+  const ids = filters => selectLibraryItems(library, filters).map(item => item.id).sort()
+
+  assert.deepEqual(ids({ q: 'weekly -checklist' }), ['a', 'c'])
+  assert.deepEqual(ids({ q: 'weekly -routine' }), ['b'])
+  assert.deepEqual(ids({ q: 'tag:weekly' }), ['a', 'b'])
+  assert.deepEqual(ids({ q: 'tag:WEEKLY -tag:review' }), ['a'])
+  assert.deepEqual(ids({ q: '-tag:review' }), ['a'])
+  assert.deepEqual(ids({ q: 'session:"Alpha Session"' }), ['a'])
+  assert.deepEqual(ids({ q: 'session:beta' }), ['b'])
+  assert.deepEqual(ids({ q: 'session:session' }), ['a', 'b'])
+  assert.deepEqual(ids({ q: '-session:alpha' }), ['b', 'c'])
+  assert.deepEqual(ids({ q: 'after:2026-12-15 before:2026-12-15' }), ['a'])
+  assert.deepEqual(ids({ q: 'after:2026-12-16' }), ['b'])
+  assert.deepEqual(ids({ q: 'before:2026-12-09' }), [])
+  assert.deepEqual(ids({ q: 'weekly after:2026-12-09 before:2026-12-10' }), ['c'])
+  // `tag:` composes with the explicit dropdown filter; query negation still applies.
+  assert.deepEqual(ids({ q: 'tag:weekly', tag: 'Team' }), ['a'])
+  assert.equal(ids({ q: 'tag:weekly' }).length, 2)
+  assert.deepEqual(ids({ q: 'missing' }), [])
+})
+
 test('exports and imports library JSON and Markdown', () => {
   const library = makeLibrary()
   const first = library.get('a')

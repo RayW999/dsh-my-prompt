@@ -6,6 +6,15 @@
  */
 
 import { annotationView } from './annotations.js'
+import {
+  matchesSessionQuery,
+  matchesTagQuery,
+  matchesTextQuery,
+  matchesTimeQuery,
+  parseQuery,
+} from './query.js'
+
+export { parseTerms } from './query.js'
 
 /** Stable id for one human prompt event. */
 export function promptKey(sessionId, seq) {
@@ -90,51 +99,6 @@ export function buildSessionArchive(record, snapshot) {
   }
 }
 
-/**
- * Split a search query into literal terms. Whitespace separates terms; double
- * quotes (ASCII or curly) keep a phrase together. All terms are ANDed.
- */
-export function parseTerms(query) {
-  if (typeof query !== 'string') return []
-  const terms = []
-  let current = ''
-  let quote = null
-  for (const char of query.trim()) {
-    if (quote !== null) {
-      if (char === quote) {
-        if (current.trim() !== '') terms.push(current.trim())
-        current = ''
-        quote = null
-      } else {
-        current += char
-      }
-      continue
-    }
-    if (char === '"' || char === '“' || char === '”') {
-      if (current.trim() !== '') terms.push(current.trim())
-      current = ''
-      quote = char === '“' ? '”' : char === '”' ? '”' : '"'
-      continue
-    }
-    if (/\s/.test(char)) {
-      if (current.trim() !== '') terms.push(current.trim())
-      current = ''
-      continue
-    }
-    current += char
-  }
-  if (current.trim() !== '') terms.push(current.trim())
-  const seen = new Set()
-  const unique = []
-  for (const term of terms) {
-    const key = term.toLowerCase()
-    if (seen.has(key)) continue
-    seen.add(key)
-    unique.push(term)
-  }
-  return unique.slice(0, 12)
-}
-
 export function isSessionHidden(sessionId, hiddenSessions) {
   return hiddenSessions != null && typeof hiddenSessions.has === 'function' && hiddenSessions.has(sessionId) === true
 }
@@ -144,7 +108,7 @@ export function isPromptHidden(prompt, annotation, hiddenSessions) {
   return annotation?.hidden === true || isSessionHidden(prompt.sessionId, hiddenSessions)
 }
 
-function matchesPrompt(prompt, session, annotation, filters, lowerTerms) {
+function matchesPrompt(prompt, session, annotation, filters, query) {
   const workspace = filters.workspace
   if (typeof workspace === 'string' && workspace !== '' && (session.cwd ?? '') !== workspace) return false
   if (typeof filters.from === 'number' && prompt.time < filters.from) return false
@@ -153,12 +117,10 @@ function matchesPrompt(prompt, session, annotation, filters, lowerTerms) {
   if (typeof filters.tag === 'string' && filters.tag !== '') {
     if (!Array.isArray(annotation?.tags) || !annotation.tags.includes(filters.tag)) return false
   }
-  if (lowerTerms.length > 0) {
-    const haystack = prompt.textLower ?? prompt.text.toLowerCase()
-    for (const term of lowerTerms) {
-      if (!haystack.includes(term)) return false
-    }
-  }
+  if (!matchesTimeQuery(prompt.time, query)) return false
+  if (!matchesTagQuery(annotation?.tags, query)) return false
+  if (!matchesSessionQuery(session.id, session.title, query)) return false
+  if (!matchesTextQuery(prompt.textLower ?? prompt.text.toLowerCase(), query)) return false
   return true
 }
 
@@ -197,8 +159,19 @@ function sortMatched(matched, sort, terms) {
  * one session is open.
  */
 export function selectPrompts(sessions, annotations, filters = {}, hiddenSessions = null) {
-  const terms = Array.isArray(filters.terms) ? filters.terms : parseTerms(filters.q)
-  const lowerTerms = terms.map(term => term.toLowerCase())
+  const query = Array.isArray(filters.terms)
+    ? {
+        include: filters.terms,
+        exclude: [],
+        tags: [],
+        excludeTags: [],
+        sessions: [],
+        excludeSessions: [],
+        after: undefined,
+        before: undefined,
+      }
+    : parseQuery(filters.q)
+  const terms = query.include
   const selectedSession = typeof filters.sessionId === 'string' && filters.sessionId !== '' ? filters.sessionId : null
   const matched = []
   const sessionSummaries = []
@@ -211,7 +184,7 @@ export function selectPrompts(sessions, annotations, filters = {}, hiddenSession
     let count = 0
     for (const prompt of visiblePrompts) {
       const annotation = annotations.get(prompt.id) ?? null
-      if (!matchesPrompt(prompt, session, annotation, filters, lowerTerms)) continue
+      if (!matchesPrompt(prompt, session, annotation, filters, query)) continue
       count += 1
       allMatchedTotal += 1
       if (selectedSession === null || selectedSession === session.id) {

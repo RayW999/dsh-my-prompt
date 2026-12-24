@@ -1250,6 +1250,116 @@ function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
   ), /* @__PURE__ */ import_react6.default.createElement("span", { className: "mp-muted" }, t("packShownCount").replace("{shown}", String(detail.items.length)).replace("{total}", String(detail.total)))) : null) : null);
 }
 
+// src/host/query.js
+var QUERY_MAX_TERMS = 12;
+var QUERY_MAX_FILTERS = 12;
+function emptyQuery() {
+  return {
+    include: [],
+    exclude: [],
+    tags: [],
+    excludeTags: [],
+    sessions: [],
+    excludeSessions: [],
+    after: void 0,
+    before: void 0
+  };
+}
+function tokenize(input) {
+  const tokens = [];
+  let current = [];
+  let quote = null;
+  for (const char of input.trim()) {
+    if (quote !== null) {
+      if (char === quote) quote = null;
+      else current.push({ char, quoted: true });
+      continue;
+    }
+    if (char === '"' || char === "“" || char === "”") {
+      quote = char === "“" || char === "”" ? "”" : '"';
+      continue;
+    }
+    if (/\s/.test(char)) {
+      if (current.length > 0) tokens.push(current);
+      current = [];
+      continue;
+    }
+    current.push({ char, quoted: false });
+  }
+  if (current.length > 0) tokens.push(current);
+  return tokens;
+}
+function addUnique(list, value, max) {
+  const key = value.toLowerCase();
+  if (list.some((item) => item.toLowerCase() === key)) return;
+  if (list.length < max) list.push(value);
+}
+function localDay(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (match === null) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const start = new Date(year, month - 1, day);
+  if (start.getFullYear() !== year || start.getMonth() !== month - 1 || start.getDate() !== day) return null;
+  const end = new Date(year, month - 1, day + 1).getTime() - 1;
+  return { start: start.getTime(), end };
+}
+function parseQuery(input) {
+  const query = emptyQuery();
+  if (typeof input !== "string") return query;
+  for (const token of tokenize(input)) {
+    let begin = 0;
+    let finish = token.length;
+    while (begin < finish && /\s/.test(token[begin].char)) begin += 1;
+    while (finish > begin && /\s/.test(token[finish - 1].char)) finish -= 1;
+    const parts = token.slice(begin, finish);
+    const text = parts.map((part) => part.char).join("");
+    if (text === "") continue;
+    let negated = false;
+    let bodyStart = 0;
+    if (text.length > 1 && text.startsWith("-") && parts[0].quoted === false) {
+      negated = true;
+      bodyStart = 1;
+    }
+    if (negated) {
+      while (bodyStart < parts.length && /\s/.test(parts[bodyStart].char)) bodyStart += 1;
+    }
+    const body = text.slice(bodyStart);
+    if (body === "") continue;
+    const colon = body.indexOf(":");
+    const prefix = colon > 0 ? body.slice(0, colon).toLowerCase() : "";
+    const value = colon > 0 ? body.slice(colon + 1).trim() : "";
+    const quotedPrefix = colon > 0 && parts.slice(bodyStart, bodyStart + colon).some((part) => part.quoted);
+    const operator = colon > 0 && !quotedPrefix;
+    if (operator && prefix === "tag" && value !== "") {
+      addUnique(negated ? query.excludeTags : query.tags, value, QUERY_MAX_FILTERS);
+      continue;
+    }
+    if (operator && prefix === "session" && value !== "") {
+      addUnique(negated ? query.excludeSessions : query.sessions, value, QUERY_MAX_FILTERS);
+      continue;
+    }
+    if (operator && !negated && (prefix === "after" || prefix === "before") && value !== "") {
+      const range = localDay(value);
+      if (range !== null) {
+        if (prefix === "after") {
+          query.after = query.after === void 0 ? range.start : Math.max(query.after, range.start);
+        } else {
+          query.before = query.before === void 0 ? range.end : Math.min(query.before, range.end);
+        }
+        continue;
+      }
+    }
+    if (negated) addUnique(query.exclude, body, QUERY_MAX_TERMS);
+    else addUnique(query.include, body, QUERY_MAX_TERMS);
+  }
+  return query;
+}
+function parseTerms(query) {
+  return parseQuery(query).include;
+}
+
 // src/client/LibraryApp.jsx
 var PAGE_SIZE = 40;
 var EMPTY_STATS = { total: 0, favorites: 0, categories: 0, tags: 0 };
@@ -1493,7 +1603,7 @@ function LibraryApp({ t, view = "library", onNavigate, onOpenSession, onCountCha
   const tagCounts = data?.tagCounts || [];
   const categoryOptions = category && !categories.some((option) => option.name === category) ? [{ name: category, count: 0 }, ...categories] : categories;
   const tagOptions = tag && !tagCounts.some((option) => option.tag === tag) ? [{ tag, count: 0 }, ...tagCounts] : tagCounts;
-  const terms = (0, import_react7.useMemo)(() => query.trim() === "" ? [] : query.trim().split(/\s+/), [query]);
+  const terms = (0, import_react7.useMemo)(() => parseTerms(query), [query]);
   const hasItems = items.length > 0;
   const showInitialLoading = loading && !data;
   const showErrorState = error !== "" && !hasItems;
@@ -1612,7 +1722,7 @@ function LibraryApp({ t, view = "library", onNavigate, onOpenSession, onCountCha
     },
     /* @__PURE__ */ import_react7.default.createElement(StarIcon, { size: 15, filled: favoriteOnly }),
     /* @__PURE__ */ import_react7.default.createElement("span", null, t("onlyStarred"))
-  ), hasActiveFilters ? /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-link-btn", onClick: clearFilters }, t("clearFilters")) : null)), data && data.storageAvailable === false ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-banner mp-banner-warn", role: "status" }, /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react7.default.createElement("div", null, /* @__PURE__ */ import_react7.default.createElement("strong", null, t("storageUnavailableTitle")), /* @__PURE__ */ import_react7.default.createElement("p", null, t("libraryStorageUnavailableBody").replace("{detail}", data.storageError || "")))) : null, error !== "" && hasItems ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react7.default.createElement("div", null, /* @__PURE__ */ import_react7.default.createElement("strong", null, t("libraryErrorTitle")), /* @__PURE__ */ import_react7.default.createElement("p", null, error)), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-main-head" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-main-heading" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-kicker" }, t("libraryKicker")), /* @__PURE__ */ import_react7.default.createElement("h2", { className: "mp-main-title" }, hasActiveFilters ? t("libraryFilteredTitle") : t("libraryAllTitle"))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-result-meta", "aria-live": "polite" }, loading && data ? /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-loading-dot", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react7.default.createElement("span", null, !data ? t("loading") : hasActiveFilters ? t("matchedCount").replace("{n}", String(data.total)) : t("promptsCount").replace("{n}", String(data.total))))), showInitialLoading ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-muted mp-library-loading" }, t("loading")) : null, showErrorState ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty", role: "alert" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 24 })), /* @__PURE__ */ import_react7.default.createElement("h3", { className: "mp-empty-title" }, t("libraryErrorTitle")), /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-empty-body" }, error || t("libraryErrorBody")), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, showEmptyState ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty-icon" }, libraryEmpty ? /* @__PURE__ */ import_react7.default.createElement(InboxIcon, { size: 26 }) : /* @__PURE__ */ import_react7.default.createElement(LibraryIcon, { size: 26 })), /* @__PURE__ */ import_react7.default.createElement("h3", { className: "mp-empty-title" }, libraryEmpty ? t("libraryEmptyTitle") : t("libraryEmptyFilteredTitle")), /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-empty-body" }, libraryEmpty ? t("libraryEmptyBody") : t("libraryEmptyFilteredBody")), libraryEmpty ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty-actions" }, /* @__PURE__ */ import_react7.default.createElement(
+  ), hasActiveFilters ? /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-link-btn", onClick: clearFilters }, t("clearFilters")) : null), /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-query-help" }, t("queryHintLibrary"))), data && data.storageAvailable === false ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-banner mp-banner-warn", role: "status" }, /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react7.default.createElement("div", null, /* @__PURE__ */ import_react7.default.createElement("strong", null, t("storageUnavailableTitle")), /* @__PURE__ */ import_react7.default.createElement("p", null, t("libraryStorageUnavailableBody").replace("{detail}", data.storageError || "")))) : null, error !== "" && hasItems ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react7.default.createElement("div", null, /* @__PURE__ */ import_react7.default.createElement("strong", null, t("libraryErrorTitle")), /* @__PURE__ */ import_react7.default.createElement("p", null, error)), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-main-head" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-main-heading" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-kicker" }, t("libraryKicker")), /* @__PURE__ */ import_react7.default.createElement("h2", { className: "mp-main-title" }, hasActiveFilters ? t("libraryFilteredTitle") : t("libraryAllTitle"))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-result-meta", "aria-live": "polite" }, loading && data ? /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-loading-dot", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react7.default.createElement("span", null, !data ? t("loading") : hasActiveFilters ? t("matchedCount").replace("{n}", String(data.total)) : t("promptsCount").replace("{n}", String(data.total))))), showInitialLoading ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-muted mp-library-loading" }, t("loading")) : null, showErrorState ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty", role: "alert" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 24 })), /* @__PURE__ */ import_react7.default.createElement("h3", { className: "mp-empty-title" }, t("libraryErrorTitle")), /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-empty-body" }, error || t("libraryErrorBody")), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, showEmptyState ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty-icon" }, libraryEmpty ? /* @__PURE__ */ import_react7.default.createElement(InboxIcon, { size: 26 }) : /* @__PURE__ */ import_react7.default.createElement(LibraryIcon, { size: 26 })), /* @__PURE__ */ import_react7.default.createElement("h3", { className: "mp-empty-title" }, libraryEmpty ? t("libraryEmptyTitle") : t("libraryEmptyFilteredTitle")), /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-empty-body" }, libraryEmpty ? t("libraryEmptyBody") : t("libraryEmptyFilteredBody")), libraryEmpty ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty-actions" }, /* @__PURE__ */ import_react7.default.createElement(
     "button",
     {
       type: "button",
@@ -1800,6 +1910,7 @@ var CSS = `
 .mp-select:hover { border-color: var(--dsw-alias-border-l2); }
 .mp-select-wide { max-width: 260px; }
 .mp-filter-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.mp-query-help { margin: 0; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-secondary); }
 .mp-chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 34px;
   border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px;
@@ -2902,7 +3013,7 @@ function App({ t, openSession, initialView = "library" }) {
     },
     /* @__PURE__ */ import_react8.default.createElement("option", { value: "" }, t("allWorkspaces")),
     workspaceOptions.map((option) => /* @__PURE__ */ import_react8.default.createElement("option", { key: option.path, value: option.path }, shortWorkspace(option.path, t), " (", option.count, ")"))
-  ), /* @__PURE__ */ import_react8.default.createElement("select", { className: "mp-select", value: days, onChange: (event) => setDays(event.target.value), "aria-label": t("time") }, /* @__PURE__ */ import_react8.default.createElement("option", { value: "0" }, t("allTime")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "7" }, t("last7")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "30" }, t("last30")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "90" }, t("last90"))), hasActiveFilters ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-link-btn", onClick: clearFilters }, t("clearFilters")) : null)), data && data.storageAvailable === false ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-warn", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("storageUnavailableTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, t("storageUnavailableBody").replace("{detail}", data.storageError || "")))) : null, data?.syncError ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("syncErrorTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, t("syncErrorBody").replace("{detail}", data.syncError))), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn", onClick: handleRefresh, disabled: refreshing }, t("retry"))) : null, error !== "" && hasItems ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("errorTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, error)), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-layout" }, /* @__PURE__ */ import_react8.default.createElement("aside", { className: "mp-sessions", "aria-label": t("sessions") }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-panel-head" }, /* @__PURE__ */ import_react8.default.createElement("span", null, t("sessions")), hasActiveFilters ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-panel-hint" }, t("matchedSessionsHint")) : null), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-session-list" }, /* @__PURE__ */ import_react8.default.createElement(
+  ), /* @__PURE__ */ import_react8.default.createElement("select", { className: "mp-select", value: days, onChange: (event) => setDays(event.target.value), "aria-label": t("time") }, /* @__PURE__ */ import_react8.default.createElement("option", { value: "0" }, t("allTime")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "7" }, t("last7")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "30" }, t("last30")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "90" }, t("last90"))), hasActiveFilters ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-link-btn", onClick: clearFilters }, t("clearFilters")) : null), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-query-help" }, t("queryHintHistory"))), data && data.storageAvailable === false ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-warn", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("storageUnavailableTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, t("storageUnavailableBody").replace("{detail}", data.storageError || "")))) : null, data?.syncError ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("syncErrorTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, t("syncErrorBody").replace("{detail}", data.syncError))), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn", onClick: handleRefresh, disabled: refreshing }, t("retry"))) : null, error !== "" && hasItems ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("errorTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, error)), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-layout" }, /* @__PURE__ */ import_react8.default.createElement("aside", { className: "mp-sessions", "aria-label": t("sessions") }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-panel-head" }, /* @__PURE__ */ import_react8.default.createElement("span", null, t("sessions")), hasActiveFilters ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-panel-hint" }, t("matchedSessionsHint")) : null), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-session-list" }, /* @__PURE__ */ import_react8.default.createElement(
     "button",
     {
       type: "button",
@@ -3549,7 +3660,7 @@ var zh = {
   pickerButtonTitle: "从已收藏的提示词里选一条",
   pickerTitle: "我的提示词",
   pickerSubtitle: "从已收藏的提示词里选一条，直接放进输入框。",
-  pickerSearch: "搜索标题、正文、备注、标签或分类…",
+  pickerSearch: "搜索标题、正文、备注、标签或分类…（支持 -词、tag:标签）",
   pickerAllCategories: "全部类别",
   pickerAllTags: "全部标签",
   pickerTagFilter: "按标签筛选",
@@ -3605,6 +3716,7 @@ var zh = {
   statsFavorites: "收藏",
   statsTags: "标签",
   searchPlaceholder: "搜索提示词内容，多个词用空格分开…",
+  queryHintHistory: '语法：空格 = 同时包含 · "短语" · -词 = 排除 · session:会话 · after:YYYY-MM-DD / before:YYYY-MM-DD',
   searchAria: "搜索历史提示词",
   clearSearch: "清除搜索",
   sort: "排序",
@@ -3733,6 +3845,7 @@ var zh = {
   libraryAllTitle: "全部提示词",
   libraryFilteredTitle: "筛选结果",
   librarySearchPlaceholder: "搜索标题、正文、备注、标签或分类…",
+  queryHintLibrary: '语法：空格 = 同时包含 · "短语" · -词 = 排除 · tag:标签 · session:会话 · after:YYYY-MM-DD / before:YYYY-MM-DD',
   librarySearchAria: "搜索我的提示词",
   libraryCategory: "分类",
   libraryAllCategories: "全部分类",
@@ -3852,7 +3965,7 @@ var en = {
   pickerButtonTitle: "Pick a saved prompt",
   pickerTitle: "My prompts",
   pickerSubtitle: "Pick a saved prompt and put it directly into the composer.",
-  pickerSearch: "Search title, text, notes, tags or category…",
+  pickerSearch: "Search title, text, notes, tags or category… (supports -word, tag:name)",
   pickerAllCategories: "All categories",
   pickerAllTags: "All tags",
   pickerTagFilter: "Filter by tag",
@@ -3908,6 +4021,7 @@ var en = {
   statsFavorites: "Favorites",
   statsTags: "Tags",
   searchPlaceholder: "Search prompt text, separate terms with spaces…",
+  queryHintHistory: 'Syntax: space = AND · "phrase" · -word excludes · session:name · after:YYYY-MM-DD / before:YYYY-MM-DD',
   searchAria: "Search past prompts",
   clearSearch: "Clear search",
   sort: "Sort",
@@ -4036,6 +4150,7 @@ var en = {
   libraryAllTitle: "All saved prompts",
   libraryFilteredTitle: "Filtered prompts",
   librarySearchPlaceholder: "Search title, text, notes, tags or category…",
+  queryHintLibrary: 'Syntax: space = AND · "phrase" · -word excludes · tag:name · session:name · after:YYYY-MM-DD / before:YYYY-MM-DD',
   librarySearchAria: "Search my prompts",
   libraryCategory: "Category",
   libraryAllCategories: "All categories",

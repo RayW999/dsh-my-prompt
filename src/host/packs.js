@@ -12,7 +12,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { normalizeTags } from './annotations.js'
-import { parseTerms } from './archive.js'
+import { parseLiteralTerms } from './query.js'
 import {
   LIBRARY_CATEGORY_MAX,
   createLibraryItem,
@@ -244,7 +244,7 @@ function matchesPackItem(item, filters, lowerTerms) {
 
 /** Pack detail with search/category filtering and the pack's full category facets. */
 export function packDetail(pack, filters = {}) {
-  const terms = parseTerms(typeof filters.q === 'string' ? filters.q : '')
+  const terms = parseLiteralTerms(typeof filters.q === 'string' ? filters.q : '')
   const lowerTerms = terms.map(term => term.toLowerCase())
   const matched = pack.items.filter(item => matchesPackItem(item, filters, lowerTerms))
   const requestedSize = Number(filters.pageSize)

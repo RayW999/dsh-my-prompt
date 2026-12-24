@@ -115,6 +115,7 @@ export const CSS = `
 .mp-select:hover { border-color: var(--dsw-alias-border-l2); }
 .mp-select-wide { max-width: 260px; }
 .mp-filter-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.mp-query-help { margin: 0; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-secondary); }
 .mp-chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 34px;
   border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px;

@@ -11,7 +11,13 @@ import {
   normalizeNote,
   normalizeTags,
 } from './annotations.js'
-import { parseTerms } from './archive.js'
+import {
+  matchesSessionQuery,
+  matchesTagQuery,
+  matchesTextQuery,
+  matchesTimeQuery,
+  parseQuery,
+} from './query.js'
 
 export const LIBRARY_TITLE_MAX = 200
 export const LIBRARY_TEXT_MAX = 100_000
@@ -277,33 +283,35 @@ export function fromPrompt({ prompt, session, existing = null, now = Date.now(),
   return { item, created: true }
 }
 
-function matchesLibraryItem(item, filters, lowerTerms) {
+function libraryItemTime(item) {
+  return finiteNumber(item.source?.time) ? item.source.time : item.createdAt
+}
+
+function matchesLibraryItem(item, filters, query) {
   if (typeof filters.category === 'string' && filters.category !== '' && (item.category ?? '') !== filters.category) return false
   if (typeof filters.tag === 'string' && filters.tag !== '') {
     if (!Array.isArray(item.tags) || !item.tags.includes(filters.tag)) return false
   }
   if (filters.favoriteOnly === true && item.favorite !== true) return false
-  if (lowerTerms.length > 0) {
-    const haystack = [
-      item.title ?? '',
-      item.text ?? '',
-      item.note ?? '',
-      item.category ?? '',
-      ...(Array.isArray(item.tags) ? item.tags : []),
-    ].join('\n').toLowerCase()
-    for (const term of lowerTerms) {
-      if (!haystack.includes(term)) return false
-    }
-  }
+  const haystack = [
+    item.title ?? '',
+    item.text ?? '',
+    item.note ?? '',
+    item.category ?? '',
+    ...(Array.isArray(item.tags) ? item.tags : []),
+  ].join('\n').toLowerCase()
+  if (!matchesTextQuery(haystack, query)) return false
+  if (!matchesTagQuery(item.tags, query)) return false
+  if (!matchesSessionQuery(item.source?.sessionId, item.source?.sessionTitle, query)) return false
+  if (!matchesTimeQuery(libraryItemTime(item), query)) return false
   return true
 }
 
 /** Filter and sort the whole library. The title search covers all text fields. */
 export function selectLibraryItems(items, filters = {}) {
   const list = items instanceof Map ? [...items.values()] : [...items]
-  const terms = parseTerms(typeof filters.q === 'string' ? filters.q : '')
-  const lowerTerms = terms.map(term => term.toLowerCase())
-  const matched = list.filter(item => matchesLibraryItem(item, filters, lowerTerms))
+  const query = parseQuery(typeof filters.q === 'string' ? filters.q : '')
+  const matched = list.filter(item => matchesLibraryItem(item, filters, query))
   const sort = filters.sort === 'oldest' || filters.sort === 'title' ? filters.sort : 'newest'
   const updated = item => finiteNumber(item.updatedAt) ? item.updatedAt : item.createdAt
   const byNewest = (a, b) => updated(b) - updated(a) || b.createdAt - a.createdAt || a.id.localeCompare(b.id)

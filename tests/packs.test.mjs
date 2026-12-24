@@ -94,6 +94,16 @@ test('pack detail filters title, text, note, tags and category', () => {
   assert.equal(none.categories.length, full.categories.length)
 })
 
+test('pack search keeps literal terms instead of applying archive query operators', () => {
+  const open = packs.get('open-zh')
+  const literalHits = packDetail(open, { q: '苏格拉底' }).total
+  assert.ok(literalHits > 0)
+  assert.equal(packDetail(open, { q: '"苏格拉底"' }).total, literalHits)
+  for (const q of ['-苏格拉底', 'tag:xyz', 'session:abc', 'after:2026-01-01']) {
+    assert.equal(packDetail(open, { q }).total, 0, `pack search must treat "${q}" literally`)
+  }
+})
+
 test('paginates large packs and returns all matched ids for import', () => {
   const open = packs.get('open-zh')
   const first = packDetail(open, { pageSize: 40 })

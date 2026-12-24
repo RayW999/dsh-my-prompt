@@ -83,7 +83,7 @@ After reloading, open **My prompts** (我的提示词) from the sidebar — it i
 
 | Action | How |
 | --- | --- |
-| Search | Type in the search field; spaces mean AND, quotes keep a phrase together. `Ctrl/Cmd+K` or `/` focuses search; `Esc` clears it. |
+| Search | Spaces mean AND, quotes keep a phrase together, and `-word` excludes. In **History** and **My prompts**, `session:name` and `after:YYYY-MM-DD` / `before:YYYY-MM-DD` filter by session and day; **My prompts** also accepts `tag:name`. Curated pack search keeps literal AND/phrase terms. `Ctrl/Cmd+K` or `/` focuses search; `Esc` clears it. |
 | Filter | In **History**, use workspace and time selectors. In **My prompts**, filter by category, tag or starred, and sort by newest, oldest or title. |
 | Copy one prompt | Click **Copy** on its card. The button changes to **Copied** and a toast confirms success. |
 | Copy exact text | The clipboard receives only the prompt's original text, even when search highlighting is shown. |
