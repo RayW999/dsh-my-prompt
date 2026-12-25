@@ -81,6 +81,7 @@ function libraryQueryParams(filters = {}, page = 1, pageSize = 40) {
   if (filters.category) params.set('category', filters.category)
   if (filters.tag) params.set('tag', filters.tag)
   if (filters.favoriteOnly) params.set('favorite', '1')
+  if (filters.scope) params.set('scope', filters.scope)
   if (filters.sort) params.set('sort', filters.sort)
   params.set('page', String(page))
   params.set('pageSize', String(pageSize))

@@ -35,6 +35,7 @@ export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession, onC
   const [category, setCategory] = useState('')
   const [tag, setTag] = useState('')
   const [favoriteOnly, setFavoriteOnly] = useState(false)
+  const [scope, setScope] = useState('all')
   const [sort, setSort] = useState('newest')
   const [data, setData] = useState(null)
   const [items, setItems] = useState([])
@@ -66,13 +67,15 @@ export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession, onC
     category,
     tag,
     favoriteOnly,
+    scope,
     sort,
-  }), [query, category, tag, favoriteOnly, sort])
+  }), [query, category, tag, favoriteOnly, scope, sort])
 
   const hasActiveFilters = query !== ''
     || category !== ''
     || tag !== ''
     || favoriteOnly
+    || scope !== 'all'
 
   const showToast = useCallback((message, tone = 'success') => {
     setToast({ message, tone })
@@ -85,6 +88,7 @@ export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession, onC
     const controller = new AbortController()
     const seq = ++requestSeq.current
     setLoading(true)
+    setLoadingMore(false)
     setError('')
     apiGetLibrary(filters, 1, PAGE_SIZE, controller.signal)
       .then(state => {
@@ -149,17 +153,20 @@ export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession, onC
 
   const handleLoadMore = useCallback(async () => {
     if (loadingMore || loading || !data?.hasMore) return
+    const seq = requestSeq.current
     setLoadingMore(true)
     try {
       const nextPage = page + 1
       const next = await apiGetLibrary(filters, nextPage, PAGE_SIZE)
+      if (seq !== requestSeq.current) return
       setData(previous => previous ? { ...previous, ...next, items: previous.items } : next)
       setItems(previous => [...previous, ...next.items])
       setPage(nextPage)
     } catch (loadError) {
+      if (seq !== requestSeq.current) return
       showToast(loadError?.message || t('libraryErrorTitle'), 'error')
     } finally {
-      setLoadingMore(false)
+      if (seq === requestSeq.current) setLoadingMore(false)
     }
   }, [data, filters, loading, loadingMore, page, showToast, t])
 
@@ -286,6 +293,7 @@ export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession, onC
     setCategory('')
     setTag('')
     setFavoriteOnly(false)
+    setScope('all')
   }, [])
 
   function clearSearch() {
@@ -304,6 +312,13 @@ export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession, onC
     ? [{ tag, count: 0 }, ...tagCounts]
     : tagCounts
   const terms = useMemo(() => parseTerms(query), [query])
+  const placeholder = scope === 'text'
+    ? t('searchScopeTextPlaceholder')
+    : scope === 'note'
+      ? t('searchScopeNotePlaceholder')
+      : scope === 'tags'
+        ? t('searchScopeTagsPlaceholder')
+        : t('librarySearchPlaceholder')
   const hasItems = items.length > 0
   const showInitialLoading = loading && !data
   const showErrorState = error !== '' && !hasItems
@@ -417,7 +432,7 @@ export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession, onC
                 type="search"
                 value={queryInput}
                 onChange={event => setQueryInput(event.target.value)}
-                placeholder={t('librarySearchPlaceholder')}
+                placeholder={placeholder}
                 aria-label={t('librarySearchAria')}
                 autoComplete="off"
                 spellCheck="false"
@@ -470,6 +485,21 @@ export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession, onC
               <StarIcon size={15} filled={favoriteOnly} />
               <span>{t('onlyStarred')}</span>
             </button>
+            <label className="mp-scope-filter">
+              <span className="mp-scope-label">{t('searchScope')}</span>
+              <select
+                className="mp-select mp-scope-select"
+                value={scope}
+                onChange={event => setScope(event.target.value)}
+                aria-label={t('searchScope')}
+                title={t('searchScopeHint')}
+              >
+                <option value="all">{t('scopeAll')}</option>
+                <option value="text">{t('scopeText')}</option>
+                <option value="note">{t('scopeNote')}</option>
+                <option value="tags">{t('scopeTags')}</option>
+              </select>
+            </label>
             {hasActiveFilters ? (
               <button type="button" className="mp-link-btn" onClick={clearFilters}>{t('clearFilters')}</button>
             ) : null}
@@ -569,6 +599,7 @@ export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession, onC
                 item={item}
                 t={t}
                 terms={terms}
+                scope={scope}
                 copied={copiedId === item.id}
                 storageAvailable={storageAvailable}
                 onCopy={handleCopy}

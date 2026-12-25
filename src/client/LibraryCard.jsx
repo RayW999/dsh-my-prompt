@@ -18,6 +18,7 @@ export function LibraryCard({
   item,
   t,
   terms,
+  scope = 'all',
   copied,
   storageAvailable,
   onCopy,
@@ -37,6 +38,10 @@ export function LibraryCard({
   const updatedAt = item.updatedAt || item.createdAt
   const tags = Array.isArray(item.tags) ? item.tags : []
   const favorite = item.favorite === true
+  const allTerms = scope === 'all' ? terms : []
+  const textTerms = scope === 'all' || scope === 'text' ? terms : []
+  const noteTerms = scope === 'all' || scope === 'note' ? terms : []
+  const tagTerms = scope === 'all' || scope === 'tags' ? terms : []
 
   return (
     <article className="mp-card mp-library-card">
@@ -62,7 +67,7 @@ export function LibraryCard({
               title={t('libraryFilterCategory').replace('{category}', item.category)}
               onClick={() => onCategoryClick(item.category)}
             >
-              {item.category}
+              <HighlightedText text={item.category} terms={allTerms} />
             </button>
           ) : null}
           {favorite ? (
@@ -79,10 +84,10 @@ export function LibraryCard({
         </div>
       </div>
 
-      <h3 className="mp-library-title">{item.title}</h3>
+      <h3 className="mp-library-title"><HighlightedText text={item.title} terms={allTerms} /></h3>
 
       <div className={`mp-prompt-text ${expanded ? 'is-expanded' : isLong ? 'is-collapsed' : ''}`}>
-        {hasText ? <HighlightedText text={text} terms={terms} /> : <span className="mp-muted">{t('noText')}</span>}
+        {hasText ? <HighlightedText text={text} terms={textTerms} /> : <span className="mp-muted">{t('noText')}</span>}
       </div>
 
       {isLong ? (
@@ -106,7 +111,7 @@ export function LibraryCard({
               title={t('filterByTag').replace('{tag}', tag)}
               onClick={() => onTagClick(tag)}
             >
-              {tag}
+              <HighlightedText text={tag} terms={tagTerms} />
             </button>
           ))}
         </div>
@@ -117,7 +122,7 @@ export function LibraryCard({
           <NoteIcon size={15} />
           <div>
             <div className="mp-note-label">{t('noteLabel')}</div>
-            <div className="mp-note-text">{item.note}</div>
+            <div className="mp-note-text"><HighlightedText text={item.note} terms={noteTerms} /></div>
           </div>
         </div>
       ) : null}

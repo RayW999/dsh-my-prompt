@@ -16,6 +16,7 @@ import {
   matchesTagQuery,
   matchesTextQuery,
   matchesTimeQuery,
+  normalizeSearchScope,
   parseQuery,
 } from './query.js'
 
@@ -287,27 +288,35 @@ function libraryItemTime(item) {
   return finiteNumber(item.source?.time) ? item.source.time : item.createdAt
 }
 
+/**
+ * Lowercased haystack for the selected search scope. `all` keeps the original
+ * title + text + note + category + tags behavior; `text` is the prompt body
+ * only, `note` is the note only and `tags` joins only tag values.
+ */
+export function librarySearchHaystack(item, scope) {
+  const normalized = normalizeSearchScope(scope)
+  const tags = Array.isArray(item?.tags) ? item.tags : []
+  const lower = value => String(value ?? '').toLowerCase()
+  if (normalized === 'text') return lower(item?.text)
+  if (normalized === 'note') return lower(item?.note)
+  if (normalized === 'tags') return tags.map(tag => lower(tag)).join('\n')
+  return [item?.title, item?.text, item?.note, item?.category, ...tags].map(lower).join('\n')
+}
+
 function matchesLibraryItem(item, filters, query) {
   if (typeof filters.category === 'string' && filters.category !== '' && (item.category ?? '') !== filters.category) return false
   if (typeof filters.tag === 'string' && filters.tag !== '') {
     if (!Array.isArray(item.tags) || !item.tags.includes(filters.tag)) return false
   }
   if (filters.favoriteOnly === true && item.favorite !== true) return false
-  const haystack = [
-    item.title ?? '',
-    item.text ?? '',
-    item.note ?? '',
-    item.category ?? '',
-    ...(Array.isArray(item.tags) ? item.tags : []),
-  ].join('\n').toLowerCase()
-  if (!matchesTextQuery(haystack, query)) return false
+  if (!matchesTextQuery(librarySearchHaystack(item, filters.scope), query)) return false
   if (!matchesTagQuery(item.tags, query)) return false
   if (!matchesSessionQuery(item.source?.sessionId, item.source?.sessionTitle, query)) return false
   if (!matchesTimeQuery(libraryItemTime(item), query)) return false
   return true
 }
 
-/** Filter and sort the whole library. The title search covers all text fields. */
+/** Filter and sort the whole library. `filters.scope` selects free-text fields. */
 export function selectLibraryItems(items, filters = {}) {
   const list = items instanceof Map ? [...items.values()] : [...items]
   const query = parseQuery(typeof filters.q === 'string' ? filters.q : '')

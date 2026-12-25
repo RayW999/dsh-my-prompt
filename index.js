@@ -19,6 +19,7 @@ import {
 } from './src/host/archive.js'
 import { annotationHasContent, annotationView, applyAnnotationPatch } from './src/host/annotations.js'
 import { renderJson, renderMarkdown } from './src/host/export.js'
+import { normalizeSearchScope } from './src/host/query.js'
 import {
   applyLibraryPatch,
   createLibraryItem,
@@ -608,6 +609,7 @@ export function apply(ctx) {
       q: (url.searchParams.get('q') ?? '').slice(0, 1000),
       category: (url.searchParams.get('category') ?? '').trim() || null,
       tag: (url.searchParams.get('tag') ?? '').trim() || null,
+      scope: normalizeSearchScope(url.searchParams.get('scope')),
       sort,
       favoriteOnly: url.searchParams.get('favorite') === '1',
     }

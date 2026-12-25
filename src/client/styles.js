@@ -115,6 +115,8 @@ export const CSS = `
 .mp-select:hover { border-color: var(--dsw-alias-border-l2); }
 .mp-select-wide { max-width: 260px; }
 .mp-filter-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.mp-scope-filter { display: inline-flex; align-items: center; gap: 6px; }
+.mp-scope-label { font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
 .mp-query-help { margin: 0; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-secondary); }
 .mp-chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 34px;
@@ -747,7 +749,10 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
   color: var(--dsw-alias-label-primary); font: inherit; font-size: 12.5px;
 }
-.mp-pick-filters { display: grid; grid-template-columns: 1fr 1fr .8fr; gap: 6px; }
+.mp-pick-filters { display: grid; grid-template-columns: 1.05fr .85fr .8fr .95fr; gap: 6px; }
+@media (max-width: 520px) {
+  .mp-pick-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .mp-pick-select {
   min-width: 0; height: 30px; padding: 0 6px; border: 1px solid var(--dsw-alias-border-l1);
   border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);

@@ -36,6 +36,7 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [tag, setTag] = useState('')
+  const [scope, setScope] = useState('all')
   const [sort, setSort] = useState('newest')
   const [items, setItems] = useState([])
   const [total, setTotal] = useState(0)
@@ -62,7 +63,7 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
     setLoading(true)
     setError('')
     setLoadingMore(false)
-    apiGetLibrary({ q: query, category, tag, sort }, 1, PAGE_SIZE, controller.signal)
+    apiGetLibrary({ q: query, category, tag, scope, sort }, 1, PAGE_SIZE, controller.signal)
       .then(result => {
         if (!active || seq !== requestSeq.current) return
         setItems(result.items || [])
@@ -83,15 +84,19 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
       active = false
       controller.abort()
     }
-  }, [open, query, category, tag, sort, reloadKey, t])
+  }, [open, query, category, tag, scope, sort, reloadKey, t])
 
   useEffect(() => {
     if (!open) return undefined
     function place() {
       const rect = buttonRef.current?.getBoundingClientRect()
       if (!rect) return
+      const width = popoverRef.current?.offsetWidth || Math.min(580, Math.max(0, window.innerWidth - 24))
+      // Prefer aligning to the trigger, but never let the popover hang off
+      // either side of a narrow viewport.
+      const right = Math.min(Math.max(12, window.innerWidth - rect.right), Math.max(12, window.innerWidth - width - 12))
       setAnchor({
-        right: Math.max(12, window.innerWidth - rect.right),
+        right,
         bottom: Math.max(12, window.innerHeight - rect.top + 8),
         maxHeight: Math.max(240, Math.min(560, rect.top - 24)),
       })
@@ -131,6 +136,7 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
     setQuery('')
     setCategory('')
     setTag('')
+    setScope('all')
     setSort('newest')
     setError('')
     setOpen(true)
@@ -141,7 +147,7 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
     const seq = requestSeq.current
     setLoadingMore(true)
     try {
-      const result = await apiGetLibrary({ q: query, category, tag, sort }, page + 1, PAGE_SIZE)
+      const result = await apiGetLibrary({ q: query, category, tag, scope, sort }, page + 1, PAGE_SIZE)
       if (seq !== requestSeq.current) return
       setItems(current => [...current, ...(result.items || [])])
       setTotal(result.total || 0)
@@ -167,6 +173,14 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
     }
     setOpen(false)
   }
+
+  const placeholder = scope === 'text'
+    ? t('searchScopeTextPlaceholder')
+    : scope === 'note'
+      ? t('searchScopeNotePlaceholder')
+      : scope === 'tags'
+        ? t('searchScopeTagsPlaceholder')
+        : t('pickerSearch')
 
   return (
     <>
@@ -215,8 +229,8 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
                 type="search"
                 value={queryInput}
                 onChange={event => setQueryInput(event.target.value)}
-                placeholder={t('pickerSearch')}
-                aria-label={t('pickerSearch')}
+                placeholder={placeholder}
+                aria-label={placeholder}
                 autoComplete="off"
                 spellCheck="false"
               />
@@ -265,6 +279,18 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
                 <option value="newest">{t('pickerSortNewest')}</option>
                 <option value="oldest">{t('pickerSortOldest')}</option>
                 <option value="title">{t('pickerSortTitle')}</option>
+              </select>
+              <select
+                className="mp-pick-select mp-pick-scope"
+                value={scope}
+                onChange={event => setScope(event.target.value)}
+                aria-label={t('searchScope')}
+                title={t('searchScopeHint')}
+              >
+                <option value="all">{t('scopeAll')}</option>
+                <option value="text">{t('scopeText')}</option>
+                <option value="note">{t('scopeNote')}</option>
+                <option value="tags">{t('scopeTags')}</option>
               </select>
             </div>
 

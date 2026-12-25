@@ -216,6 +216,7 @@ function libraryQueryParams(filters = {}, page = 1, pageSize = 40) {
   if (filters.category) params.set("category", filters.category);
   if (filters.tag) params.set("tag", filters.tag);
   if (filters.favoriteOnly) params.set("favorite", "1");
+  if (filters.scope) params.set("scope", filters.scope);
   if (filters.sort) params.set("sort", filters.sort);
   params.set("page", String(page));
   params.set("pageSize", String(pageSize));
@@ -598,6 +599,7 @@ function LibraryCard({
   item,
   t,
   terms,
+  scope = "all",
   copied,
   storageAvailable,
   onCopy,
@@ -617,6 +619,10 @@ function LibraryCard({
   const updatedAt = item.updatedAt || item.createdAt;
   const tags = Array.isArray(item.tags) ? item.tags : [];
   const favorite = item.favorite === true;
+  const allTerms = scope === "all" ? terms : [];
+  const textTerms = scope === "all" || scope === "text" ? terms : [];
+  const noteTerms = scope === "all" || scope === "note" ? terms : [];
+  const tagTerms = scope === "all" || scope === "tags" ? terms : [];
   return /* @__PURE__ */ import_react4.default.createElement("article", { className: "mp-card mp-library-card" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-library-top" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-card-meta" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-meta-time" }, /* @__PURE__ */ import_react4.default.createElement(ClockIcon, { size: 13 }), /* @__PURE__ */ import_react4.default.createElement("span", null, formatRelative(updatedAt, t))), item.source ? /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-library-source" }, /* @__PURE__ */ import_react4.default.createElement(FolderIcon, { size: 13 }), /* @__PURE__ */ import_react4.default.createElement("span", null, t("libraryFromSession")), /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-library-source-title" }, item.source.sessionTitle || t("untitledSession"))) : null), /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-library-badges" }, item.category ? /* @__PURE__ */ import_react4.default.createElement(
     "button",
     {
@@ -625,8 +631,8 @@ function LibraryCard({
       title: t("libraryFilterCategory").replace("{category}", item.category),
       onClick: () => onCategoryClick(item.category)
     },
-    item.category
-  ) : null, favorite ? /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-library-badge mp-library-favorite", "aria-label": t("starred") }, /* @__PURE__ */ import_react4.default.createElement(StarIcon, { size: 12, filled: true }), /* @__PURE__ */ import_react4.default.createElement("span", null, t("starred"))) : null, item.sourcePack ? /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-library-badge mp-library-pack-badge" }, t("packFromBadge"), item.sourcePackName ? ` · ${item.sourcePackName}` : "") : null)), /* @__PURE__ */ import_react4.default.createElement("h3", { className: "mp-library-title" }, item.title), /* @__PURE__ */ import_react4.default.createElement("div", { className: `mp-prompt-text ${expanded ? "is-expanded" : isLong ? "is-collapsed" : ""}` }, hasText ? /* @__PURE__ */ import_react4.default.createElement(HighlightedText, { text, terms }) : /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-muted" }, t("noText"))), isLong ? /* @__PURE__ */ import_react4.default.createElement(
+    /* @__PURE__ */ import_react4.default.createElement(HighlightedText, { text: item.category, terms: allTerms })
+  ) : null, favorite ? /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-library-badge mp-library-favorite", "aria-label": t("starred") }, /* @__PURE__ */ import_react4.default.createElement(StarIcon, { size: 12, filled: true }), /* @__PURE__ */ import_react4.default.createElement("span", null, t("starred"))) : null, item.sourcePack ? /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-library-badge mp-library-pack-badge" }, t("packFromBadge"), item.sourcePackName ? ` · ${item.sourcePackName}` : "") : null)), /* @__PURE__ */ import_react4.default.createElement("h3", { className: "mp-library-title" }, /* @__PURE__ */ import_react4.default.createElement(HighlightedText, { text: item.title, terms: allTerms })), /* @__PURE__ */ import_react4.default.createElement("div", { className: `mp-prompt-text ${expanded ? "is-expanded" : isLong ? "is-collapsed" : ""}` }, hasText ? /* @__PURE__ */ import_react4.default.createElement(HighlightedText, { text, terms: textTerms }) : /* @__PURE__ */ import_react4.default.createElement("span", { className: "mp-muted" }, t("noText"))), isLong ? /* @__PURE__ */ import_react4.default.createElement(
     "button",
     {
       type: "button",
@@ -644,8 +650,8 @@ function LibraryCard({
       title: t("filterByTag").replace("{tag}", tag),
       onClick: () => onTagClick(tag)
     },
-    tag
-  ))) : null, item.note ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-note" }, /* @__PURE__ */ import_react4.default.createElement(NoteIcon, { size: 15 }), /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-note-label" }, t("noteLabel")), /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-note-text" }, item.note))) : null, item.sourcePackSource ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-library-pack-source" }, /* @__PURE__ */ import_react4.default.createElement("span", null, t("packSourceLabel"), ":"), /* @__PURE__ */ import_react4.default.createElement("a", { href: item.sourcePackSource.url || item.sourcePackSource.upstream, target: "_blank", rel: "noreferrer" }, item.sourcePackSource.repository), /* @__PURE__ */ import_react4.default.createElement("span", null, "· ", item.sourcePackSource.license)) : null, item.updateAvailable ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-library-pack-update", role: "status" }, /* @__PURE__ */ import_react4.default.createElement("span", null, t("packUpdateAvailable")), /* @__PURE__ */ import_react4.default.createElement(
+    /* @__PURE__ */ import_react4.default.createElement(HighlightedText, { text: tag, terms: tagTerms })
+  ))) : null, item.note ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-note" }, /* @__PURE__ */ import_react4.default.createElement(NoteIcon, { size: 15 }), /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-note-label" }, t("noteLabel")), /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-note-text" }, /* @__PURE__ */ import_react4.default.createElement(HighlightedText, { text: item.note, terms: noteTerms })))) : null, item.sourcePackSource ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-library-pack-source" }, /* @__PURE__ */ import_react4.default.createElement("span", null, t("packSourceLabel"), ":"), /* @__PURE__ */ import_react4.default.createElement("a", { href: item.sourcePackSource.url || item.sourcePackSource.upstream, target: "_blank", rel: "noreferrer" }, item.sourcePackSource.repository), /* @__PURE__ */ import_react4.default.createElement("span", null, "· ", item.sourcePackSource.license)) : null, item.updateAvailable ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "mp-library-pack-update", role: "status" }, /* @__PURE__ */ import_react4.default.createElement("span", null, t("packUpdateAvailable")), /* @__PURE__ */ import_react4.default.createElement(
     "button",
     {
       type: "button",
@@ -1253,6 +1259,7 @@ function PackBrowser({ t, showToast, onLibraryChanged, onCountChange }) {
 // src/host/query.js
 var QUERY_MAX_TERMS = 12;
 var QUERY_MAX_FILTERS = 12;
+var SEARCH_SCOPES = Object.freeze(["text", "note", "tags", "all"]);
 function emptyQuery() {
   return {
     include: [],
@@ -1369,6 +1376,7 @@ function LibraryApp({ t, view = "library", onNavigate, onOpenSession, onCountCha
   const [category, setCategory] = (0, import_react7.useState)("");
   const [tag, setTag] = (0, import_react7.useState)("");
   const [favoriteOnly, setFavoriteOnly] = (0, import_react7.useState)(false);
+  const [scope, setScope] = (0, import_react7.useState)("all");
   const [sort, setSort] = (0, import_react7.useState)("newest");
   const [data, setData] = (0, import_react7.useState)(null);
   const [items, setItems] = (0, import_react7.useState)([]);
@@ -1397,9 +1405,10 @@ function LibraryApp({ t, view = "library", onNavigate, onOpenSession, onCountCha
     category,
     tag,
     favoriteOnly,
+    scope,
     sort
-  }), [query, category, tag, favoriteOnly, sort]);
-  const hasActiveFilters = query !== "" || category !== "" || tag !== "" || favoriteOnly;
+  }), [query, category, tag, favoriteOnly, scope, sort]);
+  const hasActiveFilters = query !== "" || category !== "" || tag !== "" || favoriteOnly || scope !== "all";
   const showToast = (0, import_react7.useCallback)((message, tone = "success") => {
     setToast({ message, tone });
     clearTimeout(toastTimer.current);
@@ -1410,6 +1419,7 @@ function LibraryApp({ t, view = "library", onNavigate, onOpenSession, onCountCha
     const controller = new AbortController();
     const seq = ++requestSeq.current;
     setLoading(true);
+    setLoadingMore(false);
     setError("");
     apiGetLibrary(filters, 1, PAGE_SIZE, controller.signal).then((state) => {
       if (!active || seq !== requestSeq.current) return;
@@ -1468,17 +1478,20 @@ function LibraryApp({ t, view = "library", onNavigate, onOpenSession, onCountCha
   }, []);
   const handleLoadMore = (0, import_react7.useCallback)(async () => {
     if (loadingMore || loading || !data?.hasMore) return;
+    const seq = requestSeq.current;
     setLoadingMore(true);
     try {
       const nextPage = page + 1;
       const next = await apiGetLibrary(filters, nextPage, PAGE_SIZE);
+      if (seq !== requestSeq.current) return;
       setData((previous) => previous ? { ...previous, ...next, items: previous.items } : next);
       setItems((previous) => [...previous, ...next.items]);
       setPage(nextPage);
     } catch (loadError) {
+      if (seq !== requestSeq.current) return;
       showToast(loadError?.message || t("libraryErrorTitle"), "error");
     } finally {
-      setLoadingMore(false);
+      if (seq === requestSeq.current) setLoadingMore(false);
     }
   }, [data, filters, loading, loadingMore, page, showToast, t]);
   const handleCopy = (0, import_react7.useCallback)(async (item) => {
@@ -1592,6 +1605,7 @@ function LibraryApp({ t, view = "library", onNavigate, onOpenSession, onCountCha
     setCategory("");
     setTag("");
     setFavoriteOnly(false);
+    setScope("all");
   }, []);
   function clearSearch() {
     setQueryInput("");
@@ -1604,6 +1618,7 @@ function LibraryApp({ t, view = "library", onNavigate, onOpenSession, onCountCha
   const categoryOptions = category && !categories.some((option) => option.name === category) ? [{ name: category, count: 0 }, ...categories] : categories;
   const tagOptions = tag && !tagCounts.some((option) => option.tag === tag) ? [{ tag, count: 0 }, ...tagCounts] : tagCounts;
   const terms = (0, import_react7.useMemo)(() => parseTerms(query), [query]);
+  const placeholder = scope === "text" ? t("searchScopeTextPlaceholder") : scope === "note" ? t("searchScopeNotePlaceholder") : scope === "tags" ? t("searchScopeTagsPlaceholder") : t("librarySearchPlaceholder");
   const hasItems = items.length > 0;
   const showInitialLoading = loading && !data;
   const showErrorState = error !== "" && !hasItems;
@@ -1687,7 +1702,7 @@ function LibraryApp({ t, view = "library", onNavigate, onOpenSession, onCountCha
       type: "search",
       value: queryInput,
       onChange: (event) => setQueryInput(event.target.value),
-      placeholder: t("librarySearchPlaceholder"),
+      placeholder,
       "aria-label": t("librarySearchAria"),
       autoComplete: "off",
       spellCheck: "false"
@@ -1722,7 +1737,20 @@ function LibraryApp({ t, view = "library", onNavigate, onOpenSession, onCountCha
     },
     /* @__PURE__ */ import_react7.default.createElement(StarIcon, { size: 15, filled: favoriteOnly }),
     /* @__PURE__ */ import_react7.default.createElement("span", null, t("onlyStarred"))
-  ), hasActiveFilters ? /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-link-btn", onClick: clearFilters }, t("clearFilters")) : null), /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-query-help" }, t("queryHintLibrary"))), data && data.storageAvailable === false ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-banner mp-banner-warn", role: "status" }, /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react7.default.createElement("div", null, /* @__PURE__ */ import_react7.default.createElement("strong", null, t("storageUnavailableTitle")), /* @__PURE__ */ import_react7.default.createElement("p", null, t("libraryStorageUnavailableBody").replace("{detail}", data.storageError || "")))) : null, error !== "" && hasItems ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react7.default.createElement("div", null, /* @__PURE__ */ import_react7.default.createElement("strong", null, t("libraryErrorTitle")), /* @__PURE__ */ import_react7.default.createElement("p", null, error)), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-main-head" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-main-heading" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-kicker" }, t("libraryKicker")), /* @__PURE__ */ import_react7.default.createElement("h2", { className: "mp-main-title" }, hasActiveFilters ? t("libraryFilteredTitle") : t("libraryAllTitle"))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-result-meta", "aria-live": "polite" }, loading && data ? /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-loading-dot", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react7.default.createElement("span", null, !data ? t("loading") : hasActiveFilters ? t("matchedCount").replace("{n}", String(data.total)) : t("promptsCount").replace("{n}", String(data.total))))), showInitialLoading ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-muted mp-library-loading" }, t("loading")) : null, showErrorState ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty", role: "alert" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 24 })), /* @__PURE__ */ import_react7.default.createElement("h3", { className: "mp-empty-title" }, t("libraryErrorTitle")), /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-empty-body" }, error || t("libraryErrorBody")), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, showEmptyState ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty-icon" }, libraryEmpty ? /* @__PURE__ */ import_react7.default.createElement(InboxIcon, { size: 26 }) : /* @__PURE__ */ import_react7.default.createElement(LibraryIcon, { size: 26 })), /* @__PURE__ */ import_react7.default.createElement("h3", { className: "mp-empty-title" }, libraryEmpty ? t("libraryEmptyTitle") : t("libraryEmptyFilteredTitle")), /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-empty-body" }, libraryEmpty ? t("libraryEmptyBody") : t("libraryEmptyFilteredBody")), libraryEmpty ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty-actions" }, /* @__PURE__ */ import_react7.default.createElement(
+  ), /* @__PURE__ */ import_react7.default.createElement("label", { className: "mp-scope-filter" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-scope-label" }, t("searchScope")), /* @__PURE__ */ import_react7.default.createElement(
+    "select",
+    {
+      className: "mp-select mp-scope-select",
+      value: scope,
+      onChange: (event) => setScope(event.target.value),
+      "aria-label": t("searchScope"),
+      title: t("searchScopeHint")
+    },
+    /* @__PURE__ */ import_react7.default.createElement("option", { value: "all" }, t("scopeAll")),
+    /* @__PURE__ */ import_react7.default.createElement("option", { value: "text" }, t("scopeText")),
+    /* @__PURE__ */ import_react7.default.createElement("option", { value: "note" }, t("scopeNote")),
+    /* @__PURE__ */ import_react7.default.createElement("option", { value: "tags" }, t("scopeTags"))
+  )), hasActiveFilters ? /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-link-btn", onClick: clearFilters }, t("clearFilters")) : null), /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-query-help" }, t("queryHintLibrary"))), data && data.storageAvailable === false ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-banner mp-banner-warn", role: "status" }, /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react7.default.createElement("div", null, /* @__PURE__ */ import_react7.default.createElement("strong", null, t("storageUnavailableTitle")), /* @__PURE__ */ import_react7.default.createElement("p", null, t("libraryStorageUnavailableBody").replace("{detail}", data.storageError || "")))) : null, error !== "" && hasItems ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react7.default.createElement("div", null, /* @__PURE__ */ import_react7.default.createElement("strong", null, t("libraryErrorTitle")), /* @__PURE__ */ import_react7.default.createElement("p", null, error)), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-main-head" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-main-heading" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-kicker" }, t("libraryKicker")), /* @__PURE__ */ import_react7.default.createElement("h2", { className: "mp-main-title" }, hasActiveFilters ? t("libraryFilteredTitle") : t("libraryAllTitle"))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-result-meta", "aria-live": "polite" }, loading && data ? /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-loading-dot", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react7.default.createElement("span", null, !data ? t("loading") : hasActiveFilters ? t("matchedCount").replace("{n}", String(data.total)) : t("promptsCount").replace("{n}", String(data.total))))), showInitialLoading ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-muted mp-library-loading" }, t("loading")) : null, showErrorState ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty", role: "alert" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 24 })), /* @__PURE__ */ import_react7.default.createElement("h3", { className: "mp-empty-title" }, t("libraryErrorTitle")), /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-empty-body" }, error || t("libraryErrorBody")), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, showEmptyState ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty-icon" }, libraryEmpty ? /* @__PURE__ */ import_react7.default.createElement(InboxIcon, { size: 26 }) : /* @__PURE__ */ import_react7.default.createElement(LibraryIcon, { size: 26 })), /* @__PURE__ */ import_react7.default.createElement("h3", { className: "mp-empty-title" }, libraryEmpty ? t("libraryEmptyTitle") : t("libraryEmptyFilteredTitle")), /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-empty-body" }, libraryEmpty ? t("libraryEmptyBody") : t("libraryEmptyFilteredBody")), libraryEmpty ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-empty-actions" }, /* @__PURE__ */ import_react7.default.createElement(
     "button",
     {
       type: "button",
@@ -1739,6 +1767,7 @@ function LibraryApp({ t, view = "library", onNavigate, onOpenSession, onCountCha
       item,
       t,
       terms,
+      scope,
       copied: copiedId === item.id,
       storageAvailable,
       onCopy: handleCopy,
@@ -1910,6 +1939,8 @@ var CSS = `
 .mp-select:hover { border-color: var(--dsw-alias-border-l2); }
 .mp-select-wide { max-width: 260px; }
 .mp-filter-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.mp-scope-filter { display: inline-flex; align-items: center; gap: 6px; }
+.mp-scope-label { font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
 .mp-query-help { margin: 0; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-secondary); }
 .mp-chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 34px;
@@ -2542,7 +2573,10 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
   color: var(--dsw-alias-label-primary); font: inherit; font-size: 12.5px;
 }
-.mp-pick-filters { display: grid; grid-template-columns: 1fr 1fr .8fr; gap: 6px; }
+.mp-pick-filters { display: grid; grid-template-columns: 1.05fr .85fr .8fr .95fr; gap: 6px; }
+@media (max-width: 520px) {
+  .mp-pick-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .mp-pick-select {
   min-width: 0; height: 30px; padding: 0 6px; border: 1px solid var(--dsw-alias-border-l1);
   border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
@@ -3421,6 +3455,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
   const [query, setQuery] = (0, import_react11.useState)("");
   const [category, setCategory] = (0, import_react11.useState)("");
   const [tag, setTag] = (0, import_react11.useState)("");
+  const [scope, setScope] = (0, import_react11.useState)("all");
   const [sort, setSort] = (0, import_react11.useState)("newest");
   const [items, setItems] = (0, import_react11.useState)([]);
   const [total, setTotal] = (0, import_react11.useState)(0);
@@ -3445,7 +3480,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
     setLoading(true);
     setError("");
     setLoadingMore(false);
-    apiGetLibrary({ q: query, category, tag, sort }, 1, PAGE_SIZE3, controller.signal).then((result) => {
+    apiGetLibrary({ q: query, category, tag, scope, sort }, 1, PAGE_SIZE3, controller.signal).then((result) => {
       if (!active || seq !== requestSeq.current) return;
       setItems(result.items || []);
       setTotal(result.total || 0);
@@ -3463,14 +3498,16 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
       active = false;
       controller.abort();
     };
-  }, [open, query, category, tag, sort, reloadKey, t]);
+  }, [open, query, category, tag, scope, sort, reloadKey, t]);
   (0, import_react11.useEffect)(() => {
     if (!open) return void 0;
     function place() {
       const rect = buttonRef.current?.getBoundingClientRect();
       if (!rect) return;
+      const width = popoverRef.current?.offsetWidth || Math.min(580, Math.max(0, window.innerWidth - 24));
+      const right = Math.min(Math.max(12, window.innerWidth - rect.right), Math.max(12, window.innerWidth - width - 12));
       setAnchor({
-        right: Math.max(12, window.innerWidth - rect.right),
+        right,
         bottom: Math.max(12, window.innerHeight - rect.top + 8),
         maxHeight: Math.max(240, Math.min(560, rect.top - 24))
       });
@@ -3508,6 +3545,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
     setQuery("");
     setCategory("");
     setTag("");
+    setScope("all");
     setSort("newest");
     setError("");
     setOpen(true);
@@ -3517,7 +3555,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
     const seq = requestSeq.current;
     setLoadingMore(true);
     try {
-      const result = await apiGetLibrary({ q: query, category, tag, sort }, page + 1, PAGE_SIZE3);
+      const result = await apiGetLibrary({ q: query, category, tag, scope, sort }, page + 1, PAGE_SIZE3);
       if (seq !== requestSeq.current) return;
       setItems((current) => [...current, ...result.items || []]);
       setTotal(result.total || 0);
@@ -3544,6 +3582,7 @@ ${text}`);
     }
     setOpen(false);
   }
+  const placeholder = scope === "text" ? t("searchScopeTextPlaceholder") : scope === "note" ? t("searchScopeNotePlaceholder") : scope === "tags" ? t("searchScopeTagsPlaceholder") : t("pickerSearch");
   return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("style", null, CSS), /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-anchor" }, /* @__PURE__ */ import_react11.default.createElement(
     "button",
     {
@@ -3575,8 +3614,8 @@ ${text}`);
           type: "search",
           value: queryInput,
           onChange: (event) => setQueryInput(event.target.value),
-          placeholder: t("pickerSearch"),
-          "aria-label": t("pickerSearch"),
+          placeholder,
+          "aria-label": placeholder,
           autoComplete: "off",
           spellCheck: "false"
         }
@@ -3625,6 +3664,19 @@ ${text}`);
         /* @__PURE__ */ import_react11.default.createElement("option", { value: "newest" }, t("pickerSortNewest")),
         /* @__PURE__ */ import_react11.default.createElement("option", { value: "oldest" }, t("pickerSortOldest")),
         /* @__PURE__ */ import_react11.default.createElement("option", { value: "title" }, t("pickerSortTitle"))
+      ), /* @__PURE__ */ import_react11.default.createElement(
+        "select",
+        {
+          className: "mp-pick-select mp-pick-scope",
+          value: scope,
+          onChange: (event) => setScope(event.target.value),
+          "aria-label": t("searchScope"),
+          title: t("searchScopeHint")
+        },
+        /* @__PURE__ */ import_react11.default.createElement("option", { value: "all" }, t("scopeAll")),
+        /* @__PURE__ */ import_react11.default.createElement("option", { value: "text" }, t("scopeText")),
+        /* @__PURE__ */ import_react11.default.createElement("option", { value: "note" }, t("scopeNote")),
+        /* @__PURE__ */ import_react11.default.createElement("option", { value: "tags" }, t("scopeTags"))
       )),
       /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-meta" }, /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerCount").replace("{n}", String(total))), items.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerShown").replace("{shown}", String(items.length)).replace("{total}", String(total))) : null, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-link-btn mp-pick-refresh", onClick: () => setReloadKey((key) => key + 1), title: t("refresh") }, /* @__PURE__ */ import_react11.default.createElement(RefreshIcon, { size: 14, className: loading ? "mp-spin" : "" }), /* @__PURE__ */ import_react11.default.createElement("span", null, t("refresh")))),
       error !== "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react11.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react11.default.createElement("span", null, error), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null,
@@ -3845,6 +3897,15 @@ var zh = {
   libraryAllTitle: "全部提示词",
   libraryFilteredTitle: "筛选结果",
   librarySearchPlaceholder: "搜索标题、正文、备注、标签或分类…",
+  searchScope: "搜索范围",
+  searchScopeHint: "搜索范围：全部 = 标题、正文、备注、标签、分类；原文 = 仅提示词正文；备注 = 仅备注；标签 = 仅标签。关键词与排除词按范围匹配，tag:、session:、日期等过滤器和下拉筛选始终生效。",
+  scopeAll: "全部",
+  scopeText: "原文",
+  scopeNote: "备注",
+  scopeTags: "标签",
+  searchScopeTextPlaceholder: "搜索提示词原文…",
+  searchScopeNotePlaceholder: "搜索备注…",
+  searchScopeTagsPlaceholder: "搜索标签…",
   queryHintLibrary: '语法：空格 = 同时包含 · "短语" · -词 = 排除 · tag:标签 · session:会话 · after:YYYY-MM-DD / before:YYYY-MM-DD',
   librarySearchAria: "搜索我的提示词",
   libraryCategory: "分类",
@@ -4150,6 +4211,15 @@ var en = {
   libraryAllTitle: "All saved prompts",
   libraryFilteredTitle: "Filtered prompts",
   librarySearchPlaceholder: "Search title, text, notes, tags or category…",
+  searchScope: "Search scope",
+  searchScopeHint: "Search scope: All fields = title, text, notes, tags and category; Original text = prompt text only; Notes = notes only; Tags = tags only. Terms and exclusions use this scope; tag:, session:, date filters and dropdown filters still apply.",
+  scopeAll: "All fields",
+  scopeText: "Original text",
+  scopeNote: "Notes",
+  scopeTags: "Tags",
+  searchScopeTextPlaceholder: "Search prompt text…",
+  searchScopeNotePlaceholder: "Search notes…",
+  searchScopeTagsPlaceholder: "Search tags…",
   queryHintLibrary: 'Syntax: space = AND · "phrase" · -word excludes · tag:name · session:name · after:YYYY-MM-DD / before:YYYY-MM-DD',
   librarySearchAria: "Search my prompts",
   libraryCategory: "Category",

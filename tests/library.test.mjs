@@ -8,6 +8,7 @@ import {
   fromPrompt,
   libraryItemProblem,
   libraryItemView,
+  librarySearchHaystack,
   parseLibraryImport,
   queryLibrary,
   renderLibraryJson,
@@ -217,6 +218,67 @@ test('query syntax filters saved prompts by exclusion, tags, source session and 
   assert.deepEqual(ids({ q: 'tag:weekly', tag: 'Team' }), ['a'])
   assert.equal(ids({ q: 'tag:weekly' }).length, 2)
   assert.deepEqual(ids({ q: 'missing' }), [])
+})
+
+test('search scope restricts free-text matching to the selected fields', () => {
+  const library = makeLibrary()
+  const a = library.get('a')
+  const b = library.get('b')
+  const ids = filters => selectLibraryItems(library, filters).map(item => item.id).sort()
+
+  assert.equal(librarySearchHaystack(a, 'text'), '本周进展和下周计划')
+  assert.equal(librarySearchHaystack(a, 'note'), '每周五用')
+  assert.equal(librarySearchHaystack(b, 'tags'), 'review')
+  assert.match(librarySearchHaystack(a, 'all'), /周报模板[\s\S]*本周进展[\s\S]*每周五用[\s\S]*写作[\s\S]*周报\n模板/)
+
+  // Default and unknown scopes preserve the original all-fields search.
+  assert.deepEqual(ids({ q: '周报' }), ['a', 'c'])
+  assert.deepEqual(ids({ q: '周报', scope: 'all' }), ['a', 'c'])
+  assert.deepEqual(ids({ q: '周报', scope: 'bogus' }), ['a', 'c'])
+  assert.deepEqual(ids({ q: 'checklist', scope: 'all' }), ['b'])
+  assert.deepEqual(ids({ q: '工程', scope: 'all' }), ['b'])
+  assert.deepEqual(ids({ q: 'review', scope: 'all' }), ['b', 'd'])
+
+  // `text` is the prompt body only: no title, note, category or tag matches.
+  assert.deepEqual(ids({ q: '周报', scope: 'text' }), ['c'])
+  assert.deepEqual(ids({ q: '模板', scope: 'text' }), [])
+  assert.deepEqual(ids({ q: 'checklist', scope: 'text' }), [])
+  assert.deepEqual(ids({ q: 'Check', scope: 'text' }), ['b'])
+  assert.deepEqual(ids({ q: '工程', scope: 'text' }), [])
+
+  // `note` never matches a title, body, category, tag or another item's note.
+  assert.deepEqual(ids({ q: 'MERGE', scope: ' NOTE ' }), ['b'])
+  assert.deepEqual(ids({ q: '周报', scope: 'note' }), [])
+  assert.deepEqual(ids({ q: '模板', scope: 'note' }), [])
+  assert.deepEqual(ids({ q: '每周五用', scope: 'note' }), ['a'])
+  assert.deepEqual(ids({ q: 'Check', scope: 'note' }), [])
+
+  // `tags` matches substrings inside tag values only, case-insensitively.
+  assert.deepEqual(ids({ q: 'review', scope: 'tags' }), ['b', 'd'])
+  assert.deepEqual(ids({ q: 'REVIEW', scope: 'tags' }), ['b', 'd'])
+  assert.deepEqual(ids({ q: '模板', scope: 'tags' }), ['a'])
+  assert.deepEqual(ids({ q: '周报', scope: 'tags' }), ['a', 'c'])
+  assert.deepEqual(ids({ q: 'Check', scope: 'tags' }), [])
+  assert.deepEqual(ids({ q: '工程', scope: 'tags' }), [])
+  assert.deepEqual(ids({ q: '周五', scope: 'tags' }), [])
+
+  // Exclusions use the same scope; structural filters ignore scope.
+  assert.deepEqual(ids({ q: 'Check -review', scope: 'all' }), [])
+  assert.deepEqual(ids({ q: 'Check -review', scope: 'text' }), ['b'])
+  assert.deepEqual(ids({ q: 'Check -review', scope: 'note' }), [])
+  assert.deepEqual(ids({ q: 'Check -review', scope: 'tags' }), [])
+  assert.deepEqual(ids({ q: 'tag:review', scope: 'text' }), ['b', 'd'])
+  assert.deepEqual(ids({ q: 'tag:模板 周五', scope: 'note' }), ['a'])
+  assert.deepEqual(ids({ q: 'tag:模板 周报', scope: 'note' }), [])
+  assert.deepEqual(ids({ scope: 'text', tag: 'review', favoriteOnly: true }), ['d'])
+  assert.deepEqual(ids({ q: 'Check', scope: 'text', category: '工程' }), ['b'])
+  assert.deepEqual(ids({ q: 'Check', scope: 'text', category: '写作' }), [])
+
+  const scopedPage = queryLibrary(library, { q: 'review', scope: 'tags' }, 1, 1)
+  assert.equal(scopedPage.total, 2)
+  assert.equal(scopedPage.items.length, 1)
+  assert.equal(scopedPage.hasMore, true)
+  assert.equal(scopedPage.stats.total, 4)
 })
 
 test('exports and imports library JSON and Markdown', () => {

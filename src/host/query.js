@@ -11,6 +11,15 @@
 export const QUERY_MAX_TERMS = 12
 export const QUERY_MAX_FILTERS = 12
 
+/** Field scopes accepted by saved-prompt search. */
+export const SEARCH_SCOPES = Object.freeze(['text', 'note', 'tags', 'all'])
+
+/** Missing, malformed or unknown scopes fall back to all fields. */
+export function normalizeSearchScope(value) {
+  const scope = typeof value === 'string' ? value.trim().toLowerCase() : ''
+  return SEARCH_SCOPES.includes(scope) ? scope : 'all'
+}
+
 function emptyQuery() {
   return {
     include: [],

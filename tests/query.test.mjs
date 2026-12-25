@@ -5,11 +5,13 @@ import {
   matchesTagQuery,
   matchesTextQuery,
   matchesTimeQuery,
+  normalizeSearchScope,
   parseLiteralTerms,
   parseQuery,
   parseTerms,
   QUERY_MAX_FILTERS,
   QUERY_MAX_TERMS,
+  SEARCH_SCOPES,
 } from '../src/host/query.js'
 
 const day = (year, month, date, hour = 0, minute = 0) => new Date(year, month - 1, date, hour, minute).getTime()
@@ -39,6 +41,19 @@ test('keeps plain-term compatibility, deduplicates case-insensitively and caps r
   assert.equal(many.length, QUERY_MAX_TERMS)
   const filters = parseQuery(Array.from({ length: 30 }, (_, index) => `tag:t${index}`).join(' '))
   assert.equal(filters.tags.length, QUERY_MAX_FILTERS)
+})
+
+test('normalizes search scopes and falls back to all fields', () => {
+  assert.deepEqual([...SEARCH_SCOPES], ['text', 'note', 'tags', 'all'])
+  assert.equal(normalizeSearchScope('text'), 'text')
+  assert.equal(normalizeSearchScope('note'), 'note')
+  assert.equal(normalizeSearchScope('tags'), 'tags')
+  assert.equal(normalizeSearchScope('all'), 'all')
+  assert.equal(normalizeSearchScope(' NOTE '), 'note')
+  assert.equal(normalizeSearchScope('TAGS'), 'tags')
+  for (const invalid of [undefined, null, '', 'title', 'everything', 7]) {
+    assert.equal(normalizeSearchScope(invalid), 'all')
+  }
 })
 
 test('literal terms for curated packs keep operator-like text as plain words', () => {
