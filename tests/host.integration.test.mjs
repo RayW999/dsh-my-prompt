@@ -45,6 +45,40 @@ function makeStorageDomain() {
   }
 }
 
+function makeDuplicateSessionQuery() {
+  const records = []
+  const snapshots = new Map()
+  const message = (seq, time, text) => ({
+    seq, time, type: 'user/message',
+    data: { id: `m${seq}`, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text }] },
+  })
+  function add(id, title, cwd, events) {
+    const header = { id, createdAt: 100, cwd, title }
+    records.push({ header, live: false, persisted: true })
+    snapshots.set(id, { session: header, inheritedEventCount: 0, events })
+  }
+  add('s1', 'Alpha session', 'C:\\work\\alpha', [
+    { seq: 1, time: 900, type: 'session/title', data: { title: 'Alpha session' } },
+    message(2, 1000, 'Repeat prompt\nline two'),
+    message(3, 1500, '  Repeat prompt\r\nline two  '),
+    message(4, 3000, 'Unique prompt'),
+  ])
+  add('s2', 'Beta session', 'C:\\work\\beta', [
+    { seq: 1, time: 1900, type: 'session/title', data: { title: 'Beta session' } },
+    message(2, 2000, 'Repeat prompt\rline two'),
+    message(3, 2500, 'Unique Prompt'),
+  ])
+  return {
+    sessionQuery: {
+      listSessions: async () => records,
+      readSession: async (id) => {
+        if (!snapshots.has(id)) throw new Error('missing session')
+        return snapshots.get(id)
+      },
+    },
+  }
+}
+
 test('host API end to end: state, annotation, export, live update, refresh', async (t) => {
   assert.equal(name, 'dsh-my-prompt')
   assert.deepEqual(inject, ['webServer', 'sessionQuery'])
@@ -602,6 +636,145 @@ test('host API end to end: state, annotation, export, live update, refresh', asy
   const emptyOptimize = await post('/optimize', { sessionId: 's1', text: '   ' })
   assert.equal(emptyOptimize.status, 400)
   assert.equal(emptyOptimize.body.error.code, 'optimize_empty')
+})
+
+test('merged history groups duplicates over HTTP, overlays saved state and exports every occurrence', async (t) => {
+  const { sessionQuery } = makeDuplicateSessionQuery()
+  const storage = makeStorageDomain()
+  const cleanups = []
+  const listeners = new Map()
+  let routeHandler = null
+  const ctx = {
+    logger: { warn() {}, error() {} },
+    sessionQuery,
+    get(service) { return service === 'storageDomain' ? storage.service : undefined },
+    effect(fn) {
+      const value = fn()
+      if (typeof value === 'function') cleanups.push(value)
+    },
+    on(event, fn) { listeners.set(event, fn) },
+    webServer: {
+      register(route) {
+        routeHandler = route.handler
+        return () => { routeHandler = null }
+      },
+    },
+  }
+  apply(ctx)
+  const server = http.createServer((req, res) => routeHandler(req, res, { principal: { kind: 'owner' } }))
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve))
+    for (const cleanup of cleanups.reverse()) await cleanup()
+  })
+  const base = `http://127.0.0.1:${server.address().port}/dsh-my-prompt/api`
+  async function getJson(path) {
+    const response = await fetch(`${base}${path}`)
+    return { status: response.status, body: await response.json() }
+  }
+  async function postJson(path, body) {
+    const response = await fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    return { status: response.status, body: await response.json() }
+  }
+
+  const raw = await getJson('/state')
+  assert.equal(raw.status, 200)
+  assert.equal(raw.body.data.merged, false)
+  assert.equal(raw.body.data.total, 5)
+  assert.equal(raw.body.data.occurrenceTotal, 5)
+  assert.equal(raw.body.data.items.some(item => item.occurrences !== undefined), false)
+  const truthyDedupe = await getJson('/state?dedupe=true')
+  assert.equal(truthyDedupe.body.data.merged, false)
+  assert.equal(truthyDedupe.body.data.total, 5)
+
+  const merged = await getJson('/state?dedupe=1')
+  assert.equal(merged.status, 200)
+  assert.equal(merged.body.data.merged, true)
+  assert.equal(merged.body.data.total, 3)
+  assert.equal(merged.body.data.allMatchedTotal, 3)
+  assert.equal(merged.body.data.occurrenceTotal, 5)
+  assert.equal(merged.body.data.allOccurrenceTotal, 5)
+  assert.equal(merged.body.data.stats.totalPrompts, 5)
+  assert.deepEqual(merged.body.data.items.map(item => item.id), ['s1:4', 's2:3', 's2:2'])
+  const repeated = merged.body.data.items[2]
+  assert.deepEqual(repeated.occurrences.map(item => item.id), ['s2:2', 's1:3', 's1:2'])
+  assert.deepEqual(repeated.occurrences.map(item => item.text), [
+    'Repeat prompt\rline two', '  Repeat prompt\r\nline two  ', 'Repeat prompt\nline two',
+  ])
+  assert.deepEqual(merged.body.data.sessions.map(session => [session.id, session.matchedCount]), [
+    ['s1', 2], ['s2', 2],
+  ])
+
+  const page2 = await getJson('/state?dedupe=1&page=2&pageSize=2')
+  assert.equal(page2.body.data.total, 3)
+  assert.equal(page2.body.data.items.length, 1)
+  assert.equal(page2.body.data.items[0].id, 's2:2')
+  assert.equal(page2.body.data.items[0].occurrences.length, 3)
+  assert.equal(page2.body.data.hasMore, false)
+
+  const alphaOnly = await getJson('/state?dedupe=1&sessionId=s1&sort=oldest')
+  assert.equal(alphaOnly.body.data.total, 2)
+  assert.equal(alphaOnly.body.data.allMatchedTotal, 3)
+  assert.equal(alphaOnly.body.data.occurrenceTotal, 3)
+  assert.equal(alphaOnly.body.data.allOccurrenceTotal, 5)
+  assert.deepEqual(alphaOnly.body.data.items.map(item => item.id), ['s1:2', 's1:4'])
+  assert.deepEqual(alphaOnly.body.data.items[0].occurrences.map(item => item.id), ['s1:2', 's1:3'])
+
+  const exportResponse = await fetch(`${base}/export?format=json&dedupe=1&sort=oldest`)
+  assert.equal(exportResponse.status, 200)
+  const exported = await exportResponse.json()
+  assert.equal(exported.prompts.length, 5, 'export ignores view-only merge')
+  assert.deepEqual(exported.prompts.map(item => item.id), ['s1:2', 's1:3', 's2:2', 's2:3', 's1:4'])
+  assert.equal(exported.prompts.some(item => item.occurrences !== undefined), false)
+  assert.equal(exported.filters.dedupe, false)
+  const exportMarkdownResponse = await fetch(`${base}/export?format=md&dedupe=1`)
+  assert.equal(exportMarkdownResponse.status, 200)
+  const exportedMarkdown = await exportMarkdownResponse.text()
+  assert.equal((exportedMarkdown.match(/Repeat prompt/g) || []).length, 3)
+
+  const savedResponse = await postJson('/library/from-prompt', { promptId: 's1:2' })
+  assert.equal(savedResponse.status, 200)
+  const savedItemId = savedResponse.body.data.item.id
+  const afterSave = await getJson('/state?dedupe=1')
+  const savedGroup = afterSave.body.data.items.find(item => item.id === 's2:2')
+  assert.equal(savedGroup.saved, false)
+  assert.equal(savedGroup.savedItemId, null)
+  assert.equal(savedGroup.occurrences.find(item => item.id === 's1:2').saved, true)
+  assert.equal(savedGroup.occurrences.find(item => item.id === 's1:2').savedItemId, savedItemId)
+  assert.equal(savedGroup.occurrences.find(item => item.id === 's1:3').saved, false)
+  const oldestSaved = await getJson('/state?dedupe=1&sort=oldest')
+  const primarySaved = oldestSaved.body.data.items[0]
+  assert.equal(primarySaved.id, 's1:2')
+  assert.equal(primarySaved.saved, true)
+  assert.equal(primarySaved.savedItemId, savedItemId)
+
+  const hidden = await postJson('/annotation', { id: 's2:2', hidden: true })
+  assert.equal(hidden.status, 200)
+  const afterHide = await getJson('/state?dedupe=1')
+  assert.equal(afterHide.body.data.total, 3)
+  assert.equal(afterHide.body.data.occurrenceTotal, 4)
+  assert.equal(afterHide.body.data.allOccurrenceTotal, 4)
+  const hiddenGroup = afterHide.body.data.items.find(item => item.id === 's1:3')
+  assert.deepEqual(hiddenGroup.occurrences.map(item => item.id), ['s1:3', 's1:2'])
+  assert.equal(hiddenGroup.saved, false)
+  assert.equal(hiddenGroup.occurrences.find(item => item.id === 's1:2').saved, true)
+  assert.equal(afterHide.body.data.sessions.find(session => session.id === 's2').matchedCount, 1)
+  const repeatAfterHide = await getJson('/state?dedupe=1&q=repeat')
+  assert.equal(repeatAfterHide.body.data.total, 1)
+  assert.equal(repeatAfterHide.body.data.occurrenceTotal, 2)
+  assert.equal(repeatAfterHide.body.data.allOccurrenceTotal, 2)
+  assert.deepEqual(repeatAfterHide.body.data.sessions.map(session => [session.id, session.matchedCount]), [
+    ['s1', 1], ['s2', 0],
+  ])
+
+  const off = await getJson('/state?dedupe=0')
+  assert.equal(off.body.data.merged, false)
+  assert.equal(off.body.data.total, 4)
+  assert.equal(off.body.data.items.some(item => item.occurrences !== undefined), false)
 })
 
 test('legacy archive favorites, tags and notes migrate into the unified saved collection', async (t) => {

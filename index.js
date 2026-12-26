@@ -131,6 +131,7 @@ function parseFilters(url) {
     tag: (url.searchParams.get('tag') ?? '').trim() || null,
     sort,
     favoriteOnly: url.searchParams.get('favorite') === '1',
+    dedupe: url.searchParams.get('dedupe') === '1',
     from,
     to,
   }
@@ -488,11 +489,17 @@ export function apply(ctx) {
     }
     return {
       ...state,
-      items: state.items.map(item => ({
-        ...item,
-        saved: savedByPrompt.has(item.id),
-        savedItemId: savedByPrompt.get(item.id) || null,
-      })),
+      items: state.items.map(item => {
+        const withSaved = entry => ({
+          ...entry,
+          saved: savedByPrompt.has(entry.id),
+          savedItemId: savedByPrompt.get(entry.id) || null,
+        })
+        return {
+          ...withSaved(item),
+          ...(Array.isArray(item.occurrences) ? { occurrences: item.occurrences.map(withSaved) } : {}),
+        }
+      }),
       storageAvailable: annotationsTable !== null,
       storageError,
       syncing: syncPromise !== null,
@@ -975,7 +982,9 @@ export function apply(ctx) {
       if (method !== 'GET') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
       await initPromise
       const format = url.searchParams.get('format') === 'json' ? 'json' : 'md'
-      const filters = parseFilters(url)
+      // Merging is a view-only presentation: exports always include every
+      // matching prompt occurrence, even if the caller passed dedupe=1.
+      const filters = { ...parseFilters(url), dedupe: false }
       const selected = selectPrompts(archive, annotations, filters, hiddenSessions)
       const exportedAt = Date.now()
       const text = format === 'json'

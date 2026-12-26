@@ -58,6 +58,16 @@ export function CopyIcon(props) {
   )
 }
 
+export function MergeIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M4 5.5h4l4 4.5 4-4.5h4" />
+      <path d="M12 10v9" />
+      <path d="m8.5 15.5 3.5 3.5 3.5-3.5" />
+    </Svg>
+  )
+}
+
 export function CheckIcon(props) {
   return <Svg {...props}><path d="m5 12.5 4.2 4L19 6.8" /></Svg>
 }

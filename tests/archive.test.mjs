@@ -4,6 +4,7 @@ import {
   buildFacets,
   buildSessionArchive,
   extractUserPrompt,
+  normalizePromptForMerge,
   parseTerms,
   queryState,
   selectPrompts,
@@ -268,4 +269,179 @@ test('query syntax applies inclusive local date bounds to history prompt times',
   assert.deepEqual(beforeOnly.items.map(item => item.prompt.id), ['s1:3', 's1:2'])
   const range = selectPrompts(sessions, new Map(), { q: 'after:2026-12-11 before:2026-12-31' })
   assert.deepEqual(range.items.map(item => item.prompt.id), ['s2:2', 's1:3'])
+})
+
+function makeDuplicateArchive() {
+  const alpha = snapshot('alpha', [
+    event(1, 900, 'session/title', { title: 'Alpha' }),
+    user(2, 1000, 'Repeat me\nline 2'),
+    user(3, 1500, '  Repeat me\r\nline 2  '),
+    user(4, 3000, 'Case Sensitive'),
+    user(5, 3100, 'Inner  double'),
+    user(6, 3200, '', [{ type: 'image', attachment: { attachmentId: 'sha256:a' } }]),
+  ])
+  const beta = snapshot('beta', [
+    event(1, 1900, 'session/title', { title: 'Beta' }),
+    user(2, 2000, 'Repeat me\rline 2'),
+    user(3, 2500, 'case sensitive'),
+    user(4, 2600, 'Inner double'),
+    user(5, 2700, '', [{ type: 'file', attachment: { name: 'x.pdf' } }]),
+    user(6, 2800, 'Trim me  '),
+  ], { header: { cwd: 'C:\\work\\beta' } })
+  const gamma = snapshot('gamma', [
+    event(1, 2850, 'session/title', { title: 'Gamma' }),
+    user(2, 2900, '\nTrim me'),
+    user(3, 2950, 'Unrelated'),
+  ], { header: { cwd: 'C:\\work\\beta' } })
+  const sessions = new Map([
+    ['alpha', buildSessionArchive(alpha.record, alpha.snapshot)],
+    ['beta', buildSessionArchive(beta.record, beta.snapshot)],
+    ['gamma', buildSessionArchive(gamma.record, gamma.snapshot)],
+  ])
+  return { sessions, annotations: new Map() }
+}
+
+test('normalizes only line endings and edge whitespace for duplicate grouping', () => {
+  assert.equal(normalizePromptForMerge('  A\r\nB \r'), 'A\nB')
+  assert.equal(normalizePromptForMerge('Case  Sensitive\t'), 'Case  Sensitive')
+  assert.equal(normalizePromptForMerge('   \r\n'), '')
+  assert.equal(normalizePromptForMerge(undefined), '')
+})
+
+test('merged view folds normalized duplicates across sessions and keeps every occurrence', () => {
+  const { sessions, annotations } = makeDuplicateArchive()
+  const raw = selectPrompts(sessions, annotations, { sort: 'newest' })
+  assert.equal(raw.merged, false)
+  assert.equal(raw.total, 12)
+  assert.equal(raw.allMatchedTotal, 12)
+  assert.equal(raw.occurrenceTotal, 12)
+  assert.equal(raw.allOccurrenceTotal, 12)
+  assert.equal(raw.items.some(item => item.occurrences !== undefined), false)
+
+  const merged = selectPrompts(sessions, annotations, { sort: 'newest', dedupe: true })
+  assert.equal(merged.merged, true)
+  assert.equal(merged.total, 9)
+  assert.equal(merged.allMatchedTotal, 9)
+  assert.equal(merged.occurrenceTotal, 12)
+  assert.equal(merged.allOccurrenceTotal, 12)
+  assert.deepEqual(merged.items.map(item => item.prompt.id), [
+    'alpha:6', 'alpha:5', 'alpha:4', 'gamma:3', 'gamma:2', 'beta:5', 'beta:4', 'beta:3', 'beta:2',
+  ])
+  assert.deepEqual(merged.sessions.map(session => [session.id, session.matchedCount]), [
+    ['alpha', 4], ['gamma', 2], ['beta', 5],
+  ])
+
+  const repeated = merged.items.find(item => item.prompt.id === 'beta:2')
+  assert.deepEqual(repeated.occurrences.map(item => item.prompt.id), ['beta:2', 'alpha:3', 'alpha:2'])
+  assert.deepEqual(repeated.occurrences.map(item => item.prompt.text), [
+    'Repeat me\rline 2', '  Repeat me\r\nline 2  ', 'Repeat me\nline 2',
+  ])
+  assert.equal(repeated.prompt.text, 'Repeat me\rline 2')
+  assert.equal(repeated.score, 0)
+
+  const trimmed = merged.items.find(item => item.prompt.id === 'gamma:2')
+  assert.deepEqual(trimmed.occurrences.map(item => item.prompt.id), ['gamma:2', 'beta:6'])
+
+  // Case and internal whitespace differences stay distinct; attachment-only
+  // prompts are never merged because they have no visible content to compare.
+  const cases = merged.items.filter(item => normalizePromptForMerge(item.prompt.text).toLowerCase() === 'case sensitive')
+  assert.deepEqual(cases.map(item => item.prompt.id).sort(), ['alpha:4', 'beta:3'])
+  const inner = merged.items.filter(item => item.prompt.text.startsWith('Inner'))
+  assert.deepEqual(inner.map(item => item.prompt.id), ['alpha:5', 'beta:4'])
+  assert.deepEqual(inner.map(item => item.occurrences.length), [1, 1])
+  const attachments = merged.items.filter(item => item.prompt.text === '')
+  assert.deepEqual(attachments.map(item => item.prompt.id), ['alpha:6', 'beta:5'])
+  assert.deepEqual(attachments.map(item => item.occurrences.length), [1, 1])
+})
+
+test('merged view representative follows sort and respects session, query and hiding', () => {
+  const { sessions, annotations } = makeDuplicateArchive()
+  const oldest = selectPrompts(sessions, annotations, { sort: 'oldest', dedupe: true })
+  assert.deepEqual(oldest.items.map(item => item.prompt.id), [
+    'alpha:2', 'beta:3', 'beta:4', 'beta:5', 'beta:6', 'gamma:3', 'alpha:4', 'alpha:5', 'alpha:6',
+  ])
+  assert.deepEqual(oldest.items[0].occurrences.map(item => item.prompt.id), ['alpha:2', 'alpha:3', 'beta:2'])
+  const oldestTrim = oldest.items.find(item => item.occurrences.length === 2 && item.prompt.id === 'beta:6')
+  assert.deepEqual(oldestTrim.occurrences.map(item => item.prompt.id), ['beta:6', 'gamma:2'])
+
+  const relevance = selectPrompts(sessions, annotations, { sort: 'relevance', q: 'CASE', dedupe: true })
+  assert.deepEqual(relevance.items.map(item => item.prompt.id), ['alpha:4', 'beta:3'])
+  assert.deepEqual(relevance.items.map(item => item.score), [1, 1])
+
+  const alphaOnly = selectPrompts(sessions, annotations, { sort: 'newest', dedupe: true, sessionId: 'alpha' })
+  assert.equal(alphaOnly.total, 4)
+  assert.equal(alphaOnly.allMatchedTotal, 9)
+  assert.equal(alphaOnly.occurrenceTotal, 5)
+  assert.equal(alphaOnly.allOccurrenceTotal, 12)
+  const alphaRepeat = alphaOnly.items.find(item => item.prompt.id === 'alpha:3')
+  assert.deepEqual(alphaRepeat.occurrences.map(item => item.prompt.id), ['alpha:3', 'alpha:2'])
+  assert.deepEqual(alphaOnly.sessions.map(session => [session.id, session.matchedCount]), [
+    ['alpha', 4], ['gamma', 2], ['beta', 5],
+  ])
+
+  const repeatQuery = selectPrompts(sessions, annotations, { sort: 'newest', dedupe: true, q: 'repeat' })
+  assert.equal(repeatQuery.total, 1)
+  assert.equal(repeatQuery.allMatchedTotal, 1)
+  assert.equal(repeatQuery.occurrenceTotal, 3)
+  assert.equal(repeatQuery.allOccurrenceTotal, 3)
+  assert.deepEqual(repeatQuery.sessions.map(session => [session.id, session.matchedCount]), [
+    ['alpha', 1], ['gamma', 0], ['beta', 1],
+  ])
+  const scopedQuery = selectPrompts(sessions, annotations, { dedupe: true, q: 'session:alpha repeat' })
+  assert.equal(scopedQuery.total, 1)
+  assert.equal(scopedQuery.occurrenceTotal, 2)
+  assert.equal(scopedQuery.items[0].prompt.id, 'alpha:3')
+
+  annotations.set('beta:2', { hidden: true })
+  const afterHideOne = selectPrompts(sessions, annotations, { sort: 'newest', dedupe: true })
+  assert.equal(afterHideOne.total, 9)
+  assert.equal(afterHideOne.occurrenceTotal, 11)
+  assert.equal(afterHideOne.allOccurrenceTotal, 11)
+  const remainingRepeat = afterHideOne.items.find(item => item.prompt.id === 'alpha:3')
+  assert.deepEqual(remainingRepeat.occurrences.map(item => item.prompt.id), ['alpha:3', 'alpha:2'])
+  assert.equal(afterHideOne.sessions.find(session => session.id === 'beta').matchedCount, 4)
+
+  annotations.set('alpha:2', { hidden: true })
+  annotations.set('alpha:3', { hidden: true })
+  const withoutRepeat = selectPrompts(sessions, annotations, { sort: 'newest', dedupe: true })
+  assert.equal(withoutRepeat.total, 8)
+  assert.equal(withoutRepeat.allMatchedTotal, 8)
+  assert.equal(withoutRepeat.occurrenceTotal, 9)
+  assert.equal(withoutRepeat.items.some(item => item.prompt.id === 'alpha:3'), false)
+  assert.equal(withoutRepeat.sessions.find(session => session.id === 'alpha').matchedCount, 3)
+})
+
+test('queryState paginates groups and serializes every occurrence with exact text', () => {
+  const { sessions, annotations } = makeDuplicateArchive()
+  const first = queryState(sessions, annotations, { sort: 'newest', dedupe: true }, 1, 2)
+  assert.equal(first.merged, true)
+  assert.equal(first.total, 9)
+  assert.equal(first.allMatchedTotal, 9)
+  assert.equal(first.occurrenceTotal, 12)
+  assert.equal(first.allOccurrenceTotal, 12)
+  assert.equal(first.items.length, 2)
+  assert.equal(first.hasMore, true)
+  assert.equal(first.stats.totalPrompts, 12)
+  assert.equal(first.items[0].occurrences.length, 1)
+
+  const last = queryState(sessions, annotations, { sort: 'newest', dedupe: true }, 5, 2)
+  assert.equal(last.items.length, 1)
+  assert.equal(last.hasMore, false)
+  const group = last.items[0]
+  assert.equal(group.id, 'beta:2')
+  assert.equal(group.text, 'Repeat me\rline 2')
+  assert.equal(group.sessionTitle, 'Beta')
+  assert.deepEqual(group.occurrences.map(occurrence => occurrence.id), ['beta:2', 'alpha:3', 'alpha:2'])
+  assert.deepEqual(group.occurrences.map(occurrence => occurrence.sessionId), ['beta', 'alpha', 'alpha'])
+  assert.deepEqual(group.occurrences.map(occurrence => occurrence.text), [
+    'Repeat me\rline 2', '  Repeat me\r\nline 2  ', 'Repeat me\nline 2',
+  ])
+  assert.deepEqual(group.occurrences.map(occurrence => occurrence.sessionTitle), ['Beta', 'Alpha', 'Alpha'])
+
+  const plain = queryState(sessions, annotations, { sort: 'newest' }, 1, 40)
+  assert.equal(plain.merged, false)
+  assert.equal(plain.total, 12)
+  assert.equal(plain.occurrenceTotal, 12)
+  assert.equal(plain.allOccurrenceTotal, 12)
+  assert.equal(plain.items.some(item => item.occurrences !== undefined), false)
 })

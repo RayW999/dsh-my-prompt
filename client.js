@@ -82,6 +82,9 @@ function DownloadIcon(props) {
 function CopyIcon(props) {
   return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("rect", { x: "8", y: "8", width: "12", height: "12", rx: "2.5" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" }));
 }
+function MergeIcon(props) {
+  return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "M4 5.5h4l4 4.5 4-4.5h4" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M12 10v9" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "m8.5 15.5 3.5 3.5 3.5-3.5" }));
+}
 function CheckIcon(props) {
   return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "m5 12.5 4.2 4L19 6.8" }));
 }
@@ -108,6 +111,12 @@ function ExternalIcon(props) {
 }
 function FolderIcon(props) {
   return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "M3.5 7.5A2.5 2.5 0 0 1 6 5h3.2l2 2.2H18A2.5 2.5 0 0 1 20.5 9.7v7.8A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5v-10Z" }));
+}
+function ChevronDownIcon(props) {
+  return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "m6 9 6 6 6-6" }));
+}
+function ChevronUpIcon(props) {
+  return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "m6 15 6-6 6 6" }));
 }
 function AlertIcon(props) {
   return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "M12 3.8 21 19.5H3L12 3.8Z" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M12 9.5v4.3" }), /* @__PURE__ */ import_react.default.createElement("circle", { cx: "12", cy: "16.7", r: ".85", fill: "currentColor", stroke: "none" }));
@@ -153,6 +162,7 @@ function queryParams(filters = {}, page = 1, pageSize = 40) {
   if (filters.tag) params.set("tag", filters.tag);
   if (filters.days && Number(filters.days) > 0) params.set("days", String(filters.days));
   if (filters.favoriteOnly) params.set("favorite", "1");
+  if (filters.dedupe) params.set("dedupe", "1");
   if (filters.sort) params.set("sort", filters.sort);
   params.set("page", String(page));
   params.set("pageSize", String(pageSize));
@@ -204,7 +214,7 @@ async function apiRefresh() {
   });
 }
 async function apiExport(filters, format) {
-  const params = queryParams(filters, 1, 100);
+  const params = queryParams({ ...filters, dedupe: false }, 1, 100);
   params.set("format", format);
   const response = await fetch(`${API}/export?${params.toString()}`, { credentials: "same-origin" });
   if (!response.ok) throw await parseError(response);
@@ -527,6 +537,7 @@ function PromptCard({
   t,
   terms,
   copied,
+  copiedId,
   storageAvailable,
   onCopy,
   onFavorite,
@@ -535,11 +546,17 @@ function PromptCard({
   onOpen
 }) {
   const [expanded, setExpanded] = (0, import_react3.useState)(false);
+  const [occurrencesOpen, setOccurrencesOpen] = (0, import_react3.useState)(false);
   const hasText = item.text.length > 0;
   const isLong = item.text.length > 320 || item.text.split("\n").length > 4;
   const saved = item.saved === true;
   const sessionTitle = item.sessionTitle || t("untitledSession");
-  return /* @__PURE__ */ import_react3.default.createElement("article", { className: "mp-card" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-card-head" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-card-meta" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-seq" }, "#", item.promptIndex), /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-meta-time", title: formatFullTime(item.time) }, /* @__PURE__ */ import_react3.default.createElement(ClockIcon, { size: 13 }), formatRelative(item.time, t)), /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-meta-sep", "aria-hidden": "true" }, "·"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-session-tag", title: item.cwd ? `${sessionTitle} — ${item.cwd}` : sessionTitle }, sessionTitle), item.cwd ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-card-workspace", title: item.cwd }, shortWorkspace(item.cwd, t)) : null), item.attachments > 0 ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-attach" }, t("attachmentCount").replace("{n}", String(item.attachments))) : null), /* @__PURE__ */ import_react3.default.createElement("div", { className: `mp-prompt-text ${expanded ? "is-expanded" : isLong ? "is-collapsed" : ""}` }, hasText ? /* @__PURE__ */ import_react3.default.createElement(HighlightedText, { text: item.text, terms }) : /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-muted" }, t("noText"))), isLong ? /* @__PURE__ */ import_react3.default.createElement(
+  const occurrences = Array.isArray(item.occurrences) ? item.occurrences : [];
+  const hasDuplicates = occurrences.length > 1;
+  (0, import_react3.useEffect)(() => {
+    if (!hasDuplicates) setOccurrencesOpen(false);
+  }, [hasDuplicates]);
+  return /* @__PURE__ */ import_react3.default.createElement("article", { className: "mp-card" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-card-head" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-card-meta" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-seq" }, "#", item.promptIndex), /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-meta-time", title: formatFullTime(item.time) }, /* @__PURE__ */ import_react3.default.createElement(ClockIcon, { size: 13 }), formatRelative(item.time, t)), /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-meta-sep", "aria-hidden": "true" }, "·"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-session-tag", title: item.cwd ? `${sessionTitle} — ${item.cwd}` : sessionTitle }, sessionTitle), item.cwd ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-card-workspace", title: item.cwd }, shortWorkspace(item.cwd, t)) : null), hasDuplicates || item.attachments > 0 ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-card-head-badges" }, hasDuplicates ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-dup-badge" }, t("occurrencesBadge").replace("{n}", String(occurrences.length))) : null, item.attachments > 0 ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-attach" }, t("attachmentCount").replace("{n}", String(item.attachments))) : null) : null), /* @__PURE__ */ import_react3.default.createElement("div", { className: `mp-prompt-text ${expanded ? "is-expanded" : isLong ? "is-collapsed" : ""}` }, hasText ? /* @__PURE__ */ import_react3.default.createElement(HighlightedText, { text: item.text, terms }) : /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-muted" }, t("noText"))), isLong ? /* @__PURE__ */ import_react3.default.createElement(
     "button",
     {
       type: "button",
@@ -548,7 +565,46 @@ function PromptCard({
       "aria-expanded": expanded
     },
     expanded ? t("collapse") : t("expand")
-  ) : null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-card-actions" }, /* @__PURE__ */ import_react3.default.createElement(
+  ) : null, hasDuplicates ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-duplicates" }, /* @__PURE__ */ import_react3.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-expand mp-dup-toggle",
+      "aria-expanded": occurrencesOpen,
+      onClick: () => setOccurrencesOpen((value) => !value)
+    },
+    occurrencesOpen ? /* @__PURE__ */ import_react3.default.createElement(ChevronUpIcon, { size: 14 }) : /* @__PURE__ */ import_react3.default.createElement(ChevronDownIcon, { size: 14 }),
+    /* @__PURE__ */ import_react3.default.createElement("span", null, occurrencesOpen ? t("collapseOccurrences") : t("expandOccurrences").replace("{n}", String(occurrences.length)))
+  ), occurrencesOpen ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-occ-panel", role: "group", "aria-label": t("occurrencesListAria") }, occurrences.map((occ) => {
+    const occSession = occ.sessionTitle || t("untitledSession");
+    const primary = occ.id === item.id;
+    const occText = typeof occ.text === "string" ? occ.text : "";
+    const occCopied = copiedId === occ.id;
+    return /* @__PURE__ */ import_react3.default.createElement("div", { key: occ.id, className: `mp-occ-item${primary ? " is-primary" : ""}` }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-occ-meta" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-seq" }, "#", occ.promptIndex), /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-meta-time", title: formatFullTime(occ.time) }, /* @__PURE__ */ import_react3.default.createElement(ClockIcon, { size: 12 }), /* @__PURE__ */ import_react3.default.createElement("span", null, formatRelative(occ.time, t))), /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-occ-session", title: occ.cwd ? `${occSession} — ${occ.cwd}` : occSession }, occSession), occ.cwd ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-card-workspace", title: occ.cwd }, shortWorkspace(occ.cwd, t)) : null, primary ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-occ-primary" }, t("primaryOccurrence")) : null, occ.attachments > 0 ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-attach" }, t("attachmentCount").replace("{n}", String(occ.attachments))) : null, occ.saved ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "mp-occ-saved", title: t("savedToLibraryHint") }, /* @__PURE__ */ import_react3.default.createElement(StarIcon, { size: 12, filled: true }), /* @__PURE__ */ import_react3.default.createElement("span", null, t("favorited"))) : null), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-occ-actions" }, /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: "mp-btn mp-btn-ghost",
+        disabled: occText.length === 0,
+        "aria-label": t("copyOccurrenceAria").replace("{session}", occSession).replace("{seq}", String(occ.promptIndex)),
+        title: occText.length === 0 ? t("noTextToCopy") : t("copy"),
+        onClick: () => onCopy(occ)
+      },
+      occCopied ? /* @__PURE__ */ import_react3.default.createElement(CheckIcon, { size: 14 }) : /* @__PURE__ */ import_react3.default.createElement(CopyIcon, { size: 14 }),
+      /* @__PURE__ */ import_react3.default.createElement("span", null, occCopied ? t("copied") : t("copy"))
+    ), /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: "mp-btn mp-btn-ghost",
+        "aria-label": t("openOccurrenceAria").replace("{session}", occSession).replace("{seq}", String(occ.promptIndex)),
+        title: t("openSession"),
+        onClick: () => onOpen(occ)
+      },
+      /* @__PURE__ */ import_react3.default.createElement(ExternalIcon, { size: 14 }),
+      /* @__PURE__ */ import_react3.default.createElement("span", null, t("openSession"))
+    )));
+  })) : null) : null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "mp-card-actions" }, /* @__PURE__ */ import_react3.default.createElement(
     "button",
     {
       type: "button",
@@ -2088,6 +2144,12 @@ var CSS = `
 .mp-session-tag { color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
 .mp-card-workspace { padding-left: 7px; border-left: 1px solid var(--dsw-alias-border-l1); font-size: 11px; white-space: nowrap; }
 .mp-attach { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base); font-size: 11px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+.mp-card-head-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.mp-dup-badge {
+  padding: 2px 8px; border-radius: 999px; border: 1px solid var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-brand-primary);
+  font-size: 11px; line-height: 1.55; white-space: nowrap;
+}
 .mp-prompt-text {
   font-size: 14px; line-height: 1.68; white-space: pre-wrap;
   overflow-wrap: anywhere; word-break: break-word;
@@ -2101,6 +2163,25 @@ var CSS = `
 }
 .mp-expand { align-self: flex-start; border: none; background: transparent; color: var(--dsw-alias-brand-primary); padding: 0 2px; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; }
 .mp-expand:hover { text-decoration: underline; }
+.mp-duplicates { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+.mp-dup-toggle { display: inline-flex; align-items: center; gap: 4px; }
+.mp-occ-panel {
+  width: 100%; box-sizing: border-box; display: flex; flex-direction: column;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px;
+  background: var(--dsw-alias-bg-base); overflow: hidden;
+}
+.mp-occ-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 10px; }
+.mp-occ-item + .mp-occ-item { border-top: 1px solid var(--dsw-alias-border-l1); }
+.mp-occ-item.is-primary { background: var(--dsw-alias-bg-layer-2); }
+.mp-occ-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; font-size: 11.5px; color: var(--dsw-alias-label-secondary); }
+.mp-occ-session { color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(240px, 100%); }
+.mp-occ-primary {
+  padding: 1px 6px; border-radius: 999px; border: 1px solid var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-brand-primary); font-size: 10px; white-space: nowrap;
+}
+.mp-occ-saved { display: inline-flex; align-items: center; gap: 3px; color: var(--dsw-alias-state-warn-primary); font-size: 10.5px; white-space: nowrap; }
+.mp-occ-actions { display: flex; align-items: center; gap: 4px; flex: none; margin-left: auto; }
+.mp-occ-actions .mp-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 4px 8px; font-size: 11.5px; }
 .mp-card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-top: 1px; margin-top: auto; }
 .mp-card-actions .mp-btn { padding-left: 8px; padding-right: 8px; }
 .mp-card-tags { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -2673,6 +2754,14 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 // src/client/App.jsx
 var PAGE_SIZE2 = 40;
 var EMPTY_STATS2 = { totalPrompts: 0, totalSessions: 0, favorites: 0, tags: 0, hiddenPrompts: 0, hiddenSessions: 0 };
+function markSaved(entry, promptId, savedItemId) {
+  const next = entry.id === promptId ? { ...entry, saved: true, savedItemId } : entry;
+  if (!Array.isArray(entry.occurrences)) return next;
+  return {
+    ...next,
+    occurrences: entry.occurrences.map((occurrence) => occurrence.id === promptId ? { ...occurrence, saved: true, savedItemId } : occurrence)
+  };
+}
 function StatCard({ label, value }) {
   return /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-stat-label" }, label), /* @__PURE__ */ import_react8.default.createElement("strong", { className: "mp-stat-value" }, value));
 }
@@ -2685,6 +2774,7 @@ function App({ t, openSession, initialView = "library" }) {
   const [sessionId, setSessionId] = (0, import_react8.useState)(null);
   const [workspace, setWorkspace] = (0, import_react8.useState)("");
   const [days, setDays] = (0, import_react8.useState)("0");
+  const [dedupe, setDedupe] = (0, import_react8.useState)(false);
   const [sort, setSort] = (0, import_react8.useState)("newest");
   const [data, setData] = (0, import_react8.useState)(null);
   const [items, setItems] = (0, import_react8.useState)([]);
@@ -2745,14 +2835,16 @@ function App({ t, openSession, initialView = "library" }) {
     sessionId,
     workspace,
     days,
+    dedupe,
     sort
-  }), [query, sessionId, workspace, days, sort]);
+  }), [query, sessionId, workspace, days, dedupe, sort]);
   const hasActiveFilters = query !== "" || sessionId !== null || workspace !== "" || days !== "0";
   (0, import_react8.useEffect)(() => {
     let active = true;
     const controller = new AbortController();
     const seq = ++requestSeq.current;
     setLoading(true);
+    setLoadingMore(false);
     setError("");
     apiGetState(filters, 1, PAGE_SIZE2, controller.signal).then((state) => {
       if (!active || seq !== requestSeq.current) return;
@@ -2795,17 +2887,20 @@ function App({ t, openSession, initialView = "library" }) {
   }, []);
   const handleLoadMore = (0, import_react8.useCallback)(async () => {
     if (loadingMore || loading || !data?.hasMore) return;
+    const seq = requestSeq.current;
     setLoadingMore(true);
     try {
       const nextPage = page + 1;
       const next = await apiGetState(filters, nextPage, PAGE_SIZE2);
+      if (seq !== requestSeq.current) return;
       setData((previous) => previous ? { ...previous, ...next, items: previous.items } : next);
       setItems((previous) => [...previous, ...next.items]);
       setPage(nextPage);
     } catch (loadError) {
+      if (seq !== requestSeq.current) return;
       showToast(loadError?.message || t("errorTitle"), "error");
     } finally {
-      setLoadingMore(false);
+      if (seq === requestSeq.current) setLoadingMore(false);
     }
   }, [data, filters, loading, loadingMore, page, showToast, t]);
   const handleRefresh = (0, import_react8.useCallback)(async () => {
@@ -2872,10 +2967,10 @@ function App({ t, openSession, initialView = "library" }) {
     try {
       const result = await apiLibraryFromPrompt(item.id);
       const savedItemId = result.item?.id ?? item.savedItemId ?? null;
-      setItems((previous) => previous.map((entry) => entry.id === item.id ? { ...entry, saved: true, savedItemId } : entry));
+      setItems((previous) => previous.map((entry) => markSaved(entry, item.id, savedItemId)));
       setData((previous) => previous ? {
         ...previous,
-        items: previous.items.map((entry) => entry.id === item.id ? { ...entry, saved: true, savedItemId } : entry)
+        items: previous.items.map((entry) => markSaved(entry, item.id, savedItemId))
       } : previous);
       showToast(result.created ? t("savedToLibrary") : t("alreadyInLibrary"), "success");
     } catch (libraryError) {
@@ -3047,7 +3142,18 @@ function App({ t, openSession, initialView = "library" }) {
     },
     /* @__PURE__ */ import_react8.default.createElement("option", { value: "" }, t("allWorkspaces")),
     workspaceOptions.map((option) => /* @__PURE__ */ import_react8.default.createElement("option", { key: option.path, value: option.path }, shortWorkspace(option.path, t), " (", option.count, ")"))
-  ), /* @__PURE__ */ import_react8.default.createElement("select", { className: "mp-select", value: days, onChange: (event) => setDays(event.target.value), "aria-label": t("time") }, /* @__PURE__ */ import_react8.default.createElement("option", { value: "0" }, t("allTime")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "7" }, t("last7")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "30" }, t("last30")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "90" }, t("last90"))), hasActiveFilters ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-link-btn", onClick: clearFilters }, t("clearFilters")) : null), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-query-help" }, t("queryHintHistory"))), data && data.storageAvailable === false ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-warn", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("storageUnavailableTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, t("storageUnavailableBody").replace("{detail}", data.storageError || "")))) : null, data?.syncError ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("syncErrorTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, t("syncErrorBody").replace("{detail}", data.syncError))), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn", onClick: handleRefresh, disabled: refreshing }, t("retry"))) : null, error !== "" && hasItems ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("errorTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, error)), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-layout" }, /* @__PURE__ */ import_react8.default.createElement("aside", { className: "mp-sessions", "aria-label": t("sessions") }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-panel-head" }, /* @__PURE__ */ import_react8.default.createElement("span", null, t("sessions")), hasActiveFilters ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-panel-hint" }, t("matchedSessionsHint")) : null), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-session-list" }, /* @__PURE__ */ import_react8.default.createElement(
+  ), /* @__PURE__ */ import_react8.default.createElement("select", { className: "mp-select", value: days, onChange: (event) => setDays(event.target.value), "aria-label": t("time") }, /* @__PURE__ */ import_react8.default.createElement("option", { value: "0" }, t("allTime")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "7" }, t("last7")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "30" }, t("last30")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "90" }, t("last90"))), /* @__PURE__ */ import_react8.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: `mp-chip mp-merge-toggle${dedupe ? " is-active" : ""}`,
+      "aria-pressed": dedupe,
+      onClick: () => setDedupe((value) => !value),
+      title: t("mergeDuplicatesHint")
+    },
+    /* @__PURE__ */ import_react8.default.createElement(MergeIcon, { size: 15 }),
+    /* @__PURE__ */ import_react8.default.createElement("span", null, t("mergeDuplicates"))
+  ), hasActiveFilters ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-link-btn", onClick: clearFilters }, t("clearFilters")) : null), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-query-help" }, t("queryHintHistory"))), data && data.storageAvailable === false ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-warn", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("storageUnavailableTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, t("storageUnavailableBody").replace("{detail}", data.storageError || "")))) : null, data?.syncError ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("syncErrorTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, t("syncErrorBody").replace("{detail}", data.syncError))), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn", onClick: handleRefresh, disabled: refreshing }, t("retry"))) : null, error !== "" && hasItems ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("errorTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, error)), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-layout" }, /* @__PURE__ */ import_react8.default.createElement("aside", { className: "mp-sessions", "aria-label": t("sessions") }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-panel-head" }, /* @__PURE__ */ import_react8.default.createElement("span", null, t("sessions")), hasActiveFilters ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-panel-hint" }, t("matchedSessionsHint")) : null), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-session-list" }, /* @__PURE__ */ import_react8.default.createElement(
     "button",
     {
       type: "button",
@@ -3080,7 +3186,7 @@ function App({ t, openSession, initialView = "library" }) {
     },
     /* @__PURE__ */ import_react8.default.createElement(EyeOffIcon, { size: 16 }),
     /* @__PURE__ */ import_react8.default.createElement("span", null, t("hideSession"))
-  ) : null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-result-meta", "aria-live": "polite" }, loading && data ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-loading-dot", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react8.default.createElement("span", null, !data ? t("loadingHistory") : hasActiveFilters ? t("matchedCount").replace("{n}", String(data.total)) : t("promptsCount").replace("{n}", String(data.total)))))), showInitialLoading ? /* @__PURE__ */ import_react8.default.createElement(SkeletonCards, { t }) : null, showErrorState ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-empty", role: "alert" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 24 })), /* @__PURE__ */ import_react8.default.createElement("h3", { className: "mp-empty-title" }, t("errorTitle")), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-empty-body" }, error || t("errorBody")), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, showEmptyState ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-empty" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-empty-icon" }, allHidden ? /* @__PURE__ */ import_react8.default.createElement(EyeOffIcon, { size: 26 }) : /* @__PURE__ */ import_react8.default.createElement(InboxIcon, { size: 26 })), /* @__PURE__ */ import_react8.default.createElement("h3", { className: "mp-empty-title" }, allHidden ? t("allHiddenTitle") : archiveEmpty ? t("emptyTitle") : t("emptyFilteredTitle")), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-empty-body" }, allHidden ? t("allHiddenBody").replace("{n}", String(stats.hiddenPrompts || 0)) : archiveEmpty ? t("emptyBody") : t("emptyFilteredBody")), allHidden ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => setHiddenOpen(true) }, t("openHiddenManager")) : !archiveEmpty ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: clearFilters }, t("clearFilters")) : /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: handleRefresh, disabled: refreshing }, refreshing ? t("refreshing") : t("refresh"))) : null, hasItems ? /* @__PURE__ */ import_react8.default.createElement("div", { className: `mp-card-list mp-card-grid-history${loading ? " is-refreshing" : ""}` }, items.map((item) => /* @__PURE__ */ import_react8.default.createElement(
+  ) : null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-result-meta", "aria-live": "polite" }, loading && data ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-loading-dot", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react8.default.createElement("span", null, !data ? t("loadingHistory") : data.merged === true ? hasActiveFilters ? t("matchedCountMerged").replace("{groups}", String(data.total)).replace("{n}", String(data.occurrenceTotal)) : t("promptsCountMerged").replace("{groups}", String(data.total)).replace("{n}", String(data.occurrenceTotal)) : hasActiveFilters ? t("matchedCount").replace("{n}", String(data.total)) : t("promptsCount").replace("{n}", String(data.total)))))), showInitialLoading ? /* @__PURE__ */ import_react8.default.createElement(SkeletonCards, { t }) : null, showErrorState ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-empty", role: "alert" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 24 })), /* @__PURE__ */ import_react8.default.createElement("h3", { className: "mp-empty-title" }, t("errorTitle")), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-empty-body" }, error || t("errorBody")), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, showEmptyState ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-empty" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-empty-icon" }, allHidden ? /* @__PURE__ */ import_react8.default.createElement(EyeOffIcon, { size: 26 }) : /* @__PURE__ */ import_react8.default.createElement(InboxIcon, { size: 26 })), /* @__PURE__ */ import_react8.default.createElement("h3", { className: "mp-empty-title" }, allHidden ? t("allHiddenTitle") : archiveEmpty ? t("emptyTitle") : t("emptyFilteredTitle")), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-empty-body" }, allHidden ? t("allHiddenBody").replace("{n}", String(stats.hiddenPrompts || 0)) : archiveEmpty ? t("emptyBody") : t("emptyFilteredBody")), allHidden ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => setHiddenOpen(true) }, t("openHiddenManager")) : !archiveEmpty ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: clearFilters }, t("clearFilters")) : /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: handleRefresh, disabled: refreshing }, refreshing ? t("refreshing") : t("refresh"))) : null, hasItems ? /* @__PURE__ */ import_react8.default.createElement("div", { className: `mp-card-list mp-card-grid-history${loading ? " is-refreshing" : ""}` }, items.map((item) => /* @__PURE__ */ import_react8.default.createElement(
     PromptCard,
     {
       key: item.id,
@@ -3088,6 +3194,7 @@ function App({ t, openSession, initialView = "library" }) {
       t,
       terms: data?.terms || [],
       copied: copiedId === item.id,
+      copiedId,
       storageAvailable: data?.storageAvailable !== false,
       onCopy: handleCopy,
       onFavorite: handleSaveToLibrary,
@@ -3794,6 +3901,17 @@ var zh = {
   sessionLabel: "当前会话",
   promptsCount: "{n} 条提示词",
   matchedCount: "匹配 {n} 条",
+  mergeDuplicates: "合并重复",
+  mergeDuplicatesHint: "把规范化正文相同的提示词折叠为一条，保留每一处出现位置；默认关闭",
+  promptsCountMerged: "已合并为 {groups} 组 · {n} 条提示词",
+  matchedCountMerged: "匹配 {groups} 组 · {n} 条",
+  occurrencesBadge: "重复 {n} 处",
+  expandOccurrences: "查看全部 {n} 处位置",
+  collapseOccurrences: "收起出现位置",
+  occurrencesListAria: "相同提示词的出现位置",
+  primaryOccurrence: "本卡片",
+  copyOccurrenceAria: "复制“{session}”第 {seq} 条原文",
+  openOccurrenceAria: "打开“{session}”第 {seq} 条的原会话",
   packShownCount: "已显示 {shown} / {total} 条",
   showingMatched: "匹配 {n} / 共 {total} 条",
   loadMore: "加载更多",
@@ -4108,6 +4226,17 @@ var en = {
   sessionLabel: "Current session",
   promptsCount: "{n} prompts",
   matchedCount: "{n} matches",
+  mergeDuplicates: "Merge duplicates",
+  mergeDuplicatesHint: "Fold prompts with the same normalized text into one entry and keep every occurrence; off by default",
+  promptsCountMerged: "{groups} groups · {n} prompts",
+  matchedCountMerged: "{groups} matches · {n} prompts",
+  occurrencesBadge: "{n} occurrences",
+  expandOccurrences: "View all {n} occurrences",
+  collapseOccurrences: "Hide occurrences",
+  occurrencesListAria: "Occurrences of the same prompt",
+  primaryOccurrence: "On this card",
+  copyOccurrenceAria: "Copy occurrence {seq} from {session}",
+  openOccurrenceAria: "Open source session {session} for occurrence {seq}",
   packShownCount: "Showing {shown} of {total}",
   showingMatched: "{n} of {total} prompts",
   loadMore: "Load more",

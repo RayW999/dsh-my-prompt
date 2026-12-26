@@ -7,6 +7,7 @@ import {
   FolderIcon,
   InboxIcon,
   LibraryIcon,
+  MergeIcon,
   RefreshIcon,
   SearchIcon,
   SparkIcon,
@@ -29,6 +30,16 @@ import {
 
 const PAGE_SIZE = 40
 const EMPTY_STATS = { totalPrompts: 0, totalSessions: 0, favorites: 0, tags: 0, hiddenPrompts: 0, hiddenSessions: 0 }
+
+function markSaved(entry, promptId, savedItemId) {
+  const next = entry.id === promptId ? { ...entry, saved: true, savedItemId } : entry
+  if (!Array.isArray(entry.occurrences)) return next
+  return {
+    ...next,
+    occurrences: entry.occurrences.map(occurrence =>
+      occurrence.id === promptId ? { ...occurrence, saved: true, savedItemId } : occurrence),
+  }
+}
 
 function StatCard({ label, value }) {
   return (
@@ -60,6 +71,7 @@ export function App({ t, openSession, initialView = 'library' }) {
   const [sessionId, setSessionId] = useState(null)
   const [workspace, setWorkspace] = useState('')
   const [days, setDays] = useState('0')
+  const [dedupe, setDedupe] = useState(false)
   const [sort, setSort] = useState('newest')
   const [data, setData] = useState(null)
   const [items, setItems] = useState([])
@@ -126,8 +138,9 @@ export function App({ t, openSession, initialView = 'library' }) {
     sessionId,
     workspace,
     days,
+    dedupe,
     sort,
-  }), [query, sessionId, workspace, days, sort])
+  }), [query, sessionId, workspace, days, dedupe, sort])
 
   const hasActiveFilters = query !== ''
     || sessionId !== null
@@ -139,6 +152,7 @@ export function App({ t, openSession, initialView = 'library' }) {
     const controller = new AbortController()
     const seq = ++requestSeq.current
     setLoading(true)
+    setLoadingMore(false)
     setError('')
     apiGetState(filters, 1, PAGE_SIZE, controller.signal)
       .then(state => {
@@ -187,17 +201,20 @@ export function App({ t, openSession, initialView = 'library' }) {
 
   const handleLoadMore = useCallback(async () => {
     if (loadingMore || loading || !data?.hasMore) return
+    const seq = requestSeq.current
     setLoadingMore(true)
     try {
       const nextPage = page + 1
       const next = await apiGetState(filters, nextPage, PAGE_SIZE)
+      if (seq !== requestSeq.current) return
       setData(previous => previous ? { ...previous, ...next, items: previous.items } : next)
       setItems(previous => [...previous, ...next.items])
       setPage(nextPage)
     } catch (loadError) {
+      if (seq !== requestSeq.current) return
       showToast(loadError?.message || t('errorTitle'), 'error')
     } finally {
-      setLoadingMore(false)
+      if (seq === requestSeq.current) setLoadingMore(false)
     }
   }, [data, filters, loading, loadingMore, page, showToast, t])
 
@@ -266,12 +283,10 @@ export function App({ t, openSession, initialView = 'library' }) {
     try {
       const result = await apiLibraryFromPrompt(item.id)
       const savedItemId = result.item?.id ?? item.savedItemId ?? null
-      setItems(previous => previous.map(entry =>
-        entry.id === item.id ? { ...entry, saved: true, savedItemId } : entry))
+      setItems(previous => previous.map(entry => markSaved(entry, item.id, savedItemId)))
       setData(previous => previous ? {
         ...previous,
-        items: previous.items.map(entry =>
-          entry.id === item.id ? { ...entry, saved: true, savedItemId } : entry),
+        items: previous.items.map(entry => markSaved(entry, item.id, savedItemId)),
       } : previous)
       showToast(result.created ? t('savedToLibrary') : t('alreadyInLibrary'), 'success')
     } catch (libraryError) {
@@ -521,6 +536,16 @@ export function App({ t, openSession, initialView = 'library' }) {
               <option value="30">{t('last30')}</option>
               <option value="90">{t('last90')}</option>
             </select>
+            <button
+              type="button"
+              className={`mp-chip mp-merge-toggle${dedupe ? ' is-active' : ''}`}
+              aria-pressed={dedupe}
+              onClick={() => setDedupe(value => !value)}
+              title={t('mergeDuplicatesHint')}
+            >
+              <MergeIcon size={15} />
+              <span>{t('mergeDuplicates')}</span>
+            </button>
             {hasActiveFilters ? (
               <button type="button" className="mp-link-btn" onClick={clearFilters}>{t('clearFilters')}</button>
             ) : null}
@@ -635,9 +660,13 @@ export function App({ t, openSession, initialView = 'library' }) {
                   <span>
                     {!data
                       ? t('loadingHistory')
-                      : hasActiveFilters
-                        ? t('matchedCount').replace('{n}', String(data.total))
-                        : t('promptsCount').replace('{n}', String(data.total))}
+                      : data.merged === true
+                        ? (hasActiveFilters
+                            ? t('matchedCountMerged').replace('{groups}', String(data.total)).replace('{n}', String(data.occurrenceTotal))
+                            : t('promptsCountMerged').replace('{groups}', String(data.total)).replace('{n}', String(data.occurrenceTotal)))
+                        : hasActiveFilters
+                          ? t('matchedCount').replace('{n}', String(data.total))
+                          : t('promptsCount').replace('{n}', String(data.total))}
                   </span>
                 </div>
               </div>
@@ -684,6 +713,7 @@ export function App({ t, openSession, initialView = 'library' }) {
                     t={t}
                     terms={data?.terms || []}
                     copied={copiedId === item.id}
+                    copiedId={copiedId}
                     storageAvailable={data?.storageAvailable !== false}
                     onCopy={handleCopy}
                     onFavorite={handleSaveToLibrary}

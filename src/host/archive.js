@@ -108,6 +108,21 @@ export function isPromptHidden(prompt, annotation, hiddenSessions) {
   return annotation?.hidden === true || isSessionHidden(prompt.sessionId, hiddenSessions)
 }
 
+/**
+ * Normalize prompt text for duplicate grouping only: line endings become LF
+ * and leading/trailing whitespace is trimmed. Case and internal whitespace
+ * stay significant, and displayed/copied prompt text is never modified.
+ */
+export function normalizePromptForMerge(text) {
+  return String(text ?? '').replace(/\r\n?/g, '\n').trim()
+}
+
+function mergeKeyForPrompt(prompt) {
+  const normalized = normalizePromptForMerge(prompt.text)
+  // Attachment-only prompts have no visible text to compare, so never group them.
+  return normalized === '' ? `attachment:${prompt.id}` : `text:${normalized}`
+}
+
 function matchesPrompt(prompt, session, annotation, filters, query) {
   const workspace = filters.workspace
   if (typeof workspace === 'string' && workspace !== '' && (session.cwd ?? '') !== workspace) return false
@@ -140,17 +155,23 @@ function relevanceScore(prompt, lowerTerms) {
   return score
 }
 
+function byNewestPrompt(a, b) {
+  return b.prompt.time - a.prompt.time || b.prompt.seq - a.prompt.seq || a.prompt.id.localeCompare(b.prompt.id)
+}
+
+function byOldestPrompt(a, b) {
+  return a.prompt.time - b.prompt.time || a.prompt.seq - b.prompt.seq || a.prompt.id.localeCompare(b.prompt.id)
+}
+
 function sortMatched(matched, sort, terms) {
-  const byNewest = (a, b) => b.prompt.time - a.prompt.time || b.prompt.seq - a.prompt.seq || a.prompt.id.localeCompare(b.prompt.id)
-  const byOldest = (a, b) => a.prompt.time - b.prompt.time || a.prompt.seq - b.prompt.seq || a.prompt.id.localeCompare(b.prompt.id)
-  if (sort === 'oldest') return [...matched].sort(byOldest).map(item => ({ ...item, score: 0 }))
+  if (sort === 'oldest') return [...matched].sort(byOldestPrompt).map(item => ({ ...item, score: 0 }))
   if (sort === 'relevance' && terms.length > 0) {
     const lowerTerms = terms.map(term => term.toLowerCase())
     return matched
       .map(item => ({ ...item, score: relevanceScore(item.prompt, lowerTerms) }))
-      .sort((a, b) => b.score - a.score || byNewest(a, b))
+      .sort((a, b) => b.score - a.score || byNewestPrompt(a, b))
   }
-  return [...matched].sort(byNewest).map(item => ({ ...item, score: 0 }))
+  return [...matched].sort(byNewestPrompt).map(item => ({ ...item, score: 0 }))
 }
 
 /**
@@ -173,9 +194,9 @@ export function selectPrompts(sessions, annotations, filters = {}, hiddenSession
     : parseQuery(filters.q)
   const terms = query.include
   const selectedSession = typeof filters.sessionId === 'string' && filters.sessionId !== '' ? filters.sessionId : null
-  const matched = []
+  const dedupe = filters.dedupe === true
+  const matchedAll = []
   const sessionSummaries = []
-  let allMatchedTotal = 0
   for (const session of sessions.values()) {
     if (!session.prompts || session.prompts.length === 0) continue
     if (isSessionHidden(session.id, hiddenSessions)) continue
@@ -186,10 +207,7 @@ export function selectPrompts(sessions, annotations, filters = {}, hiddenSession
       const annotation = annotations.get(prompt.id) ?? null
       if (!matchesPrompt(prompt, session, annotation, filters, query)) continue
       count += 1
-      allMatchedTotal += 1
-      if (selectedSession === null || selectedSession === session.id) {
-        matched.push({ prompt, session, annotation })
-      }
+      matchedAll.push({ prompt, session, annotation })
     }
     sessionSummaries.push({
       id: session.id,
@@ -198,17 +216,93 @@ export function selectPrompts(sessions, annotations, filters = {}, hiddenSession
       createdAt: session.createdAt,
       lastAt: session.lastAt,
       promptCount: visiblePrompts.length,
-      matchedCount: count,
+      matchedCount: dedupe ? 0 : count,
     })
   }
+
+  let items
+  let allMatchedTotal
+  let occurrenceTotal
+  let allOccurrenceTotal = matchedAll.length
+  if (!dedupe) {
+    const selected = selectedSession === null
+      ? matchedAll
+      : matchedAll.filter(item => item.session.id === selectedSession)
+    items = sortMatched(selected, filters.sort, terms)
+    allMatchedTotal = matchedAll.length
+    occurrenceTotal = items.length
+  } else {
+    const groups = new Map()
+    for (const item of matchedAll) {
+      const key = mergeKeyForPrompt(item.prompt)
+      let group = groups.get(key)
+      if (!group) {
+        group = { items: [] }
+        groups.set(key, group)
+      }
+      group.items.push(item)
+    }
+    const summaryById = new Map(sessionSummaries.map(summary => [summary.id, summary]))
+    for (const group of groups.values()) {
+      const seenSessions = new Set()
+      for (const item of group.items) {
+        if (seenSessions.has(item.session.id)) continue
+        seenSessions.add(item.session.id)
+        const summary = summaryById.get(item.session.id)
+        if (summary) summary.matchedCount += 1
+      }
+    }
+    allMatchedTotal = groups.size
+    const lowerTerms = filters.sort === 'relevance' && terms.length > 0
+      ? terms.map(term => term.toLowerCase())
+      : []
+    const scoreOf = item => lowerTerms.length > 0 ? relevanceScore(item.prompt, lowerTerms) : 0
+    const selectedGroups = []
+    for (const group of groups.values()) {
+      const occurrences = selectedSession === null
+        ? [...group.items]
+        : group.items.filter(item => item.session.id === selectedSession)
+      if (occurrences.length === 0) continue
+      // The representative follows the active sort (earliest for oldest,
+      // newest for newest/relevance); every occurrence stays in the group.
+      occurrences.sort(filters.sort === 'oldest' ? byOldestPrompt : byNewestPrompt)
+      selectedGroups.push({ occurrences })
+    }
+    if (filters.sort === 'oldest') {
+      selectedGroups.sort((a, b) => byOldestPrompt(a.occurrences[0], b.occurrences[0]))
+    } else if (lowerTerms.length > 0) {
+      selectedGroups.sort((a, b) => {
+        const left = a.occurrences[0]
+        const right = b.occurrences[0]
+        return scoreOf(right) - scoreOf(left) || byNewestPrompt(left, right)
+      })
+    } else {
+      selectedGroups.sort((a, b) => byNewestPrompt(a.occurrences[0], b.occurrences[0]))
+    }
+    occurrenceTotal = 0
+    items = selectedGroups.map(({ occurrences }) => {
+      occurrenceTotal += occurrences.length
+      const primary = occurrences[0]
+      return { ...primary, occurrences, score: scoreOf(primary) }
+    })
+  }
+
   sessionSummaries.sort((a, b) => b.lastAt - a.lastAt || a.id.localeCompare(b.id))
-  const sorted = sortMatched(matched, filters.sort, terms)
-  return { items: sorted, sessions: sessionSummaries, terms, allMatchedTotal, total: sorted.length }
+  return {
+    items,
+    sessions: sessionSummaries,
+    terms,
+    allMatchedTotal,
+    total: items.length,
+    occurrenceTotal,
+    allOccurrenceTotal,
+    merged: dedupe,
+  }
 }
 
 export function serializePrompt(item) {
   const { prompt, session, annotation } = item
-  return {
+  const view = {
     id: prompt.id,
     sessionId: prompt.sessionId,
     seq: prompt.seq,
@@ -220,6 +314,10 @@ export function serializePrompt(item) {
     cwd: session.cwd ?? null,
     annotation: annotationView(annotation),
   }
+  if (Array.isArray(item.occurrences)) {
+    view.occurrences = item.occurrences.map(occurrence => serializePrompt(occurrence))
+  }
+  return view
 }
 
 /** Global counts and filter options for the page chrome. */
@@ -279,6 +377,9 @@ export function queryState(sessions, annotations, filters, page = 1, pageSize = 
     items,
     total: result.total,
     allMatchedTotal: result.allMatchedTotal,
+    occurrenceTotal: result.occurrenceTotal,
+    allOccurrenceTotal: result.allOccurrenceTotal,
+    merged: result.merged,
     page: safePage,
     pageSize: safePageSize,
     hasMore: start + items.length < result.total,

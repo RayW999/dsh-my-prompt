@@ -8,6 +8,7 @@ function queryParams(filters = {}, page = 1, pageSize = 40) {
   if (filters.tag) params.set('tag', filters.tag)
   if (filters.days && Number(filters.days) > 0) params.set('days', String(filters.days))
   if (filters.favoriteOnly) params.set('favorite', '1')
+  if (filters.dedupe) params.set('dedupe', '1')
   if (filters.sort) params.set('sort', filters.sort)
   params.set('page', String(page))
   params.set('pageSize', String(pageSize))
@@ -68,7 +69,8 @@ export async function apiRefresh() {
 }
 
 export async function apiExport(filters, format) {
-  const params = queryParams(filters, 1, 100)
+  // Merging duplicates is a view-only presentation; exports keep every match.
+  const params = queryParams({ ...filters, dedupe: false }, 1, 100)
   params.set('format', format)
   const response = await fetch(`${API}/export?${params.toString()}`, { credentials: 'same-origin' })
   if (!response.ok) throw await parseError(response)

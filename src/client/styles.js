@@ -264,6 +264,12 @@ export const CSS = `
 .mp-session-tag { color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
 .mp-card-workspace { padding-left: 7px; border-left: 1px solid var(--dsw-alias-border-l1); font-size: 11px; white-space: nowrap; }
 .mp-attach { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base); font-size: 11px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+.mp-card-head-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.mp-dup-badge {
+  padding: 2px 8px; border-radius: 999px; border: 1px solid var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-brand-primary);
+  font-size: 11px; line-height: 1.55; white-space: nowrap;
+}
 .mp-prompt-text {
   font-size: 14px; line-height: 1.68; white-space: pre-wrap;
   overflow-wrap: anywhere; word-break: break-word;
@@ -277,6 +283,25 @@ export const CSS = `
 }
 .mp-expand { align-self: flex-start; border: none; background: transparent; color: var(--dsw-alias-brand-primary); padding: 0 2px; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; }
 .mp-expand:hover { text-decoration: underline; }
+.mp-duplicates { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+.mp-dup-toggle { display: inline-flex; align-items: center; gap: 4px; }
+.mp-occ-panel {
+  width: 100%; box-sizing: border-box; display: flex; flex-direction: column;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px;
+  background: var(--dsw-alias-bg-base); overflow: hidden;
+}
+.mp-occ-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 10px; }
+.mp-occ-item + .mp-occ-item { border-top: 1px solid var(--dsw-alias-border-l1); }
+.mp-occ-item.is-primary { background: var(--dsw-alias-bg-layer-2); }
+.mp-occ-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; font-size: 11.5px; color: var(--dsw-alias-label-secondary); }
+.mp-occ-session { color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(240px, 100%); }
+.mp-occ-primary {
+  padding: 1px 6px; border-radius: 999px; border: 1px solid var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-brand-primary); font-size: 10px; white-space: nowrap;
+}
+.mp-occ-saved { display: inline-flex; align-items: center; gap: 3px; color: var(--dsw-alias-state-warn-primary); font-size: 10.5px; white-space: nowrap; }
+.mp-occ-actions { display: flex; align-items: center; gap: 4px; flex: none; margin-left: auto; }
+.mp-occ-actions .mp-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 4px 8px; font-size: 11.5px; }
 .mp-card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-top: 1px; margin-top: auto; }
 .mp-card-actions .mp-btn { padding-left: 8px; padding-right: 8px; }
 .mp-card-tags { display: flex; flex-wrap: wrap; gap: 6px; }

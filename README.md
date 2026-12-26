@@ -85,6 +85,7 @@ After reloading, open **My prompts** (我的提示词) from the sidebar — it i
 | --- | --- |
 | Search | Spaces mean AND, quotes keep a phrase together, and `-word` excludes. In **History** and **My prompts**, `session:name` and `after:YYYY-MM-DD` / `before:YYYY-MM-DD` filter by session and day; **My prompts** also accepts `tag:name` and has a search-scope selector (All fields / Original text / Notes / Tags; the composer prompts picker has the same selector). Curated pack search keeps literal AND/phrase terms. `Ctrl/Cmd+K` or `/` focuses search; `Esc` clears it. |
 | Filter | In **History**, use workspace and time selectors. In **My prompts**, filter by category, tag or starred, and sort by newest, oldest or title. |
+| Merge duplicates | In **History**, turn on **Merge duplicates** to fold prompts whose body is identical after line-ending (CRLF/CR→LF) and leading/trailing whitespace normalization. Expand a folded card to see every occurrence with its own exact-text **Copy** and **Open session** actions; clearing filters does not turn merging off. Stats and exports keep all raw prompts. |
 | Copy one prompt | Click **Copy** on its card. The button changes to **Copied** and a toast confirms success. |
 | Copy exact text | The clipboard receives only the prompt's original text, even when search highlighting is shown. |
 | Save from history | In **History**, click **Save** (收藏) on a prompt card. It becomes **Saved** (已收藏); clicking that opens **My prompts**. |
