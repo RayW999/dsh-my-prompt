@@ -161,7 +161,7 @@ No runtime dependencies are loaded besides React from DSH's own module table. Th
 - `0.2.0` — personal prompt library: create/edit/delete, archive snapshots, search and filters, JSON/Markdown export and JSON import with conflict choice.
 - `0.1.1` — hide prompts or whole sessions, restore them from the Hidden panel.
 - `0.1.0` — archive, search, one-click copy, favorites/tags/notes, export, live update.
-- Next: the remaining `0.5` items — batch selection (save/tag/copy/export), copy-all, index progress/performance, and precise history jumps; `0.6` workflow integrations stay research-only until approved.
+- Next (value-first; the nightly auto-advance task was cancelled on 2026-12-27): measure history performance and optimize only if a real bottleneck exists; optionally add a limited **saved-prompt** batch star/tag/export-selected flow only with a concrete need; wait for a stable DSH API for precise history jumps. Copy-all and speculative integrations are cancelled or deferred. See "当前计划" in [ROADMAP.md](ROADMAP.md).
 
 See [ROADMAP.md](ROADMAP.md) for the planned module boundaries and what is intentionally out of scope. Release channels, upstream catalog timing and the per-release checklist live in [docs/RELEASE_RUNBOOK.md](docs/RELEASE_RUNBOOK.md); check live channel state with `npm run release:status` (add `-- --strict` for the full downstream distribution gate). The project is listed in [`awesome-dsh-plugin`](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25613) (merged 2026-12-22).
 

@@ -1,5 +1,11 @@
 # Nightly upgrade workflow
 
+> **Status: cancelled on 2026-12-27 by the user.** The daily 02:00 `dsh-my-prompt`
+> scheduled task was deleted. This document is kept only as historical reference
+> for how the former nightly runs worked; do not recreate the task or run the
+> nightly slice loop. Current, value-first priorities are in `ROADMAP.md`
+> ("当前计划").
+
 This is the operating protocol for the daily 02:00 (Asia/Shanghai) autonomous
 maintenance run. The user sleeps while the work happens and tests/handles the
 release after waking.
