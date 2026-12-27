@@ -1,6 +1,6 @@
 # 发布与社区收录检查清单
 
-最近更新：2026-12-27 11:15 +08:00。版本 `0.5.0`（发布目标；上一次 npm `latest` 为 `0.4.2`），DSH `0.3.0-rc.4`，Node 24 / npm 11。
+最近更新：2026-12-27 11:18 +08:00。版本 `0.5.0`（npm `latest`），DSH `0.3.0-rc.4`，Node 24 / npm 11。
 功能边界见 [AGENTS.md](../AGENTS.md)，路线见 [ROADMAP.md](../ROADMAP.md)。
 
 ## 0.5.0（2026-12-27，检索与整理增强前三段）
@@ -10,8 +10,10 @@
 - **0.5.2 搜索范围**：我的提示词与输入框收藏选择器提供 全部（默认）/ 原文 / 备注 / 标签；范围仅约束自由关键词与高亮，结构过滤与显式筛选照常叠加；窄屏弹层钳制与加载更多过期响应保护。
 - **0.5.3 合并重复视图**：历史提示词新增“合并重复”开关（默认关闭）；按规范化正文（CRLF/CR→LF + 首尾裁剪，其余大小写/内部空白敏感；纯附件不合并）折叠并保留全部出现位置；每处可精确复制原文、打开对应会话；统计与导出仍保留全部原始提示词；分页按组。
 - **自动门禁**：`npm run build`（client.js 276,796 bytes）、`npm run check`（26 files / 323 keys / 300 refs）、`node --test --test-isolation=none tests/*.test.mjs`（63/63），10 个合成数据 UI 烟测通过；独立只读审核两轮最终 APPROVE（无 HIGH/MEDIUM）。
-- **发布方式**：推送 `main` 触发 `.github/workflows/release.yml` 的 OIDC trusted publishing；发布结果（run、时间、tarball 与验证）在发布完成后补登。
-- **市场**：awesome-dsh-plugin 条目无版本字段且已收录；SkillPie 收录 PR #8 已被维护者于 2026-12-24 关闭未合并，目录尚无本插件条目。
+- **npm 自动发布**：提交 `f31a1c6 release: 0.5.0 query syntax, search scopes and merged duplicates` 推送到 `main` 后，[Release run #9](https://github.com/RayW999/dsh-my-prompt/actions/runs/52048971650) 通过 OIDC trusted publishing 自动发布并 success（Publish to npm / Wait for registry / Verify market directory presence 均 success）；`latest=0.5.0` 于 **2026-12-27T03:14:51.224Z**（北京时间 2026-12-27 11:14:51）生效，带 SLSA provenance attestation。
+  - Tarball：`https://registry.npmjs.org/dsh-my-prompt/-/dsh-my-prompt-0.5.0.tgz`（71 files；pack 5,244,465 bytes；unpacked 9,641,692 bytes；shasum `1cf417b8b5fe4914b695f739f10e1dc50cdee492`）。
+  - 下载解包验证：包内 `package.json` 为 `0.5.0`；`node scripts/check.mjs` 通过（26 files / 323 locale keys / 300 refs / client 276,796 bytes）；`node --test --test-isolation=none tests/*.test.mjs` **63/63 通过**。
+- **市场**：awesome-dsh-plugin 条目无版本字段且已收录（原始条目 HTTP 200；CI 的 Verify market directory presence success）。SkillPie 收录 [PR #8](https://github.com/skillpie/dsh-plugins/pull/8) 已于 2026-12-24T04:52:08Z 被维护者 `linchuncheng` 关闭未合并；2026-12-27 核对 `skillpie.cn/api/plugins/index.json` 仍不含 `dsh-my-prompt`，因此当前没有可更新的 SkillPie 版本条目；如后续需要重新投稿，再按仓库流程单独提交。
 
 ## 0.4.2（2026-12-24，npm 已发布，长草稿截断修复）
 
