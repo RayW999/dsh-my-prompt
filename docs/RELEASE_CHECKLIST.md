@@ -2,6 +2,7 @@
 
 最近更新：2026-12-27 11:18 +08:00。版本 `0.5.0`（npm `latest`），DSH `0.3.0-rc.4`，Node 24 / npm 11。
 功能边界见 [AGENTS.md](../AGENTS.md)，路线见 [ROADMAP.md](../ROADMAP.md)。
+每次发版的渠道责任、时序与验收门禁见 [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)；发布后用 `npm run release:status` 核对，全渠道更新完成以 `npm run release:status -- --strict` 退出 0 为准。
 
 ## 0.5.0（2026-12-27，检索与整理增强前三段）
 
