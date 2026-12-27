@@ -13,7 +13,8 @@
 - **npm 自动发布**：提交 `f31a1c6 release: 0.5.0 query syntax, search scopes and merged duplicates` 推送到 `main` 后，[Release run #9](https://github.com/RayW999/dsh-my-prompt/actions/runs/52048971650) 通过 OIDC trusted publishing 自动发布并 success（Publish to npm / Wait for registry / Verify market directory presence 均 success）；`latest=0.5.0` 于 **2026-12-27T03:14:51.224Z**（北京时间 2026-12-27 11:14:51）生效，带 SLSA provenance attestation。
   - Tarball：`https://registry.npmjs.org/dsh-my-prompt/-/dsh-my-prompt-0.5.0.tgz`（71 files；pack 5,244,465 bytes；unpacked 9,641,692 bytes；shasum `1cf417b8b5fe4914b695f739f10e1dc50cdee492`）。
   - 下载解包验证：包内 `package.json` 为 `0.5.0`；`node scripts/check.mjs` 通过（26 files / 323 locale keys / 300 refs / client 276,796 bytes）；`node --test --test-isolation=none tests/*.test.mjs` **63/63 通过**。
-- **市场**：awesome-dsh-plugin 条目无版本字段且已收录（原始条目 HTTP 200；CI 的 Verify market directory presence success）。SkillPie 收录 [PR #8](https://github.com/skillpie/dsh-plugins/pull/8) 已于 2026-12-24T04:52:08Z 被维护者 `linchuncheng` 关闭未合并；2026-12-27 核对 `skillpie.cn/api/plugins/index.json` 仍不含 `dsh-my-prompt`，因此当前没有可更新的 SkillPie 版本条目；如后续需要重新投稿，再按仓库流程单独提交。
+- **市场**：awesome-dsh-plugin 条目无版本字段且已收录（原始条目 HTTP 200；CI 的 Verify market directory presence success）。DSH 内置插件市场读取该站 `plugins.json`；2026-12-27 下午核对实时目录与本地缓存，`dsh-my-prompt` 的版本字段仍是 `0.4.2`：上游 2026-12-27 的定时构建于 02:29 UTC 启动（早于本次 03:14 UTC 发布）并在 07:27 UTC 用旧 npm 探测缓存发布，push 构建不重新探测。已开 [awesome-dsh-plugin issue #27083](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/issues/27083) 请求管理员执行单条目 targeted refresh；无管理员权限不能直接 dispatch。预计下一次 nightly（每日 02:23 UTC 起）探测后更新为 `0.5.0`；不影响 npm 上已发布的 `0.5.0` 或显式版本安装。
+  - SkillPie 收录 [PR #8](https://github.com/skillpie/dsh-plugins/pull/8) 已于 2026-12-24T04:52:08Z 被维护者 `linchuncheng` 关闭未合并；2026-12-27 核对 `skillpie.cn/api/plugins/index.json` 仍不含 `dsh-my-prompt`，因此当前没有可更新的 SkillPie 版本条目；如后续需要重新投稿，再按仓库流程单独提交。
 
 ## 0.4.2（2026-12-24，npm 已发布，长草稿截断修复）
 
