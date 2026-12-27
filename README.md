@@ -2,7 +2,7 @@
 
 <img src="assets/icon.png" width="96" alt="dsh-my-prompt icon">
 
-**A local prompt workspace for DeepSeek Harness.** Save and organize the prompts you reuse, search every prompt you have sent across your DSH sessions, and browse bundled Chinese prompt packs — all in one place, all on this machine.
+**A local prompt workspace for DeepSeek Harness.** Save and organize the prompts you reuse, search every prompt you have sent across your DSH sessions with query syntax and field scopes, fold repeated prompts into one view without losing any occurrence, and browse bundled Chinese prompt packs — all in one place, all on this machine.
 
 [中文说明](README.zh-CN.md) · [Roadmap](ROADMAP.md) · [Details](docs/DETAIL.md)
 
@@ -13,6 +13,8 @@ Synthetic demo data, rendered from the real plugin UI in an isolated local harne
 ![My prompts — the unified saved collection](assets/screenshots/library-overview.png)
 
 ![Prompt history — the read-only archive](assets/screenshots/archive-overview.png)
+
+![Merged duplicate view — one group with every occurrence, copy and open-session actions](assets/screenshots/merged-duplicates.png)
 
 ![Search results with highlighted matches](assets/screenshots/search-results.png)
 
@@ -38,7 +40,9 @@ Synthetic demo data, rendered from the real plugin UI in an isolated local harne
 
 - **Builds the history automatically** from every session in the current DSH profile. Only human prompts (`user/message` with `source.kind === "user"`) are included; assistant replies, tool results, system injections and subagent prompts are left out.
 - **Groups prompts by session** in a two-pane page with a session rail, workspace metadata, counts and recency.
-- **Searches across sessions** with literal multi-term AND matching, quoted phrases and highlighted hits.
+- **Searches across sessions with query syntax** — literal multi-term AND, quoted phrases, `-word` / `-"phrase"` exclusions, `tag:name` (saved collection), `session:id-or-title`, and inclusive local-date filters (`after:YYYY-MM-DD` / `before:YYYY-MM-DD`), with highlighted hits. Unknown or invalid prefixes stay ordinary literal terms; full syntax is explained in [docs/DETAIL.md](docs/DETAIL.md#搜索说明).
+- **Scopes the search in saved prompts** — choose **All fields** (default), **Original text**, **Notes** or **Tags** in **My prompts** and in the composer picker. The scope limits free-text include/exclude terms and highlighting; structural filters (`tag:`, `session:`, dates), category/tag dropdowns and starred filtering still compose.
+- **Merges duplicate history in one view** — turn on **Merge duplicates** in **History** to fold prompts with the same normalized body (CRLF/CR→LF and edge whitespace only; case, internal spacing and wording stay significant) across sessions. Expand a group to see every occurrence, copy that occurrence's exact text or open its own session; stats and exports still keep every raw prompt.
 - **Adds one-click copy everywhere** — every prompt card has an always-visible Copy button that copies the complete original text (newlines, whitespace, code and punctuation preserved), not the timestamp, tags or UI chrome.
 - **One saved collection for everything you keep** — save prompts from history, from curated packs, or create your own; then edit title/text, categorize, tag, star, add notes, search, export/import JSON. The old library and archive favorites are merged; legacy favorites/tags/notes migrate automatically at startup.
 - **Hides noise without touching sessions** — hide a single prompt or a whole session; hidden items stay out of lists, search, stats and exports until restored from the Hidden panel. Hidden sessions keep new prompts hidden too.
@@ -46,7 +50,7 @@ Synthetic demo data, rendered from the real plugin UI in an isolated local harne
 - **Dense responsive layout** — saved prompts use a 3-column masonry grid, history uses a 2-column card wall beside the session rail, pack lists use 3 columns and pack details 2; narrow screens collapse to one column.
 - **Ships 8 open-source Chinese prompt packs (2,243 entries)** — six curated 10-prompt packs, the full **2,172-prompt** CC0-1.0 [`CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN`](https://github.com/CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN) collection (upstream [`f/prompts.chat`](https://github.com/f/prompts.chat)), and an 11-prompt [`langgptai/LangGPT`](https://github.com/langgptai/LangGPT) role pack (Apache-2.0), bundled offline under `content/packs/`. Pack cards, details and saved copies show the repository, license and upstream link. Large packs paginate 40 prompts at a time; search and category filtering run over the whole pack. Untouched copies can be updated when a pack changes; edited copies are kept.
 - **Multi-round prompt optimization in the composer** — the **Optimize** button runs our own two-stage flow: a prompt-organizer rewrite, then a prompt-reviewer self-review, with the model returning our JSON protocol. Each round returns the full revision, rewrite changes, self-review edits and acceptance criteria, with a line-level per-round diff shown inline in the composer seat (no full-screen overlay). Rejected rounds automatically become `previousAttempts` for the next round; three non-overlapping rerun directions are available: **tighten, make concrete, verify**. You can replace the draft, copy, retry, or save to **My prompts** (saved copies record the round and direction). It does not depend on `dsh-prompt-optimizer`; the original draft changes only when you click **Replace draft**.
-- **Invoke saved prompts from the composer** — the **Prompts** button opens a popover menu (not a page-blocking modal) with search over title/text/notes/tags/category, category and tag filters, newest/oldest/title sort, and incremental loading. Each row shows an excerpt, tags, source pack and note, with **Replace draft** and **Append to draft** actions. It reads the saved **My prompts** collection.
+- **Invoke saved prompts from the composer** — the **Prompts** button opens a popover menu (not a page-blocking modal) with the same query syntax and search scopes (All fields / Original text / Notes / Tags) over title/text/notes/tags/category, category and tag filters, newest/oldest/title sort, and incremental loading. Each row shows an excerpt, tags, source pack and note, with **Replace draft** and **Append to draft** actions. It reads the saved **My prompts** collection.
 - **Exports** the current filtered archive or saved-collection result as Markdown or JSON.
 - **Local-first by default**: no telemetry and no external network requests from the plugin itself. Only when you click **Optimize** does the current draft go to DSH's configured model service. Session logs are read-only; saved prompts, hidden state and annotations live in the plugin's own DSH storage domain.
 
@@ -84,6 +88,7 @@ After reloading, open **My prompts** (我的提示词) from the sidebar — it i
 | Action | How |
 | --- | --- |
 | Search | Spaces mean AND, quotes keep a phrase together, and `-word` excludes. In **History** and **My prompts**, `session:name` and `after:YYYY-MM-DD` / `before:YYYY-MM-DD` filter by session and day; **My prompts** also accepts `tag:name` and has a search-scope selector (All fields / Original text / Notes / Tags; the composer prompts picker has the same selector). Curated pack search keeps literal AND/phrase terms. `Ctrl/Cmd+K` or `/` focuses search; `Esc` clears it. |
+| Search scope | In **My prompts** and the composer picker, choose **All fields** (default: title, text, notes, tags, category), **Original text** (prompt body only), **Notes**, or **Tags** (tag text). Scope limits free-text terms and highlights only. Clear filters restores All fields. |
 | Filter | In **History**, use workspace and time selectors. In **My prompts**, filter by category, tag or starred, and sort by newest, oldest or title. |
 | Merge duplicates | In **History**, turn on **Merge duplicates** to fold prompts whose body is identical after line-ending (CRLF/CR→LF) and leading/trailing whitespace normalization. Expand a folded card to see every occurrence with its own exact-text **Copy** and **Open session** actions; clearing filters does not turn merging off. Stats and exports keep all raw prompts. |
 | Copy one prompt | Click **Copy** on its card. The button changes to **Copied** and a toast confirms success. |
@@ -100,9 +105,9 @@ After reloading, open **My prompts** (我的提示词) from the sidebar — it i
 
 ### Good to know
 
-- Archive search covers prompt text only. Saved-prompt search covers title, text, note, tags and category. Both are literal matching, not fuzzy or semantic search.
+- Archive search covers prompt text only and keeps its original-text scope (there are no history notes or tags). Saved-prompt search covers title, text, note, tags and category, with All fields / Original text / Notes / Tags scopes. Both are literal matching, not fuzzy or semantic search.
 - Attachments are counted but not shown, copied or exported.
-- A history card is an occurrence in a session: the same prompt text in two sessions remains two records, each with its own session context.
+- With **Merge duplicates** off (the default), the same prompt text in two sessions remains two history cards, each with its own session context. With it on, they fold into one group and every occurrence remains available inside the card for exact copy or opening its own session. Attachment-only prompts are never merged; merge compares normalized text only, not attachments.
 - Fork-inherited prompt events are skipped, so a rewind/child copy does not duplicate prompts already owned by the source session.
 - Only the current DSH profile is covered. Cross-profile merging is intentionally out of scope for now.
 - Hiding only affects the plugin's view: session logs are never changed. A hidden session stays hidden for prompts sent later until you unhide it; prompt-level and session-level hiding are separate layers.
@@ -147,15 +152,18 @@ No runtime dependencies are loaded besides React from DSH's own module table. Th
 
 ## Status and roadmap
 
+- `0.5.0` — search and organization upgrade: full query syntax (exclusions, quoted phrases, tags, sessions, inclusive local-date filters), search scopes for saved prompts and the composer picker (All fields / Original text / Notes / Tags), and a **Merge duplicates** history view that folds normalized duplicate text across sessions while keeping every occurrence's exact copy and open-session actions. Shipped to npm with provenance and verified from the published tarball.
+- `0.4.2` — optimizer output budget raised to 8192 tokens per stage and HTTP timeout to 180 s for long drafts.
+- `0.4.1` — accept a complete optimizer JSON response even when a reasoning model reports `max-tokens`.
 - `0.4.0` — unified workspace: one saved collection (library + archive favorites merged, legacy data migrated), three prominent tabs (My prompts / Prompt history / Curated), dense multi-column layout, single save action on history, source-session jump, and 8 open-source prompt packs (2,243 entries) with source attribution, full-pack search and pagination.
 - `0.3.1` — single sidebar entry: the library is opened from the My prompts page header.
 - `0.3.0` — curated Chinese prompt packs: six offline packs, pack browsing/search, import into the library, update detection.
 - `0.2.0` — personal prompt library: create/edit/delete, archive snapshots, search and filters, JSON/Markdown export and JSON import with conflict choice.
 - `0.1.1` — hide prompts or whole sessions, restore them from the Hidden panel.
 - `0.1.0` — archive, search, one-click copy, favorites/tags/notes, export, live update.
-- Next: import licensed open-source prompt collections with per-item source attribution, plus richer search and batch tools (`0.5`); workflow integrations (`0.6`).
+- Next: the remaining `0.5` items — batch selection (save/tag/copy/export), copy-all, index progress/performance, and precise history jumps; `0.6` workflow integrations stay research-only until approved.
 
-See [ROADMAP.md](ROADMAP.md) for the planned module boundaries and what is intentionally out of scope. The project is listed in [`awesome-dsh-plugin`](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25613) (merged 2026-12-22).
+See [ROADMAP.md](ROADMAP.md) for the planned module boundaries and what is intentionally out of scope. Release channels, upstream catalog timing and the per-release checklist live in [docs/RELEASE_RUNBOOK.md](docs/RELEASE_RUNBOOK.md); check live channel state with `npm run release:status` (add `-- --strict` for the full downstream distribution gate). The project is listed in [`awesome-dsh-plugin`](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25613) (merged 2026-12-22).
 
 ## License
 

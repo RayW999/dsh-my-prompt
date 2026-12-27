@@ -1,6 +1,6 @@
 # 发布与社区收录检查清单
 
-最近更新：2026-12-27 11:18 +08:00。版本 `0.5.0`（npm `latest`），DSH `0.3.0-rc.4`，Node 24 / npm 11。
+最近更新：2026-12-27 19:55 +08:00。版本 `0.5.0`（npm `latest`），DSH `0.3.0-rc.4`，Node 24 / npm 11。
 功能边界见 [AGENTS.md](../AGENTS.md)，路线见 [ROADMAP.md](../ROADMAP.md)。
 每次发版的渠道责任、时序与验收门禁见 [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)；发布后用 `npm run release:status` 核对，全渠道更新完成以 `npm run release:status -- --strict` 退出 0 为准。
 
@@ -14,6 +14,7 @@
 - **npm 自动发布**：提交 `f31a1c6 release: 0.5.0 query syntax, search scopes and merged duplicates` 推送到 `main` 后，[Release run #9](https://github.com/RayW999/dsh-my-prompt/actions/runs/52048971650) 通过 OIDC trusted publishing 自动发布并 success（Publish to npm / Wait for registry / Verify market directory presence 均 success）；`latest=0.5.0` 于 **2026-12-27T03:14:51.224Z**（北京时间 2026-12-27 11:14:51）生效，带 SLSA provenance attestation。
   - Tarball：`https://registry.npmjs.org/dsh-my-prompt/-/dsh-my-prompt-0.5.0.tgz`（71 files；pack 5,244,465 bytes；unpacked 9,641,692 bytes；shasum `1cf417b8b5fe4914b695f739f10e1dc50cdee492`）。
   - 下载解包验证：包内 `package.json` 为 `0.5.0`；`node scripts/check.mjs` 通过（26 files / 323 locale keys / 300 refs / client 276,796 bytes）；`node --test --test-isolation=none tests/*.test.mjs` **63/63 通过**。
+- **GitHub 版本与功能叙述**：2026-12-27 19:49 创建 [GitHub Release v0.5.0](https://github.com/RayW999/dsh-my-prompt/releases/tag/v0.5.0)（tag `v0.5.0` 指向发布提交 `f31a1c6`，notes 写查询语法、搜索范围、合并重复视图、显式安装命令与验证链接）。仓库 About description 更新为当前功能叙述并补充 `prompt-library` / `prompt-search` / `prompt-optimization` topics；两份 README 的 What it does/功能介绍、使用速览、留意、状态路线、安装 pin 与搜索/合并功能说明同步更新，并新增 `assets/screenshots/merged-duplicates.png`、将 `screenshots.json` 更新为 8 张覆盖新功能的截图；`package.json` 与 `locale/en.json`、`locale/zh.json` 功能描述同步。新增 `npm run release:status`（默认 npm 发布门禁 / `--strict` 全渠道门禁）纳入 `githubRepository`、`githubReadmes`、`githubRelease` 检查。
 - **市场**：awesome-dsh-plugin 条目无版本字段且已收录（原始条目 HTTP 200；CI 的 Verify market directory presence success）。DSH 内置插件市场读取该站 `plugins.json`；2026-12-27 下午核对实时目录与本地缓存，`dsh-my-prompt` 的版本字段仍是 `0.4.2`：上游 2026-12-27 的定时构建于 02:29 UTC 启动（早于本次 03:14 UTC 发布）并在 07:27 UTC 用旧 npm 探测缓存发布，push 构建不重新探测。已开 [awesome-dsh-plugin issue #27083](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/issues/27083) 请求管理员执行单条目 targeted refresh；无管理员权限不能直接 dispatch。预计下一次 nightly（每日 02:23 UTC 起）探测后更新为 `0.5.0`；不影响 npm 上已发布的 `0.5.0` 或显式版本安装。
   - SkillPie 收录 [PR #8](https://github.com/skillpie/dsh-plugins/pull/8) 已于 2026-12-24T04:52:08Z 被维护者 `linchuncheng` 关闭未合并；2026-12-27 核对 `skillpie.cn/api/plugins/index.json` 仍不含 `dsh-my-prompt`，因此当前没有可更新的 SkillPie 版本条目；如后续需要重新投稿，再按仓库流程单独提交。
 
@@ -30,7 +31,7 @@
 - `.github/workflows/release.yml` 在 `main` 每次推送时运行：重建 `client.js`、`npm run check`、`npm test`；若 `package.json` 版本尚未出现在 npm，则通过 OIDC 自动 `npm publish --access public --provenance`，随后等待 registry 并校验 npm `latest` 与 awesome 条目。
 - npm trusted publisher 已配置：GitHub 仓库 `RayW999/dsh-my-prompt` / workflow `release.yml`；允许 `createPackage`（npm publish）与 `createStagedPackage`。不需要 `NPM_TOKEN` secret。
 - 首次运行（提交 `73549de`，run #1）：**success**；当时 `0.4.1` 已发布，因此只运行校验、未重复发布。[运行记录](https://github.com/RayW999/dsh-my-prompt/actions/runs/51273412331)。
-- 以后升级流程：更新 `package.json`/`package-lock.json`/`CHANGELOG.md`/README 安装版本/本清单 → `npm run build && npm run check && npm test` → commit/push `main` → Actions 自动发布；npm 是版本源，awesome 条目无版本字段，SkillPie 目录在收录合并后由其 Actions 自动对齐 npm 版本。
+- 以后升级流程以 [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md) 为准：更新版本 + 全部功能叙述（README 正文/使用速览/路线状态、`package.json`/`locale` 描述、本清单、screenshots/`screenshots.json`）→ `npm run build && npm run check && npm test` → commit/push `main` → Actions 自动发布 npm → 创建 GitHub Release `v<version>` 并更新 GitHub About → 用 `npm run release:status` / `--strict` 核对各渠道（npm、npm 目录、awesome/DSH 市场、GitHub README/About/Release、SkillPie）。npm 是版本源，awesome 条目无版本字段，DSH 市场版本由上游每日 npm 探测更新。
 
 ## 0.4.1（2026-12-23，npm 已发布，优化器截断误报修复）
 

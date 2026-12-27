@@ -24,6 +24,11 @@ export const LIVE_CATALOG_URL = 'https://awesome-dsh-plugin.com/plugins.json'
 export const CATALOG_PACKAGE = 'dsh-plugin-catalog'
 export const AWESOME_LISTING_URL = 'https://raw.githubusercontent.com/awesome-dsh-plugin/awesome-dsh-plugin/main/data/plugins/RayW999__dsh-my-prompt.yml'
 export const SKILLPIE_INDEX_URL = 'https://skillpie.cn/api/plugins/index.json'
+export const GITHUB_REPO_API = 'https://api.github.com/repos/RayW999/dsh-my-prompt'
+export const GITHUB_README_URL = 'https://raw.githubusercontent.com/RayW999/dsh-my-prompt/main/README.md'
+export const GITHUB_README_ZH_URL = 'https://raw.githubusercontent.com/RayW999/dsh-my-prompt/main/README.zh-CN.md'
+
+const GITHUB_NARRATIVE_TERMS = ['deepseek harness', 'search', 'duplicate', 'saved', 'pack', 'optimi']
 
 const CLI_TIMEOUT_MS = 30_000
 const CATALOG_TIMEOUT_MS = 120_000
@@ -81,6 +86,12 @@ export function exitCodeFor({ npmOk, downstreamOk, strict = false, npmOnly = fal
   if (npmOnly) return 0
   if (strict && !downstreamOk) return 1
   return 0
+}
+
+/** Feature-narrative sanity check for the GitHub About description. */
+export function githubNarrativeProblems(description) {
+  const text = String(description ?? '').toLowerCase()
+  return GITHUB_NARRATIVE_TERMS.filter(term => !text.includes(term))
 }
 
 async function fetchBuffer(url, timeoutMs = CLI_TIMEOUT_MS) {
@@ -227,6 +238,60 @@ async function checkLocalMarketCache(expected) {
   return { state: 'stale', version: null, checkedAt: null, file: files[0]?.path ?? null }
 }
 
+async function checkGithubRepository() {
+  const repo = await fetchJson(GITHUB_REPO_API)
+  const description = typeof repo.description === 'string' ? repo.description : ''
+  const missing = githubNarrativeProblems(description)
+  return {
+    state: missing.length === 0 ? 'ok' : 'stale',
+    description,
+    missing,
+  }
+}
+
+async function checkGithubReadmes(expected) {
+  const [englishBuffer, chineseBuffer] = await Promise.all([
+    fetchBuffer(GITHUB_README_URL).then(result => result.buffer),
+    fetchBuffer(GITHUB_README_ZH_URL).then(result => result.buffer),
+  ])
+  const english = englishBuffer.toString('utf8')
+  const chinese = chineseBuffer.toString('utf8')
+  const englishOk = english.includes(`Status: ${expected}`)
+    && english.includes(`dsh-my-prompt@${expected}`)
+    && english.includes('Merge duplicates')
+    && english.includes('Search scope')
+  const chineseOk = chinese.includes(`当前版本 \`${expected}\``)
+    && chinese.includes(`dsh-my-prompt@${expected}`)
+    && chinese.includes('合并重复')
+    && chinese.includes('搜索范围')
+  return {
+    state: englishOk && chineseOk ? 'ok' : 'stale',
+    english: englishOk,
+    chinese: chineseOk,
+  }
+}
+
+async function checkGithubRelease(expected) {
+  let release
+  try {
+    release = await fetchJson(`${GITHUB_REPO_API}/releases/latest`)
+  } catch (error) {
+    if (error?.status === 404) return { state: 'missing', tag: null, url: null, publishedAt: null }
+    throw error
+  }
+  const tag = typeof release.tag_name === 'string'
+    ? release.tag_name
+    : typeof release.name === 'string' ? release.name : null
+  const expectedTag = `v${expected}`
+  return {
+    state: tag === expectedTag || tag === expected ? 'ok' : tag === null ? 'missing' : 'stale',
+    tag,
+    expectedTag,
+    url: typeof release.html_url === 'string' ? release.html_url : null,
+    publishedAt: typeof release.published_at === 'string' ? release.published_at : null,
+  }
+}
+
 function parseArgs(argv) {
   const options = { strict: false, npmOnly: false, json: false, help: false, version: null }
   for (let index = 0; index < argv.length; index += 1) {
@@ -292,6 +357,20 @@ function explain(key, check, expected) {
       return check.state === 'skipped'
         ? 'no local catalog cache found'
         : `cached entry ${check.version ?? 'unknown'} (fetched ${check.checkedAt ?? 'unknown'}); informational only`
+    case 'githubRepository':
+      return check.state === 'ok'
+        ? 'About description includes current feature narrative'
+        : `About description is missing feature terms: ${(check.missing ?? []).join(', ') || 'unknown'}`
+    case 'githubReadmes':
+      return check.state === 'ok'
+        ? `GitHub README.md and README.zh-CN.md show ${expected} and current feature sections`
+        : `GitHub READMEs are stale (en=${check.english ? 'ok' : 'stale'}, zh=${check.chinese ? 'ok' : 'stale'})`
+    case 'githubRelease':
+      return check.state === 'ok'
+        ? `${check.tag} published ${check.publishedAt ?? ''}`.trim()
+        : check.state === 'missing'
+          ? `no GitHub Release found; expected ${check.expectedTag}`
+          : `latest Release is ${check.tag ?? 'unknown'}, expected ${check.expectedTag}`
     default:
       return JSON.stringify(check)
   }
@@ -315,6 +394,9 @@ export async function collectReleaseStatus(expected) {
     ['npmCatalog', checkNpmCatalog],
     ['skillpie', checkSkillPie],
     ['localMarketCache', checkLocalMarketCache],
+    ['githubRepository', checkGithubRepository],
+    ['githubReadmes', checkGithubReadmes],
+    ['githubRelease', checkGithubRelease],
   ]
   const entries = await Promise.all(checks.map(async ([key, fn]) => [key, await runCheck(key, fn, expected)]))
   for (const [key, value] of entries) result[key] = value
@@ -356,7 +438,15 @@ async function main() {
   const npmOk = status.npmRegistry.state === 'ok'
   const downstream = options.npmOnly
     ? []
-    : [status.awesomeListing, status.awesomeCatalog, status.npmCatalog, ...(status.skillpie?.listed === true ? [status.skillpie] : [])]
+    : [
+        status.awesomeListing,
+        status.awesomeCatalog,
+        status.npmCatalog,
+        status.githubRepository,
+        status.githubReadmes,
+        status.githubRelease,
+        ...(status.skillpie?.listed === true ? [status.skillpie] : []),
+      ]
   const downstreamOk = downstream.every(check => check.state === 'ok')
   const exitCode = exitCodeFor({ npmOk, downstreamOk, strict: options.strict, npmOnly: options.npmOnly })
   if (options.json) {

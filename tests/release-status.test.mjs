@@ -6,6 +6,7 @@ import {
   extractTarEntry,
   findCatalogPlugin,
   findPackageObject,
+  githubNarrativeProblems,
 } from '../scripts/release-status.mjs'
 
 test('release status finds listed catalog entries and SkillPie package objects', () => {
@@ -55,4 +56,13 @@ test('release status separates npm publish gate from strict downstream distribut
   assert.equal(exitCodeFor({ npmOk: true, downstreamOk: false, strict: true }), 1)
   assert.equal(exitCodeFor({ npmOk: true, downstreamOk: true, strict: true }), 0)
   assert.equal(exitCodeFor({ npmOk: true, downstreamOk: false, npmOnly: true, strict: true }), 0)
+})
+
+test('release status flags stale GitHub About feature narrative', () => {
+  const old = 'A private prompt archive for DeepSeek Harness: search, browse, copy and organize every prompt.'
+  assert.deepEqual(githubNarrativeProblems(old), ['duplicate', 'saved', 'pack', 'optimi'])
+  const current = 'Local-first prompt workspace for DeepSeek Harness: query-syntax search with field scopes, duplicate-prompt merging, one saved collection, curated prompt packs, and composer prompt optimization.'
+  assert.deepEqual(githubNarrativeProblems(current), [])
+  assert.ok(githubNarrativeProblems('').length > 0)
+  assert.ok(githubNarrativeProblems(null).length > 0)
 })
