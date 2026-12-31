@@ -41,10 +41,10 @@ __export(index_exports, {
   default: () => index_default
 });
 module.exports = __toCommonJS(index_exports);
-var import_react12 = __toESM(require("react"), 1);
+var import_react13 = __toESM(require("react"), 1);
 
 // src/client/App.jsx
-var import_react8 = __toESM(require("react"), 1);
+var import_react9 = __toESM(require("react"), 1);
 
 // src/client/Icons.jsx
 var import_react = __toESM(require("react"), 1);
@@ -141,6 +141,15 @@ function TrashIcon(props) {
 }
 function UploadIcon(props) {
   return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "M12 16V4" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "m7 9 5-5 5 5" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M4 20h16" }));
+}
+function LayersIcon(props) {
+  return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "m12 3.5 8.5 4.4L12 12.3 3.5 7.9 12 3.5Z" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "m4.5 12 7.5 3.9 7.5-3.9" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "m4.5 16.1 7.5 3.9 7.5-3.9" }));
+}
+function FileTextIcon(props) {
+  return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "M6 3.5h7l4.5 4.5v12.5H6a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 6 3.5Z" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M13 3.5V8h4.5" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M8.5 12h7M8.5 15.5h7M8.5 19h4" }));
+}
+function ShieldIcon(props) {
+  return /* @__PURE__ */ import_react.default.createElement(Svg, { ...props }, /* @__PURE__ */ import_react.default.createElement("path", { d: "M12 3.2 19 6v5.7c0 4.2-2.7 7.4-7 9.1-4.3-1.7-7-4.9-7-9.1V6l7-2.8Z" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "m8.6 12.2 2.2 2.2 4.6-4.8" }));
 }
 function LibraryIcon({ size = 22 }) {
   return /* @__PURE__ */ import_react.default.createElement(Svg, { size }, /* @__PURE__ */ import_react.default.createElement("rect", { x: "5", y: "3.5", width: "14", height: "17", rx: "3.2" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M9 3.5v17" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M12.2 8h4M12.2 11.5h4M12.2 15h2.5" }));
@@ -287,6 +296,27 @@ async function apiSearchPacks(q, page = 1, pageSize = 30, signal) {
   params.set("page", String(page));
   params.set("pageSize", String(pageSize));
   return requestJson(`${API}/packs/search?${params.toString()}`, { signal });
+}
+async function apiGetInstructions(filters = {}, signal) {
+  const params = new URLSearchParams();
+  if (filters.project) params.set("project", filters.project);
+  if (filters.cwd) params.set("cwd", filters.cwd);
+  const query = params.toString();
+  return requestJson(`${API}/instructions${query ? `?${query}` : ""}`, { signal });
+}
+async function apiSaveInstruction(payload) {
+  return requestJson(`${API}/instructions/file`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+}
+async function apiDeleteInstruction(payload) {
+  return requestJson(`${API}/instructions/file`, {
+    method: "DELETE",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload)
+  });
 }
 async function apiGetPack(id, filters = {}) {
   const params = new URLSearchParams();
@@ -1694,7 +1724,7 @@ function LibraryApp({ t, view = "library", onNavigate, onOpenSession, onCountCha
   (0, import_react7.useEffect)(() => {
     if (data) onCountChange?.(data.total);
   }, [data, onCountChange]);
-  return /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-library-view" }, view === "library" ? /* @__PURE__ */ import_react7.default.createElement(import_react7.default.Fragment, null, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-library-actions" }, /* @__PURE__ */ import_react7.default.createElement(
+  return /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-library-view" }, view === "library" ? /* @__PURE__ */ import_react7.default.createElement(import_react7.default.Fragment, null, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-view-head mp-library-head" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-view-title" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-kicker" }, t("libraryKicker")), /* @__PURE__ */ import_react7.default.createElement("h2", { className: "mp-view-title-main" }, t("libraryTabMine")), /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-view-sub" }, t("libraryViewSubtitle"))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-library-actions" }, /* @__PURE__ */ import_react7.default.createElement(
     "button",
     {
       type: "button",
@@ -1760,7 +1790,7 @@ function LibraryApp({ t, view = "library", onNavigate, onOpenSession, onCountCha
       "aria-label": t("libraryImport"),
       onChange: handleImportFile
     }
-  )), /* @__PURE__ */ import_react7.default.createElement("section", { className: "mp-stats mp-stats-4", "aria-label": t("libraryTitle") }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-stat-label" }, t("libraryStatsTotal")), /* @__PURE__ */ import_react7.default.createElement("strong", { className: "mp-stat-value" }, stats.total)), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-stat-label" }, t("statsStarred")), /* @__PURE__ */ import_react7.default.createElement("strong", { className: "mp-stat-value" }, stats.favorites)), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-stat-label" }, t("libraryStatsCategories")), /* @__PURE__ */ import_react7.default.createElement("strong", { className: "mp-stat-value" }, stats.categories)), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-stat-label" }, t("statsTags")), /* @__PURE__ */ import_react7.default.createElement("strong", { className: "mp-stat-value" }, stats.tags))), /* @__PURE__ */ import_react7.default.createElement("section", { className: "mp-toolbar", "aria-label": t("librarySearchAria") }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-search-row" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-search-wrap" }, /* @__PURE__ */ import_react7.default.createElement(SearchIcon, { size: 18, className: "mp-search-icon" }), /* @__PURE__ */ import_react7.default.createElement(
+  ))), /* @__PURE__ */ import_react7.default.createElement("section", { className: "mp-stats mp-stats-4", "aria-label": t("libraryTitle") }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-stat-label" }, t("libraryStatsTotal")), /* @__PURE__ */ import_react7.default.createElement("strong", { className: "mp-stat-value" }, stats.total)), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-stat-label" }, t("statsStarred")), /* @__PURE__ */ import_react7.default.createElement("strong", { className: "mp-stat-value" }, stats.favorites)), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-stat-label" }, t("libraryStatsCategories")), /* @__PURE__ */ import_react7.default.createElement("strong", { className: "mp-stat-value" }, stats.categories)), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "mp-stat-label" }, t("statsTags")), /* @__PURE__ */ import_react7.default.createElement("strong", { className: "mp-stat-value" }, stats.tags))), /* @__PURE__ */ import_react7.default.createElement("section", { className: "mp-toolbar", "aria-label": t("librarySearchAria") }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-search-row" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-search-wrap" }, /* @__PURE__ */ import_react7.default.createElement(SearchIcon, { size: 18, className: "mp-search-icon" }), /* @__PURE__ */ import_react7.default.createElement(
     "input",
     {
       ref: searchRef,
@@ -1885,6 +1915,481 @@ function LibraryApp({ t, view = "library", onNavigate, onOpenSession, onCountCha
       /* @__PURE__ */ import_react7.default.createElement(XIcon, { size: 17 })
     )), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-modal-body" }, /* @__PURE__ */ import_react7.default.createElement("p", { className: "mp-library-conflict-copy" }, t("libraryImportConflictBody").replace("{n}", String(importState.conflicts.length))), /* @__PURE__ */ import_react7.default.createElement("ul", { className: "mp-library-conflict-list" }, importState.conflicts.map((conflict) => /* @__PURE__ */ import_react7.default.createElement("li", { key: conflict.id }, /* @__PURE__ */ import_react7.default.createElement("span", null, conflict.title)))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "mp-editor-actions" }, /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn", disabled: importBusy, onClick: () => void resolveImport("skip") }, t("libraryImportSkip")), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", disabled: importBusy, onClick: () => void resolveImport("overwrite") }, t("libraryImportOverwrite")), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "mp-btn mp-btn-ghost", disabled: importBusy, onClick: () => setImportState(null) }, t("cancel")))))
   ) : null, toast ? /* @__PURE__ */ import_react7.default.createElement("div", { className: `mp-toast mp-toast-${toast.tone}`, role: toast.tone === "error" ? "alert" : "status", "aria-live": "polite" }, toast.tone === "success" ? /* @__PURE__ */ import_react7.default.createElement(CheckIcon, { size: 17 }) : /* @__PURE__ */ import_react7.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react7.default.createElement("span", null, toast.message)) : null);
+}
+
+// src/client/SystemPrompts.jsx
+var import_react8 = __toESM(require("react"), 1);
+function findFile(data, key) {
+  if (!data || typeof key !== "string") return null;
+  for (const file of data.global?.files ?? []) {
+    if (file.key === key) return file;
+  }
+  for (const entry of data.selected?.chain ?? []) {
+    for (const file of entry.files ?? []) {
+      if (file.key === key) return file;
+    }
+  }
+  return null;
+}
+function allFiles(data) {
+  return [
+    ...data?.global?.files ?? [],
+    ...(data?.selected?.chain ?? []).flatMap((entry) => entry.files ?? [])
+  ];
+}
+function firstSelectableFile(data) {
+  for (const item of data?.effectiveFiles ?? []) {
+    const file = findFile(data, item.key);
+    if (file?.editable) return file;
+  }
+  return allFiles(data).find((file) => file.exists && file.editable) ?? allFiles(data).find((file) => file.editable) ?? allFiles(data)[0] ?? null;
+}
+function bytesOf(text) {
+  try {
+    return new TextEncoder().encode(text).length;
+  } catch {
+    return new Blob([text]).size;
+  }
+}
+function formatBytes(bytes) {
+  const n = Number(bytes) || 0;
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(n >= 10240 ? 0 : 1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+function relativeCwd(cwd, root) {
+  if (!cwd || !root) return "";
+  if (cwd === root) return "";
+  if (cwd.startsWith(root)) return cwd.slice(root.length).replace(/^[\\/]+/, "").replace(/\\/g, "/");
+  return cwd;
+}
+function fileReasonText(t, reason) {
+  switch (reason) {
+    case "symlink":
+      return t("systemEditorDisabledSymlink");
+    case "too_large":
+      return t("systemEditorDisabledTooLarge");
+    case "not_file":
+      return t("systemEditorDisabledNotFile");
+    case "binary":
+      return t("systemEditorDisabledBinary");
+    case "read_error":
+    case "stat_error":
+      return t("systemEditorDisabledReadError");
+    default:
+      return t("systemEditorReadonly");
+  }
+}
+function BudgetBar({ label, used, limit, over, t }) {
+  const percent = limit > 0 ? Math.min(100, Math.round(used / limit * 100)) : 0;
+  return /* @__PURE__ */ import_react8.default.createElement("div", { className: `mp-sys-budget${over ? " is-over" : ""}` }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-budget-head" }, /* @__PURE__ */ import_react8.default.createElement("span", null, label), /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-budget-value" }, formatBytes(used), " / ", formatBytes(limit))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-budget-track", "aria-hidden": "true" }, /* @__PURE__ */ import_react8.default.createElement("span", { style: { width: `${percent}%` } })), over ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-budget-warn" }, t("systemBudgetOver")) : null);
+}
+function MechanismCard({ t, data }) {
+  const facts = [
+    { key: "systemMechanismInjection", label: t("systemMechanismInjectionLabel"), value: t("systemMechanismInjection") },
+    { key: "systemMechanismTiming", label: t("systemMechanismTimingLabel"), value: t("systemMechanismTiming") },
+    { key: "systemMechanismDedupe", label: t("systemMechanismDedupeLabel"), value: t("systemMechanismDedupe") },
+    { key: "systemMechanismBudget", label: t("systemMechanismBudgetLabel"), value: t("systemMechanismBudget") }
+  ];
+  return /* @__PURE__ */ import_react8.default.createElement("section", { className: "mp-sys-mechanism", "aria-labelledby": "mp-sys-mechanism-title" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-mechanism-head" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-mechanism-title-wrap" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-mechanism-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react8.default.createElement(LayersIcon, { size: 20 })), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("h3", { id: "mp-sys-mechanism-title", className: "mp-sys-section-title" }, t("systemMechanismTitle")), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-sys-section-sub" }, t("systemMechanismSubtitle")))), /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-rules-pill" }, t("systemRulesSource"))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-layers" }, /* @__PURE__ */ import_react8.default.createElement("article", { className: "mp-sys-layer is-core" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-layer-top" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-layer-index" }, "01"), /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-badge is-readonly" }, t("systemLayerCoreBadge"))), /* @__PURE__ */ import_react8.default.createElement("h4", null, t("systemLayerCore")), /* @__PURE__ */ import_react8.default.createElement("p", null, t("systemLayerCoreDesc"))), /* @__PURE__ */ import_react8.default.createElement("article", { className: "mp-sys-layer is-global" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-layer-top" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-layer-index" }, "02"), /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-badge is-editable" }, t("systemLayerGlobalBadge"))), /* @__PURE__ */ import_react8.default.createElement("h4", null, t("systemLayerGlobal")), /* @__PURE__ */ import_react8.default.createElement("p", null, t("systemLayerGlobalDesc")), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-layer-paths" }, /* @__PURE__ */ import_react8.default.createElement("code", null, data?.homes?.dshHomeDisplay ?? "~/.dsh", "/AGENTS.md"), /* @__PURE__ */ import_react8.default.createElement("code", null, data?.homes?.agentsHomeDisplay ?? "~/.agents", "/AGENTS.md"))), /* @__PURE__ */ import_react8.default.createElement("article", { className: "mp-sys-layer is-project" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-layer-top" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-layer-index" }, "03"), /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-badge is-editable" }, t("systemLayerProjectBadge"))), /* @__PURE__ */ import_react8.default.createElement("h4", null, t("systemLayerProject")), /* @__PURE__ */ import_react8.default.createElement("p", null, t("systemLayerProjectDesc")), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-layer-paths" }, /* @__PURE__ */ import_react8.default.createElement("code", null, "AGENTS.md"), /* @__PURE__ */ import_react8.default.createElement("code", null, "CLAUDE.md"), /* @__PURE__ */ import_react8.default.createElement("code", null, "AGENTS.local.md"), /* @__PURE__ */ import_react8.default.createElement("code", null, "CLAUDE.local.md")))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-facts" }, facts.map((fact) => /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-fact", key: fact.key }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-fact-label" }, fact.label), /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-fact-value" }, fact.value)))));
+}
+function InstructionFileRow({ file, selected, onSelect, t }) {
+  const status = !file.exists ? "missing" : file.duplicate ? "duplicate" : file.editable ? "ready" : "readonly";
+  const meta = [];
+  if (!file.exists) meta.push(t("systemFileMissing"));
+  else if (file.duplicate) meta.push(t("systemDuplicateBadge"));
+  else if (file.effectiveOrder) meta.push(`${t("systemOrder")} #${file.effectiveOrder}`);
+  else if (!file.editable) meta.push(t("systemFileReadonly"));
+  if (file.exists) meta.push(formatBytes(file.bytes));
+  return /* @__PURE__ */ import_react8.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: `mp-sys-file is-${status}${selected ? " is-selected" : ""}`,
+      "data-file-key": file.key,
+      "aria-pressed": selected,
+      onClick: () => onSelect(file.key),
+      title: file.absolutePath || file.displayPath
+    },
+    /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-file-dot", "aria-hidden": "true" }),
+    /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-file-copy" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-file-name" }, file.scope === "global" ? file.displayPath : file.fileName), /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-file-meta" }, meta.join(" · "), file.duplicate && file.duplicateOf ? ` · = ${file.duplicateOf}` : "")),
+    file.exists ? null : /* @__PURE__ */ import_react8.default.createElement(PlusIcon, { size: 14, className: "mp-sys-file-new" })
+  );
+}
+function ConfirmDialog({ confirm, t, busy, onCancel, onConfirm, onAck, ack }) {
+  if (!confirm) return null;
+  const isDelete = confirm.kind === "delete";
+  const isDiscard = confirm.kind === "discard";
+  const needsAck = !isDiscard;
+  const title = isDiscard ? t("systemConfirmDiscardTitle") : isDelete ? t("systemConfirmDeleteTitle") : confirm.created ? t("systemConfirmCreateTitle") : t("systemConfirmSaveTitle");
+  const confirmLabel = isDiscard ? t("systemConfirmDiscardButton") : isDelete ? t("systemConfirmDeleteButton") : confirm.created ? t("systemConfirmCreateButton") : t("systemConfirmSaveButton");
+  return /* @__PURE__ */ import_react8.default.createElement(
+    "div",
+    {
+      className: "mp-modal-backdrop",
+      onMouseDown: (event) => {
+        if (!busy && event.target === event.currentTarget) onCancel();
+      }
+    },
+    /* @__PURE__ */ import_react8.default.createElement("div", { className: `mp-modal mp-sys-confirm${isDelete ? " is-danger" : ""}`, role: "dialog", "aria-modal": "true", "aria-label": title }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-modal-head" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-modal-head-main" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-modal-icon" }, isDelete ? /* @__PURE__ */ import_react8.default.createElement(TrashIcon, { size: 21 }) : isDiscard ? /* @__PURE__ */ import_react8.default.createElement(EditIcon, { size: 21 }) : /* @__PURE__ */ import_react8.default.createElement(ShieldIcon, { size: 21 })), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("h2", { className: "mp-modal-title" }, title), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-modal-subtitle" }, isDiscard ? t("systemConfirmDiscardBody") : confirm.displayPath))), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-opt-close", onClick: onCancel, disabled: busy, "aria-label": t("close"), title: t("close") }, /* @__PURE__ */ import_react8.default.createElement(XIcon, { size: 17 }))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-modal-body" }, isDiscard ? /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-sys-confirm-copy" }, t("systemConfirmDiscardHint")) : /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-confirm-context" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: `mp-sys-badge ${isDelete ? "is-danger" : "is-editable"}` }, isDelete ? t("systemConfirmActionDelete") : confirm.created ? t("systemConfirmActionCreate") : t("systemConfirmActionOverwrite")), /* @__PURE__ */ import_react8.default.createElement("code", null, confirm.displayPath)), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-sys-confirm-copy" }, isDelete ? t("systemConfirmDeleteIntro") : confirm.created ? t("systemConfirmCreateIntro") : t("systemConfirmSaveIntro")), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-impact" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-impact-title" }, t("systemConfirmScope")), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-impact-body" }, confirm.impact === "global-dsh" ? t("systemConfirmImpactGlobalDsh") : confirm.impact === "global-agents" ? t("systemConfirmImpactGlobalAgents") : t("systemConfirmImpactProject").replace("{dir}", confirm.scopeDirectory))), /* @__PURE__ */ import_react8.default.createElement("ul", { className: "mp-sys-risk-list" }, isDelete ? /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement("li", null, t("systemConfirmRiskDelete")), /* @__PURE__ */ import_react8.default.createElement("li", null, t("systemConfirmRiskDeleteFiles"))) : /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement("li", null, t("systemConfirmRiskInstruction")), /* @__PURE__ */ import_react8.default.createElement("li", null, t("systemConfirmRiskTiming")), /* @__PURE__ */ import_react8.default.createElement("li", null, t("systemConfirmRiskVcs")), confirm.created && confirm.parentMissing ? /* @__PURE__ */ import_react8.default.createElement("li", null, t("systemConfirmRiskCreateDirectory")) : null, !confirm.created && confirm.content.trim() === "" ? /* @__PURE__ */ import_react8.default.createElement("li", null, t("systemConfirmRiskEmpty")) : null, confirm.duplicate ? /* @__PURE__ */ import_react8.default.createElement("li", null, t("systemConfirmRiskDuplicate")) : null)), confirm.bytes > confirm.limitBytes ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-warn", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("p", null, t("systemConfirmRiskBudget")))) : null, /* @__PURE__ */ import_react8.default.createElement("label", { className: "mp-sys-ack" }, /* @__PURE__ */ import_react8.default.createElement("input", { type: "checkbox", checked: ack, onChange: (event) => onAck(event.target.checked), disabled: busy }), /* @__PURE__ */ import_react8.default.createElement("span", null, isDelete ? t("systemConfirmAckDelete") : t("systemConfirmAckSave")))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-modal-actions" }, /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn", onClick: onCancel, disabled: busy }, isDiscard ? t("systemConfirmKeepEditing") : t("cancel")), /* @__PURE__ */ import_react8.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: `mp-btn ${isDelete ? "mp-btn-danger-solid" : "mp-btn-primary"}`,
+        onClick: onConfirm,
+        disabled: busy || needsAck && !ack
+      },
+      busy ? t("systemSaving") : confirmLabel
+    ))))
+  );
+}
+function SystemPrompts({ t, onCountChange }) {
+  const [data, setData] = (0, import_react8.useState)(null);
+  const [loading, setLoading] = (0, import_react8.useState)(true);
+  const [loadError, setLoadError] = (0, import_react8.useState)("");
+  const [reloadKey, setReloadKey] = (0, import_react8.useState)(0);
+  const [projectChoice, setProjectChoice] = (0, import_react8.useState)("");
+  const [cwdChoice, setCwdChoice] = (0, import_react8.useState)("");
+  const [selectedKey, setSelectedKey] = (0, import_react8.useState)(null);
+  const [draft, setDraft] = (0, import_react8.useState)("");
+  const [editorError, setEditorError] = (0, import_react8.useState)("");
+  const [notice, setNotice] = (0, import_react8.useState)(null);
+  const [confirm, setConfirm] = (0, import_react8.useState)(null);
+  const [ack, setAck] = (0, import_react8.useState)(false);
+  const [busy, setBusy] = (0, import_react8.useState)(false);
+  const noticeTimer = (0, import_react8.useRef)(null);
+  const selectedKeyRef = (0, import_react8.useRef)(null);
+  const draftRef = (0, import_react8.useRef)("");
+  const dirtyRef = (0, import_react8.useRef)(false);
+  const selectedFile = (0, import_react8.useMemo)(() => findFile(data, selectedKey), [data, selectedKey]);
+  const baseline = selectedFile?.content ?? "";
+  const dirty = Boolean(selectedFile) && draft !== baseline;
+  const draftBytes = bytesOf(draft);
+  const maxSourceBytes = data?.budget?.maxSourceBytes ?? 1048576;
+  const overSourceLimit = draftBytes > maxSourceBytes;
+  const selectedEditable = Boolean(selectedFile?.editable);
+  const chainBytesBefore = selectedFile?.scope === "project" ? data?.budget?.projectBytes ?? 0 : data?.budget?.globalBytes ?? 0;
+  const currentFileContribution = selectedFile?.exists && !selectedFile.duplicate && selectedFile.editable ? selectedFile.bytes ?? 0 : 0;
+  const projectedChainBytes = selectedFile ? Math.max(0, chainBytesBefore - currentFileContribution + draftBytes) : chainBytesBefore;
+  const chainBudgetExceeded = Boolean(selectedFile && data?.budget?.limitBytes) && projectedChainBytes > data.budget.limitBytes;
+  selectedKeyRef.current = selectedKey;
+  draftRef.current = draft;
+  dirtyRef.current = dirty;
+  const showNotice = (0, import_react8.useCallback)((text, tone = "success") => {
+    setNotice({ text, tone });
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(null), 3600);
+  }, []);
+  (0, import_react8.useEffect)(() => () => clearTimeout(noticeTimer.current), []);
+  (0, import_react8.useEffect)(() => {
+    let active = true;
+    const controller = new AbortController();
+    setLoading(true);
+    setLoadError("");
+    apiGetInstructions({
+      project: projectChoice || void 0,
+      cwd: cwdChoice || void 0
+    }, controller.signal).then((result) => {
+      if (!active) return;
+      setData(result);
+      onCountChange?.(result.stats?.existingFiles ?? null);
+      const current = findFile(result, selectedKeyRef.current);
+      if (current && !dirtyRef.current) {
+        setDraft(current.content ?? "");
+      } else if (!current) {
+        const next = firstSelectableFile(result);
+        setSelectedKey(next?.key ?? null);
+        setDraft(next?.content ?? "");
+        setEditorError("");
+        setNotice(null);
+      }
+    }).catch((failure) => {
+      if (!active || controller.signal.aborted) return;
+      setLoadError(failure?.message || t("systemLoadError"));
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [projectChoice, cwdChoice, reloadKey, t, onCountChange]);
+  const applyFile = (0, import_react8.useCallback)((key) => {
+    const file = findFile(data, key);
+    if (!file) return;
+    setSelectedKey(key);
+    setDraft(file.content ?? "");
+    setEditorError("");
+    setNotice(null);
+  }, [data]);
+  const askDiscardFor = (0, import_react8.useCallback)((next) => {
+    setAck(false);
+    setConfirm({ kind: "discard", next });
+  }, []);
+  function chooseFile(key) {
+    if (key === selectedKey) return;
+    if (dirty) {
+      askDiscardFor({ type: "file", key });
+      return;
+    }
+    applyFile(key);
+  }
+  function changeProject(value) {
+    if (!value || value === (data?.selected?.root ?? "")) return;
+    const run = () => {
+      setSelectedKey(null);
+      setDraft("");
+      setEditorError("");
+      setCwdChoice("");
+      setProjectChoice(value);
+    };
+    if (dirty) askDiscardFor({ type: "project", value });
+    else run();
+  }
+  function changeCwd(value) {
+    if (!value || value === (data?.selected?.cwd ?? "")) return;
+    const run = () => {
+      setSelectedKey(null);
+      setDraft("");
+      setEditorError("");
+      setCwdChoice(value);
+    };
+    if (dirty) askDiscardFor({ type: "cwd", value });
+    else run();
+  }
+  function refreshAll() {
+    if (dirty) {
+      askDiscardFor({ type: "reload" });
+      return;
+    }
+    setEditorError("");
+    setReloadKey((key) => key + 1);
+  }
+  function impactFor(file) {
+    if (file.scope === "global") {
+      return file.target.home === "dsh" ? "global-dsh" : "global-agents";
+    }
+    return "project";
+  }
+  function beginSave() {
+    if (!selectedFile || !selectedFile.editable || busy) return;
+    if (!selectedFile.exists && draft.trim() === "") {
+      setEditorError(t("systemEmptyNewError"));
+      return;
+    }
+    if (overSourceLimit) {
+      setEditorError(t("systemEditorLimitExceeded").replace("{limit}", formatBytes(maxSourceBytes)));
+      return;
+    }
+    const directory = selectedFile.scope === "project" ? selectedFile.displayPath.split("/").slice(0, -1).join("/") : "";
+    const scopeDirectory = directory || t("systemProjectRootLabel");
+    setEditorError("");
+    setAck(false);
+    setConfirm({
+      kind: "save",
+      created: !selectedFile.exists,
+      target: selectedFile.target,
+      content: draft,
+      baseHash: selectedFile.exists ? selectedFile.baseHash : null,
+      key: selectedFile.key,
+      displayPath: selectedFile.displayPath,
+      impact: impactFor(selectedFile),
+      scopeDirectory,
+      duplicate: selectedFile.duplicate,
+      parentMissing: selectedFile.parentMissing,
+      bytes: projectedChainBytes,
+      limitBytes: data?.budget?.limitBytes ?? 65536
+    });
+  }
+  function beginDelete() {
+    if (!selectedFile?.exists || !selectedFile.editable || busy) return;
+    setEditorError("");
+    setAck(false);
+    setConfirm({
+      kind: "delete",
+      target: selectedFile.target,
+      baseHash: selectedFile.baseHash,
+      key: selectedFile.key,
+      displayPath: selectedFile.displayPath,
+      impact: impactFor(selectedFile),
+      scopeDirectory: selectedFile.scope === "project" ? selectedFile.displayPath.split("/").slice(0, -1).join("/") || t("systemProjectRootLabel") : ""
+    });
+  }
+  async function refreshAfterMutation(preferredKey, preferredDraft) {
+    const result = await apiGetInstructions({
+      project: projectChoice || void 0,
+      cwd: cwdChoice || void 0
+    });
+    setData(result);
+    onCountChange?.(result.stats?.existingFiles ?? null);
+    const nextFile = findFile(result, preferredKey);
+    if (nextFile) {
+      setSelectedKey(preferredKey);
+      setDraft(preferredDraft !== void 0 ? preferredDraft : nextFile.content ?? "");
+    } else {
+      const next = firstSelectableFile(result);
+      setSelectedKey(next?.key ?? null);
+      setDraft(next?.content ?? "");
+    }
+    setEditorError("");
+  }
+  async function runConfirm() {
+    if (!confirm || busy) return;
+    if (confirm.kind === "discard") {
+      const next = confirm.next;
+      setConfirm(null);
+      setAck(false);
+      setEditorError("");
+      setNotice(null);
+      if (next.type === "file") {
+        applyFile(next.key);
+      } else if (next.type === "project") {
+        setSelectedKey(null);
+        setDraft("");
+        setCwdChoice("");
+        setProjectChoice(next.value);
+      } else if (next.type === "cwd") {
+        setSelectedKey(null);
+        setDraft("");
+        setCwdChoice(next.value);
+      } else if (next.type === "reload") {
+        setSelectedKey(null);
+        setDraft("");
+        setReloadKey((key) => key + 1);
+      }
+      return;
+    }
+    setBusy(true);
+    try {
+      if (confirm.kind === "delete") {
+        await apiDeleteInstruction({ target: confirm.target, baseHash: confirm.baseHash });
+        setConfirm(null);
+        await refreshAfterMutation(confirm.key, "");
+        showNotice(t("systemNoticeDeleted"));
+      } else {
+        const saved = await apiSaveInstruction({
+          target: confirm.target,
+          content: confirm.content,
+          baseHash: confirm.baseHash
+        });
+        setConfirm(null);
+        await refreshAfterMutation(confirm.key, confirm.content);
+        showNotice(saved.created ? t("systemNoticeCreated") : t("systemNoticeSaved"));
+      }
+    } catch (failure) {
+      setConfirm(null);
+      setEditorError(failure?.status === 409 ? t("systemEditorConflictHint") : failure?.message || t("saveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function reloadSelected() {
+    setEditorError("");
+    try {
+      const result = await apiGetInstructions({
+        project: projectChoice || void 0,
+        cwd: cwdChoice || void 0
+      });
+      setData(result);
+      onCountChange?.(result.stats?.existingFiles ?? null);
+      const current = findFile(result, selectedKeyRef.current);
+      if (current) {
+        setSelectedKey(current.key);
+        setDraft(current.content ?? "");
+        setNotice(null);
+      } else {
+        const next = firstSelectableFile(result);
+        setSelectedKey(next?.key ?? null);
+        setDraft(next?.content ?? "");
+      }
+    } catch (failure) {
+      setEditorError(failure?.message || t("systemLoadError"));
+    }
+  }
+  const globalFiles = data?.global?.files ?? [];
+  const selectedProject = data?.selected ?? null;
+  const projectOptions = data?.projects ?? [];
+  const cwds = selectedProject?.cwds ?? [];
+  const effectiveCount = data?.effectiveFiles?.length ?? 0;
+  const existsCount = data?.stats?.existingFiles ?? 0;
+  const selectedName = selectedFile?.displayPath ?? "";
+  const readOnly = selectedFile ? !selectedFile.editable : true;
+  const selectedIsProject = selectedFile?.scope === "project";
+  return /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-system-view" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-view-head" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-view-title" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-kicker" }, t("systemKicker")), /* @__PURE__ */ import_react8.default.createElement("h2", { className: "mp-view-title-main" }, t("systemTitle")), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-view-sub" }, t("systemSubtitle"))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-library-actions" }, /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn mp-btn-ghost", onClick: refreshAll, disabled: loading }, /* @__PURE__ */ import_react8.default.createElement(RefreshIcon, { size: 16, className: loading ? "mp-spin" : "" }), /* @__PURE__ */ import_react8.default.createElement("span", null, t("refresh"))))), notice ? /* @__PURE__ */ import_react8.default.createElement("div", { className: `mp-sys-notice mp-toast-${notice.tone}`, role: notice.tone === "error" ? "alert" : "status", "aria-live": "polite" }, notice.tone === "success" ? /* @__PURE__ */ import_react8.default.createElement(CheckIcon, { size: 16 }) : /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 16 }), /* @__PURE__ */ import_react8.default.createElement("span", null, notice.text)) : null, loadError !== "" ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-error", role: "alert" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("systemLoadError")), /* @__PURE__ */ import_react8.default.createElement("p", null, loadError)), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, !data && loading ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-empty mp-sys-loading" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react8.default.createElement(LayersIcon, { size: 24 })), /* @__PURE__ */ import_react8.default.createElement("h3", { className: "mp-empty-title" }, t("loading")), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-empty-body" }, t("systemLoadingHint"))) : null, data ? /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement(MechanismCard, { t, data }), /* @__PURE__ */ import_react8.default.createElement("section", { className: "mp-sys-context", "aria-label": t("systemScopeSection") }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-context-field" }, /* @__PURE__ */ import_react8.default.createElement("label", { htmlFor: "mp-sys-project" }, t("systemProjectLabel")), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-select-wrap" }, /* @__PURE__ */ import_react8.default.createElement(FolderIcon, { size: 16 }), /* @__PURE__ */ import_react8.default.createElement(
+    "select",
+    {
+      id: "mp-sys-project",
+      className: "mp-sys-select",
+      value: selectedProject?.root ?? "",
+      onChange: (event) => changeProject(event.target.value),
+      disabled: projectOptions.length === 0,
+      title: selectedProject?.root ?? ""
+    },
+    projectOptions.length === 0 ? /* @__PURE__ */ import_react8.default.createElement("option", { value: "" }, t("systemNoProjectOption")) : null,
+    projectOptions.map((project) => /* @__PURE__ */ import_react8.default.createElement("option", { key: project.root, value: project.root }, project.name, " · ", t("systemSessionsCount").replace("{n}", String(project.sessionCount))))
+  ), /* @__PURE__ */ import_react8.default.createElement(ChevronDownIcon, { size: 15, className: "mp-sys-select-caret" })), selectedProject ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-context-path", title: selectedProject.root }, selectedProject.root) : null), selectedProject && cwds.length > 0 ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-context-field" }, /* @__PURE__ */ import_react8.default.createElement("label", { htmlFor: "mp-sys-cwd" }, t("systemWorkingDirLabel")), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-select-wrap" }, /* @__PURE__ */ import_react8.default.createElement(FileTextIcon, { size: 16 }), /* @__PURE__ */ import_react8.default.createElement(
+    "select",
+    {
+      id: "mp-sys-cwd",
+      className: "mp-sys-select",
+      value: selectedProject.cwd,
+      onChange: (event) => changeCwd(event.target.value),
+      disabled: cwds.length <= 1
+    },
+    cwds.map((item) => /* @__PURE__ */ import_react8.default.createElement("option", { key: item.cwd, value: item.cwd }, item.cwd === selectedProject.root ? t("systemProjectRootLabel") : relativeCwd(item.cwd, selectedProject.root) || item.cwd))
+  ), /* @__PURE__ */ import_react8.default.createElement(ChevronDownIcon, { size: 15, className: "mp-sys-select-caret" }))) : null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-context-stats" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-stat-pill" }, /* @__PURE__ */ import_react8.default.createElement("strong", null, effectiveCount), t("systemEffectiveFiles")), /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-stat-pill" }, /* @__PURE__ */ import_react8.default.createElement("strong", null, existsCount), t("systemExistingFiles")), data.stats.duplicateFiles > 0 ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-stat-pill is-warn" }, /* @__PURE__ */ import_react8.default.createElement("strong", null, data.stats.duplicateFiles), t("systemDuplicateFiles")) : null)), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-workbench" }, /* @__PURE__ */ import_react8.default.createElement("aside", { className: "mp-sys-tree", "aria-label": t("systemFileChain") }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-tree-head" }, /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-kicker" }, t("systemFileChainKicker")), /* @__PURE__ */ import_react8.default.createElement("h3", { className: "mp-sys-section-title" }, t("systemFileChain"))), /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-order-pill" }, t("systemOrderLabel"), " 1 → ", Math.max(1, effectiveCount))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-budget-grid" }, /* @__PURE__ */ import_react8.default.createElement(BudgetBar, { label: t("systemBudgetGlobal"), used: data.budget.globalBytes, limit: data.budget.limitBytes, over: data.budget.globalOverBudget, t }), selectedProject ? /* @__PURE__ */ import_react8.default.createElement(BudgetBar, { label: t("systemBudgetProject"), used: data.budget.projectBytes, limit: data.budget.limitBytes, over: data.budget.projectOverBudget, t }) : null), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-sys-budget-note" }, t("systemBudgetNote")), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-tree-section" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-tree-section-head" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-tree-layer-dot is-global", "aria-hidden": "true" }), /* @__PURE__ */ import_react8.default.createElement("span", null, t("systemLayerGlobal")), /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-tree-section-note" }, t("systemGlobalHint"))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-file-list" }, globalFiles.map((file) => /* @__PURE__ */ import_react8.default.createElement(InstructionFileRow, { key: file.key, file, selected: selectedFile?.key === file.key, onSelect: chooseFile, t })))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-tree-section" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-tree-section-head" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-tree-layer-dot is-project", "aria-hidden": "true" }), /* @__PURE__ */ import_react8.default.createElement("span", null, t("systemLayerProject")), /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-tree-section-note" }, t("systemProjectHint"))), !selectedProject ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-tree-empty" }, /* @__PURE__ */ import_react8.default.createElement("p", null, t("systemNoProject")), /* @__PURE__ */ import_react8.default.createElement("span", null, t("systemNoProjectHint"))) : /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-dir-list" }, selectedProject.chain.map((entry) => /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-dir", key: entry.directory || "." }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-dir-head" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-dir-name", title: entry.absoluteDirectory }, /* @__PURE__ */ import_react8.default.createElement(FolderIcon, { size: 13 }), entry.directory || t("systemProjectRootLabel")), /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-dir-badges" }, entry.isRoot ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-badge is-root" }, t("systemRootBadge")) : null, entry.isCwd ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-badge is-current" }, t("systemCwdBadge")) : null)), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-file-list" }, entry.files.map((file) => /* @__PURE__ */ import_react8.default.createElement(InstructionFileRow, { key: file.key, file, selected: selectedFile?.key === file.key, onSelect: chooseFile, t })))))))), /* @__PURE__ */ import_react8.default.createElement("section", { className: "mp-sys-editor", "aria-label": t("systemEditorTitle") }, !selectedFile ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-editor-placeholder" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react8.default.createElement(EditIcon, { size: 24 })), /* @__PURE__ */ import_react8.default.createElement("h3", null, t("systemSelectFileTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, t("systemSelectFileHint"))) : /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement("header", { className: "mp-sys-editor-head" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-editor-heading" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-editor-file-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react8.default.createElement(FileTextIcon, { size: 19 })), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-editor-title-wrap" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-kicker" }, selectedFile.scope === "global" ? t("systemScopeGlobal") : t("systemScopeProject"), selectedIsProject && selectedFile.group && selectedFile.group !== "." ? ` · ${selectedFile.group}` : ""), /* @__PURE__ */ import_react8.default.createElement("h3", { className: "mp-sys-editor-title", title: selectedFile.absolutePath }, selectedName), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-editor-badges" }, selectedFile.exists ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-badge is-existing" }, /* @__PURE__ */ import_react8.default.createElement(CheckIcon, { size: 11 }), t("systemFileExists")) : /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-badge is-missing" }, /* @__PURE__ */ import_react8.default.createElement(PlusIcon, { size: 11 }), t("systemFileMissing")), selectedFile.effectiveOrder ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-badge is-order" }, t("systemOrder"), " #", selectedFile.effectiveOrder) : null, selectedFile.duplicate ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-badge is-warn" }, t("systemDuplicateBadge")) : null, selectedFile.exists && !selectedFile.editable ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-badge is-readonly" }, t("systemFileReadonly")) : null))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-editor-head-actions" }, selectedFile.absolutePath ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-path-chip", title: selectedFile.absolutePath }, selectedFile.absolutePath) : null, selectedFile.exists && selectedFile.editable ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn mp-btn-ghost mp-sys-delete-btn", onClick: beginDelete, disabled: busy, title: t("systemEditorDelete") }, /* @__PURE__ */ import_react8.default.createElement(TrashIcon, { size: 15 }), /* @__PURE__ */ import_react8.default.createElement("span", null, t("systemEditorDelete"))) : null)), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-editor-note" }, /* @__PURE__ */ import_react8.default.createElement(ShieldIcon, { size: 15 }), /* @__PURE__ */ import_react8.default.createElement("span", null, t("systemEditorWarning"))), selectedFile.duplicate ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-warn mp-sys-inline-banner", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("p", null, t("systemEditorDuplicateWarning").replace("{path}", selectedFile.duplicateOf || "")))) : null, !selectedFile.editable ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-readonly", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 16 }), /* @__PURE__ */ import_react8.default.createElement("span", null, fileReasonText(t, selectedFile.reason))) : null, !selectedFile.exists ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-missing-note" }, /* @__PURE__ */ import_react8.default.createElement(PlusIcon, { size: 15 }), /* @__PURE__ */ import_react8.default.createElement("span", null, t("systemEditorMissingHint"))) : null, editorError !== "" ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-error mp-sys-inline-banner", role: "alert" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("systemEditorErrorTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, editorError)), /冲突|其他程序|conflict|modified|删除或移动/.test(editorError) ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn", onClick: reloadSelected }, t("systemEditorReloadFile")) : null) : null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-editor-body" }, /* @__PURE__ */ import_react8.default.createElement(
+    "textarea",
+    {
+      className: "mp-sys-textarea",
+      value: draft,
+      onChange: (event) => {
+        setDraft(event.target.value);
+        if (editorError) setEditorError("");
+      },
+      spellCheck: "false",
+      disabled: !selectedFile.editable || busy,
+      "aria-label": t("systemEditorAria").replace("{path}", selectedFile.displayPath),
+      placeholder: t("systemEditorPlaceholder")
+    }
+  )), /* @__PURE__ */ import_react8.default.createElement("footer", { className: "mp-sys-editor-foot" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-editor-status" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: `mp-sys-dirty${dirty ? " is-dirty" : ""}` }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-dirty-dot", "aria-hidden": "true" }), dirty ? t("systemEditorUnsaved") : selectedFile.exists ? t("systemEditorSaved") : t("systemEditorNew")), /* @__PURE__ */ import_react8.default.createElement("span", { className: `mp-sys-byte-count${overSourceLimit ? " is-over" : ""}` }, t("systemEditorByteCount").replace("{bytes}", formatBytes(draftBytes)).replace("{limit}", formatBytes(maxSourceBytes))), overSourceLimit ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-limit-warn" }, t("systemEditorLimitExceeded").replace("{limit}", formatBytes(maxSourceBytes))) : null, chainBudgetExceeded ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sys-limit-warn" }, t("systemEditorBudgetWarning")) : null), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-sys-editor-actions" }, /* @__PURE__ */ import_react8.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-btn",
+      onClick: () => {
+        setDraft(baseline);
+        setEditorError("");
+      },
+      disabled: !dirty || busy || !selectedFile.editable
+    },
+    t("systemEditorReset")
+  ), /* @__PURE__ */ import_react8.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-btn mp-btn-primary",
+      onClick: beginSave,
+      disabled: !selectedFile.editable || busy || !dirty || overSourceLimit || !selectedFile.exists && draft.trim() === ""
+    },
+    !selectedFile.exists ? /* @__PURE__ */ import_react8.default.createElement(PlusIcon, { size: 15 }) : /* @__PURE__ */ import_react8.default.createElement(CheckIcon, { size: 15 }),
+    /* @__PURE__ */ import_react8.default.createElement("span", null, !selectedFile.exists ? t("systemEditorCreate") : busy ? t("systemSaving") : t("systemEditorSave"))
+  ))))))) : null, /* @__PURE__ */ import_react8.default.createElement(
+    ConfirmDialog,
+    {
+      confirm,
+      t,
+      busy,
+      ack,
+      onAck: setAck,
+      onCancel: () => {
+        if (!busy) {
+          setConfirm(null);
+          setAck(false);
+        }
+      },
+      onConfirm: () => void runConfirm()
+    }
+  ));
 }
 
 // src/client/styles.js
@@ -2878,6 +3383,1801 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 @media (prefers-reduced-motion: reduce) {
   .mp-opt-trigger { transition: none; }
 }
+
+/* ======================================================================
+   V2 visual system — rail navigation, clearer hierarchy, theme-aware
+   surfaces. Every color derives from DSH surface/text/brand/state tokens
+   so light and dark themes stay legible without separate overrides.
+   ====================================================================== */
+.mp-page {
+  background:
+    radial-gradient(1100px 480px at 88% -12%, color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, transparent), transparent 62%),
+    var(--dsw-alias-bg-base);
+}
+.mp-shell {
+  max-width: 1480px;
+  padding: 18px 22px 34px;
+  gap: 0;
+}
+.mp-app {
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.mp-rail {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: min(740px, calc(100vh - 52px));
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+  padding: 16px 13px 13px;
+  border-radius: 24px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--dsw-alias-bg-layer-1) 94%, var(--dsw-alias-brand-primary) 6%) 0%,
+    var(--dsw-alias-bg-layer-1) 32%,
+    var(--dsw-alias-bg-layer-1) 100%);
+  box-shadow: 0 22px 50px -34px rgba(0, 0, 0, .42);
+}
+.mp-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 4px 12px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+.mp-brand-mark {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(145deg,
+    var(--dsw-alias-brand-primary),
+    color-mix(in srgb, var(--dsw-alias-brand-primary) 72%, #22d3ee 28%));
+  box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--dsw-alias-brand-primary) 75%, transparent);
+}
+.mp-brand-copy { min-width: 0; flex: 1; }
+.mp-brand-name {
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 760;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-brand-tag {
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--dsw-alias-label-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-rail .mp-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  overflow: visible;
+}
+.mp-rail .mp-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  text-align: left;
+}
+.mp-rail .mp-tab:hover {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 82%, transparent);
+  transform: none;
+}
+.mp-rail .mp-tab.is-active {
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 34%, transparent);
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, var(--dsw-alias-bg-layer-1)),
+    color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, var(--dsw-alias-bg-layer-1)));
+  box-shadow: 0 10px 22px -16px color-mix(in srgb, var(--dsw-alias-brand-primary) 65%, transparent);
+}
+.mp-rail .mp-tab.is-active::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 13px;
+  bottom: 13px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--dsw-alias-brand-primary);
+}
+.mp-rail .mp-tab-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 72%, transparent);
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-rail .mp-tab:hover .mp-tab-icon {
+  color: var(--dsw-alias-brand-primary);
+  border-color: transparent;
+}
+.mp-rail .mp-tab.is-active .mp-tab-icon {
+  border-color: transparent;
+  color: #fff;
+  background: linear-gradient(145deg,
+    var(--dsw-alias-brand-primary),
+    color-mix(in srgb, var(--dsw-alias-brand-primary) 74%, #22d3ee 26%));
+  box-shadow: 0 6px 14px -7px color-mix(in srgb, var(--dsw-alias-brand-primary) 75%, transparent);
+}
+.mp-rail .mp-tab-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mp-rail .mp-tab-label {
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 680;
+  color: var(--dsw-alias-label-primary);
+}
+.mp-rail .mp-tab.is-active .mp-tab-label { color: var(--dsw-alias-brand-primary); }
+.mp-rail .mp-tab-desc {
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--dsw-alias-label-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-rail .mp-tab-count {
+  flex: none;
+  min-width: 24px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 70%, transparent);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10.5px;
+  line-height: 1.4;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.mp-rail .mp-tab.is-active .mp-tab-count {
+  border-color: var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-brand-primary);
+  color: #fff;
+}
+.mp-rail .mp-tab-system {
+  margin-top: 6px;
+}
+.mp-rail .mp-tab-system::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: -4px;
+  height: 1px;
+  background: var(--dsw-alias-border-l1);
+  pointer-events: none;
+}
+.mp-rail-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-success-primary) 22%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 6%, var(--dsw-alias-bg-layer-1));
+}
+.mp-rail-foot-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--dsw-alias-state-success-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent);
+}
+.mp-rail-foot strong {
+  display: block;
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 680;
+}
+.mp-rail-foot span {
+  display: block;
+  margin-top: 2px;
+  font-size: 9.5px;
+  line-height: 1.45;
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-stage {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.mp-view-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 6px 2px 2px;
+}
+.mp-view-title { min-width: 0; max-width: 780px; }
+.mp-view-title-main {
+  margin: 0;
+  font-size: clamp(24px, 2.35vw, 30px);
+  line-height: 1.2;
+  font-weight: 760;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.mp-view-sub {
+  margin: 7px 0 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-page .mp-kicker {
+  margin-bottom: 6px;
+  font-size: 10.5px;
+  font-weight: 720;
+  letter-spacing: 0.12em;
+  color: var(--dsw-alias-brand-primary);
+}
+.mp-hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* buttons */
+.mp-page .mp-btn {
+  min-height: 36px;
+  padding: 7px 13px;
+  gap: 6px;
+  border-radius: 11px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12.5px;
+  line-height: 1.3;
+  font-weight: 560;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.mp-page .mp-btn:hover:not(:disabled) {
+  border-color: var(--dsw-alias-border-l2);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 72%, var(--dsw-alias-bg-layer-1));
+  transform: translateY(-1px);
+}
+.mp-page .mp-btn-ghost {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--dsw-alias-border-l1) 82%, transparent);
+}
+.mp-page .mp-btn-ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 78%, transparent);
+  border-color: var(--dsw-alias-border-l2);
+}
+.mp-page .mp-btn-primary {
+  border-color: transparent;
+  color: #fff;
+  font-weight: 660;
+  background: linear-gradient(135deg,
+    var(--dsw-alias-brand-primary),
+    color-mix(in srgb, var(--dsw-alias-brand-primary) 82%, var(--dsw-alias-label-primary)));
+  box-shadow: 0 9px 20px -11px color-mix(in srgb, var(--dsw-alias-brand-primary) 80%, transparent);
+}
+.mp-page .mp-btn-primary:hover:not(:disabled) {
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.06);
+  background: linear-gradient(135deg,
+    var(--dsw-alias-brand-primary),
+    color-mix(in srgb, var(--dsw-alias-brand-primary) 82%, var(--dsw-alias-label-primary)));
+  box-shadow: 0 12px 24px -11px color-mix(in srgb, var(--dsw-alias-brand-primary) 85%, transparent);
+}
+.mp-page .mp-btn-primary.is-copied {
+  color: #fff;
+  border-color: transparent;
+  background: var(--dsw-alias-state-success-primary);
+}
+.mp-page .mp-btn-danger,
+.mp-page .mp-sys-delete-btn {
+  color: var(--dsw-alias-state-error-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 32%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 7%, transparent);
+}
+.mp-page .mp-btn-danger:hover:not(:disabled),
+.mp-page .mp-sys-delete-btn:hover:not(:disabled) {
+  color: var(--dsw-alias-state-error-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 55%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 13%, transparent);
+}
+.mp-page .mp-btn-danger-solid {
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(135deg,
+    var(--dsw-alias-state-error-primary),
+    color-mix(in srgb, var(--dsw-alias-state-error-primary) 78%, #000));
+  box-shadow: 0 9px 20px -11px color-mix(in srgb, var(--dsw-alias-state-error-primary) 75%, transparent);
+}
+.mp-page .mp-btn-danger-solid:hover:not(:disabled) {
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(135deg,
+    var(--dsw-alias-state-error-primary),
+    color-mix(in srgb, var(--dsw-alias-state-error-primary) 78%, #000));
+  filter: brightness(1.06);
+}
+.mp-sys-delete-btn { min-height: 30px !important; padding: 4px 9px !important; font-size: 11px !important; }
+.mp-page .mp-link-btn { font-weight: 560; border-radius: 8px; padding: 4px 7px; }
+.mp-page .mp-link-btn:hover { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); }
+
+/* KPI cards */
+.mp-stats { gap: 12px; }
+.mp-stat {
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border-color: var(--dsw-alias-border-l1);
+  background: linear-gradient(160deg,
+    var(--dsw-alias-bg-layer-1),
+    color-mix(in srgb, var(--dsw-alias-bg-layer-1) 92%, var(--dsw-alias-brand-primary) 8%));
+  box-shadow: 0 12px 26px -24px rgba(0, 0, 0, .45);
+  transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.mp-stat-button:hover {
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, var(--dsw-alias-border-l1));
+  background: linear-gradient(160deg,
+    var(--dsw-alias-bg-layer-1),
+    color-mix(in srgb, var(--dsw-alias-bg-layer-1) 88%, var(--dsw-alias-brand-primary) 12%));
+  transform: translateY(-1px);
+}
+.mp-stat-label {
+  font-size: 10.5px;
+  font-weight: 660;
+  letter-spacing: .05em;
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-stat-value {
+  font-size: 27px;
+  line-height: 1.05;
+  font-weight: 770;
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* toolbar / controls */
+.mp-toolbar {
+  top: 8px;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 13px;
+  border-radius: 18px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 86%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 34px -28px rgba(0, 0, 0, .5);
+}
+.mp-search-wrap {
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border-color: var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 62%, var(--dsw-alias-bg-layer-1));
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.mp-search-wrap:focus-within {
+  border-color: var(--dsw-alias-brand-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
+}
+.mp-search-input { font-size: 13.5px; }
+.mp-search-input::placeholder { opacity: .78; }
+.mp-page .mp-select {
+  min-height: 36px;
+  border-radius: 10px;
+  border-color: var(--dsw-alias-border-l1);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-base) 45%, var(--dsw-alias-bg-layer-1));
+  font-size: 12px;
+  font-weight: 520;
+}
+.mp-page .mp-select:hover { border-color: var(--dsw-alias-border-l2); }
+.mp-query-help { font-size: 11px; line-height: 1.55; opacity: .9; }
+.mp-chip {
+  min-height: 34px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 540;
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 40%, var(--dsw-alias-bg-layer-1));
+}
+.mp-chip.is-active {
+  color: var(--dsw-alias-brand-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 45%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, var(--dsw-alias-bg-layer-1));
+}
+.mp-page .mp-input,
+.mp-page .mp-textarea {
+  border-radius: 10px;
+  border-color: var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 56%, var(--dsw-alias-bg-layer-1));
+  font-size: 12.5px;
+}
+.mp-page .mp-input:focus,
+.mp-page .mp-textarea:focus {
+  border-color: var(--dsw-alias-brand-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent);
+}
+.mp-page .mp-input:focus-visible,
+.mp-page .mp-textarea:focus-visible { outline: none; }
+.mp-export-menu {
+  padding: 6px;
+  border-radius: 12px;
+  border-color: var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .45);
+}
+.mp-export-item { padding: 8px 10px; border-radius: 8px; font-size: 12px; }
+
+/* section heads */
+.mp-main-head { align-items: center; padding: 2px 2px; }
+.mp-main-title { font-size: 18px; font-weight: 720; letter-spacing: -.01em; }
+.mp-main-heading .mp-kicker { margin-bottom: 3px; }
+.mp-result-meta {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, transparent);
+  color: var(--dsw-alias-brand-primary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* cards / packs / saved items */
+.mp-card-list { column-gap: 16px; }
+.mp-card-list .mp-card { margin-bottom: 16px; }
+.mp-card {
+  gap: 10px;
+  padding: 15px 16px 14px;
+  border-radius: 18px;
+  border-color: var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 16px 34px -32px rgba(0, 0, 0, .5);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.mp-card:hover {
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 28%, var(--dsw-alias-border-l1));
+  transform: translateY(-2px);
+  box-shadow: 0 22px 42px -30px rgba(0, 0, 0, .42);
+}
+.mp-prompt-text { font-size: 14px; line-height: 1.72; }
+.mp-library-title { font-size: 16px; line-height: 1.5; font-weight: 680; }
+.mp-library-badge,
+.mp-tag,
+.mp-attach {
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 64%, transparent);
+  border-color: var(--dsw-alias-border-l1);
+  font-size: 10.5px;
+}
+.mp-library-badge { padding: 3px 9px; }
+.mp-library-category {
+  color: var(--dsw-alias-brand-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent);
+}
+.mp-library-favorite { color: var(--dsw-alias-state-warn-primary); }
+.mp-seq {
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
+  color: var(--dsw-alias-brand-primary);
+  font-weight: 650;
+}
+.mp-card-actions { gap: 7px; padding-top: 2px; }
+.mp-card-actions .mp-btn { min-height: 33px; padding-left: 10px; padding-right: 10px; font-size: 12px; }
+.mp-editor { border-radius: 14px; background: color-mix(in srgb, var(--dsw-alias-bg-base) 58%, var(--dsw-alias-bg-layer-1)); }
+.mp-pack-browser { gap: 16px; }
+.mp-pack-grid { gap: 16px; }
+.mp-pack-card {
+  gap: 11px;
+  padding: 17px;
+  border-radius: 19px;
+  border-color: var(--dsw-alias-border-l1);
+  background: linear-gradient(165deg,
+    var(--dsw-alias-bg-layer-1),
+    color-mix(in srgb, var(--dsw-alias-bg-layer-1) 94%, var(--dsw-alias-brand-primary) 6%));
+  box-shadow: 0 16px 34px -32px rgba(0, 0, 0, .45);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.mp-pack-card:hover {
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, var(--dsw-alias-border-l1));
+  transform: translateY(-2px);
+  box-shadow: 0 22px 42px -30px rgba(0, 0, 0, .42);
+}
+.mp-pack-card-head { gap: 13px; }
+.mp-pack-icon {
+  width: 45px;
+  height: 45px;
+  border-radius: 14px;
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, var(--dsw-alias-bg-layer-1));
+  color: var(--dsw-alias-brand-primary);
+}
+.mp-pack-title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.mp-pack-desc { font-size: 12.5px; line-height: 1.65; }
+.mp-pack-count { padding: 3px 8px; border-radius: 999px; background: var(--dsw-alias-bg-base); font-size: 10.5px; }
+.mp-pack-browser .mp-toolbar .mp-search-row { margin-bottom: 0; }
+.mp-pack-card .mp-card-actions { margin-top: auto; padding-top: 6px; }
+
+/* banners / empty / footer / toast */
+.mp-banner {
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 92%, transparent);
+}
+.mp-banner strong { font-size: 12.5px; }
+.mp-banner-warn {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 42%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 7%, var(--dsw-alias-bg-layer-1));
+}
+.mp-banner-error {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 42%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 6%, var(--dsw-alias-bg-layer-1));
+}
+.mp-empty {
+  gap: 10px;
+  padding: 48px 24px;
+  border-radius: 22px;
+  border: 1px dashed color-mix(in srgb, var(--dsw-alias-border-l2) 72%, transparent);
+  background: linear-gradient(160deg,
+    var(--dsw-alias-bg-layer-1),
+    color-mix(in srgb, var(--dsw-alias-bg-layer-1) 94%, var(--dsw-alias-brand-primary) 6%));
+}
+.mp-empty-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, var(--dsw-alias-bg-layer-1));
+  color: var(--dsw-alias-brand-primary);
+}
+.mp-empty-title { font-size: 18px; font-weight: 720; }
+.mp-empty-body { font-size: 13px; line-height: 1.65; }
+.mp-footer {
+  padding: 4px 10px 2px;
+  font-size: 10.5px;
+  line-height: 1.6;
+  opacity: .88;
+}
+.mp-toast {
+  padding: 11px 15px;
+  border-radius: 14px;
+  border-color: var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 94%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 50px -18px rgba(0, 0, 0, .5);
+  font-weight: 540;
+}
+
+/* archive session rail + layout */
+.mp-layout { grid-template-columns: 240px minmax(0, 1fr); gap: 18px; }
+.mp-sessions {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 34px);
+  padding: 10px;
+  border-radius: 18px;
+  border-color: var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 16px 34px -34px rgba(0, 0, 0, .45);
+}
+.mp-panel-head { padding: 4px 7px 9px; font-size: 10px; letter-spacing: .08em; }
+.mp-session-item { padding: 9px 9px; border-radius: 11px; }
+.mp-session-item.is-active {
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 34%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, var(--dsw-alias-bg-layer-1));
+}
+.mp-session-title { font-size: 12.5px; }
+.mp-count-badge {
+  border-color: var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 70%, transparent);
+  font-size: 10.5px;
+}
+.mp-main { gap: 13px; }
+
+/* modals */
+.mp-modal-backdrop {
+  background: color-mix(in srgb, #0b1220 56%, transparent);
+  backdrop-filter: blur(6px);
+  z-index: 200;
+}
+.mp-modal {
+  border-radius: 24px;
+  border-color: var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 34px 90px -24px rgba(0, 0, 0, .6);
+}
+.mp-modal-head {
+  padding: 20px 22px 14px;
+  border-bottom-color: var(--dsw-alias-border-l1);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, var(--dsw-alias-bg-layer-1)),
+    var(--dsw-alias-bg-layer-1));
+}
+.mp-modal-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, var(--dsw-alias-bg-layer-1));
+  color: var(--dsw-alias-brand-primary);
+}
+.mp-modal-title { font-size: 19px; font-weight: 730; letter-spacing: -.01em; }
+.mp-modal-subtitle { margin-top: 5px; font-size: 12px; line-height: 1.55; }
+.mp-modal-body { gap: 14px; padding: 18px 22px 22px; }
+.mp-modal-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.mp-hidden-row { border-radius: 14px; background: color-mix(in srgb, var(--dsw-alias-bg-base) 55%, var(--dsw-alias-bg-layer-1)); }
+.mp-hidden-section-title { font-size: 12.5px; }
+
+/* composer popovers */
+.mp-opt-trigger, .mp-pick-trigger { border-radius: 10px; font-weight: 620; transition: border-color .16s ease, color .16s ease, background-color .16s ease, box-shadow .16s ease; }
+.mp-pick-trigger {
+  color: var(--dsw-alias-brand-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 28%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, var(--dsw-alias-bg-layer-1));
+}
+.mp-opt-trigger:hover:not(:disabled), .mp-pick-trigger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 45%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, var(--dsw-alias-bg-layer-1));
+  box-shadow: 0 6px 14px -10px color-mix(in srgb, var(--dsw-alias-brand-primary) 70%, transparent);
+}
+.mp-opt-overlay {
+  background: color-mix(in srgb, #0b1220 55%, transparent);
+  backdrop-filter: blur(6px);
+}
+.mp-opt-panel {
+  padding: 20px 22px 18px;
+  border-radius: 22px;
+  border-color: var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 34px 90px -24px rgba(0, 0, 0, .6);
+}
+.mp-opt-inline {
+  border-radius: 18px;
+  border-color: var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 14px 40px -22px rgba(0, 0, 0, .42);
+}
+.mp-opt-icon, .mp-pick-icon {
+  border-radius: 12px;
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, var(--dsw-alias-bg-layer-1));
+  color: var(--dsw-alias-brand-primary);
+}
+.mp-pick-popover {
+  width: min(680px, calc(100vw - 24px));
+  gap: 11px;
+  padding: 16px 16px 13px;
+  border-radius: 20px;
+  border-color: var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 30px 80px -24px rgba(0, 0, 0, .58);
+}
+.mp-pick-branches {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 58%, var(--dsw-alias-bg-layer-1));
+}
+.mp-pick-branch { border-radius: 10px; min-height: 34px; font-size: 12px; }
+.mp-pick-branch.is-active {
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 26%, transparent);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 4px 12px -8px rgba(0, 0, 0, .35);
+}
+.mp-pick-search {
+  border-radius: 12px;
+  padding: 9px 11px;
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 55%, var(--dsw-alias-bg-layer-1));
+}
+.mp-pick-search:focus-within {
+  border-color: var(--dsw-alias-brand-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent);
+}
+.mp-pick-scenes { gap: 9px; }
+.mp-pick-scene {
+  gap: 5px;
+  min-height: 76px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  border-color: var(--dsw-alias-border-l1);
+  background: linear-gradient(160deg,
+    var(--dsw-alias-bg-layer-1),
+    color-mix(in srgb, var(--dsw-alias-bg-base) 55%, var(--dsw-alias-bg-layer-1)));
+  transition: border-color .16s ease, background-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.mp-pick-scene:hover {
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 42%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1));
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -20px rgba(0, 0, 0, .5);
+}
+.mp-pick-scene-name { font-size: 13px; font-weight: 700; }
+.mp-pick-item {
+  padding: 12px 13px;
+  border-radius: 14px;
+  border-color: var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 44%, var(--dsw-alias-bg-layer-1));
+  transition: border-color .16s ease, background-color .16s ease;
+}
+.mp-pick-item:hover {
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, var(--dsw-alias-border-l1));
+  background: var(--dsw-alias-bg-layer-1);
+}
+.mp-pick-item-title { font-size: 13.5px; font-weight: 680; }
+.mp-pick-item-full { border-radius: 10px; background: var(--dsw-alias-bg-layer-1); font-size: 12px; line-height: 1.65; }
+.mp-pick-related { border-radius: 12px; background: color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, var(--dsw-alias-bg-layer-1)); }
+.mp-pick-error, .mp-opt-error {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 42%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 6%, var(--dsw-alias-bg-layer-1));
+  border-radius: 12px;
+}
+.mp-opt-section { border-radius: 14px; border-color: var(--dsw-alias-border-l1); background: color-mix(in srgb, var(--dsw-alias-bg-base) 48%, var(--dsw-alias-bg-layer-1)); }
+.mp-opt-section-result { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 36%, transparent); background: var(--dsw-alias-bg-layer-1); }
+.mp-opt-result-panel, .mp-opt-diff { border-radius: 14px; border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, transparent); }
+.mp-opt-diff { border-color: var(--dsw-alias-border-l1); }
+.mp-opt-original summary, .mp-opt-more > summary { font-size: 11.5px; }
+.mp-pick-popover .mp-btn,
+.mp-opt-panel .mp-btn,
+.mp-opt-inline .mp-btn {
+  min-height: 34px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-weight: 560;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+}
+.mp-pick-popover .mp-btn:hover:not(:disabled),
+.mp-opt-panel .mp-btn:hover:not(:disabled),
+.mp-opt-inline .mp-btn:hover:not(:disabled) {
+  border-color: var(--dsw-alias-border-l2);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 72%, var(--dsw-alias-bg-layer-1));
+  transform: translateY(-1px);
+}
+.mp-pick-popover .mp-btn-primary,
+.mp-opt-panel .mp-btn-primary,
+.mp-opt-inline .mp-btn-primary {
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(135deg,
+    var(--dsw-alias-brand-primary),
+    color-mix(in srgb, var(--dsw-alias-brand-primary) 82%, var(--dsw-alias-label-primary)));
+  box-shadow: 0 8px 18px -11px color-mix(in srgb, var(--dsw-alias-brand-primary) 80%, transparent);
+}
+.mp-pick-popover .mp-btn-primary:hover:not(:disabled),
+.mp-opt-panel .mp-btn-primary:hover:not(:disabled),
+.mp-opt-inline .mp-btn-primary:hover:not(:disabled) {
+  color: #fff;
+  border-color: transparent;
+  filter: brightness(1.06);
+  background: linear-gradient(135deg,
+    var(--dsw-alias-brand-primary),
+    color-mix(in srgb, var(--dsw-alias-brand-primary) 82%, var(--dsw-alias-label-primary)));
+}
+.mp-pick-popover .mp-pick-item-actions .mp-btn { min-height: 29px; padding: 4px 9px; font-size: 11px; border-radius: 8px; }
+.mp-opt-trigger, .mp-pick-trigger { font-family: inherit; }
+
+/* ======================================================================
+   System instruction manager
+   ====================================================================== */
+.mp-system-view { display: flex; flex-direction: column; gap: 16px; }
+.mp-sys-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 13px;
+  border-radius: 13px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  font-size: 12.5px;
+  font-weight: 560;
+  line-height: 1.5;
+  box-shadow: 0 12px 26px -24px rgba(0, 0, 0, .45);
+}
+.mp-sys-notice svg { flex: none; }
+.mp-sys-notice.mp-toast-success {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 32%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 7%, var(--dsw-alias-bg-layer-1));
+}
+.mp-sys-notice.mp-toast-success svg { color: var(--dsw-alias-state-success-primary); }
+.mp-sys-notice.mp-toast-error {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 38%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 6%, var(--dsw-alias-bg-layer-1));
+}
+.mp-sys-notice.mp-toast-error svg { color: var(--dsw-alias-state-error-primary); }
+.mp-sys-loading { min-height: 300px; }
+
+.mp-sys-mechanism {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 22px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background:
+    radial-gradient(600px 200px at 100% 0%, color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent), transparent 70%),
+    linear-gradient(160deg,
+      color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, var(--dsw-alias-bg-layer-1)),
+      var(--dsw-alias-bg-layer-1) 46%);
+  box-shadow: 0 22px 48px -38px rgba(0, 0, 0, .45);
+}
+.mp-sys-mechanism-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.mp-sys-mechanism-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+  flex: 1 1 300px;
+}
+.mp-sys-mechanism-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, var(--dsw-alias-bg-layer-1));
+  color: var(--dsw-alias-brand-primary);
+}
+.mp-sys-section-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 730;
+  letter-spacing: -.01em;
+}
+.mp-sys-section-sub {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-sys-rules-pill {
+  flex: none;
+  max-width: 100%;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 56%, transparent);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 9.5px;
+  font-weight: 560;
+  line-height: 1.45;
+}
+.mp-sys-layers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.mp-sys-layer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 13px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  overflow: hidden;
+  box-shadow: 0 12px 28px -30px rgba(0, 0, 0, .45);
+}
+.mp-sys-layer::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--dsw-alias-brand-primary);
+  opacity: .75;
+}
+.mp-sys-layer.is-core::before { background: color-mix(in srgb, var(--dsw-alias-label-secondary) 58%, transparent); }
+.mp-sys-layer.is-global::before { background: var(--dsw-alias-brand-primary); }
+.mp-sys-layer.is-project::before { background: var(--dsw-alias-state-success-primary); }
+.mp-sys-layer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mp-sys-layer-index {
+  font-size: 10px;
+  font-weight: 760;
+  letter-spacing: .12em;
+  color: var(--dsw-alias-label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.mp-sys-layer h4 {
+  margin: 1px 0 0;
+  font-size: 14.5px;
+  line-height: 1.35;
+  font-weight: 710;
+  letter-spacing: -.005em;
+}
+.mp-sys-layer p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.62;
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-sys-layer-paths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 5px;
+}
+.mp-sys-layer-paths code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 62%, transparent);
+  color: var(--dsw-alias-label-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+.mp-sys-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 9.5px;
+  font-weight: 660;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.mp-sys-badge.is-readonly { color: var(--dsw-alias-label-secondary); border-color: var(--dsw-alias-border-l1); background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 68%, transparent); }
+.mp-sys-badge.is-editable { color: var(--dsw-alias-brand-primary); border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 26%, transparent); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); }
+.mp-sys-badge.is-existing { color: var(--dsw-alias-state-success-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 28%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 9%, transparent); }
+.mp-sys-badge.is-missing { color: var(--dsw-alias-state-warn-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 9%, transparent); }
+.mp-sys-badge.is-order { color: var(--dsw-alias-brand-primary); border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, transparent); }
+.mp-sys-badge.is-warn { color: var(--dsw-alias-state-warn-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 9%, transparent); }
+.mp-sys-badge.is-root { color: var(--dsw-alias-label-secondary); border-color: var(--dsw-alias-border-l1); background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 60%, transparent); }
+.mp-sys-badge.is-current { color: var(--dsw-alias-state-success-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 26%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, transparent); }
+.mp-sys-badge.is-danger { color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 32%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 9%, transparent); }
+.mp-sys-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.mp-sys-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 82%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 72%, transparent);
+}
+.mp-sys-fact-label {
+  font-size: 9.5px;
+  font-weight: 730;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--dsw-alias-brand-primary);
+}
+.mp-sys-fact-value {
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* project / cwd selector card */
+.mp-sys-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 14px 32px -32px rgba(0, 0, 0, .45);
+}
+.mp-sys-context-field {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mp-sys-context-field label {
+  font-size: 10px;
+  font-weight: 690;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-sys-context-field:first-child { flex: 1.35 1 320px; }
+.mp-sys-context-path {
+  display: block;
+  max-width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9px;
+  line-height: 1.4;
+  color: var(--dsw-alias-label-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-sys-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  min-width: 0;
+  padding: 0 11px;
+  border-radius: 11px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 56%, var(--dsw-alias-bg-layer-1));
+  color: var(--dsw-alias-label-secondary);
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.mp-sys-select-wrap:focus-within {
+  border-color: var(--dsw-alias-brand-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent);
+}
+.mp-sys-select-wrap > svg { flex: none; }
+.mp-sys-select {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  appearance: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 560;
+  cursor: pointer;
+}
+.mp-sys-select:disabled { cursor: not-allowed; opacity: .75; }
+.mp-sys-select-caret { flex: none; color: var(--dsw-alias-label-secondary); pointer-events: none; }
+.mp-sys-context-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+  padding-bottom: 3px;
+}
+.mp-sys-stat-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 48%, transparent);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10px;
+  font-weight: 540;
+  white-space: nowrap;
+}
+.mp-sys-stat-pill strong {
+  font-size: 15px;
+  font-weight: 760;
+  color: var(--dsw-alias-label-primary);
+  font-variant-numeric: tabular-nums;
+}
+.mp-sys-stat-pill.is-warn strong { color: var(--dsw-alias-state-warn-primary); }
+
+/* two-column workbench */
+.mp-sys-workbench {
+  display: grid;
+  grid-template-columns: minmax(270px, 360px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.mp-sys-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 16px 36px -36px rgba(0, 0, 0, .45);
+}
+.mp-sys-tree-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mp-sys-tree-head .mp-kicker { margin-bottom: 3px; font-size: 9.5px; }
+.mp-sys-order-pill {
+  flex: none;
+  margin-top: 2px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 54%, transparent);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 9px;
+  font-weight: 560;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.mp-sys-budget-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.mp-sys-budget {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 48%, var(--dsw-alias-bg-layer-1));
+}
+.mp-sys-budget-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 9.5px;
+  font-weight: 660;
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-sys-budget-value {
+  font-size: 9px;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mp-sys-budget-track {
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-border-l1) 76%, transparent);
+  overflow: hidden;
+}
+.mp-sys-budget-track span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: inherit;
+  background: linear-gradient(90deg,
+    var(--dsw-alias-brand-primary),
+    color-mix(in srgb, var(--dsw-alias-brand-primary) 55%, var(--dsw-alias-state-success-primary)));
+}
+.mp-sys-budget.is-over {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 40%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 6%, var(--dsw-alias-bg-layer-1));
+}
+.mp-sys-budget.is-over .mp-sys-budget-track span { background: var(--dsw-alias-state-error-primary); }
+.mp-sys-budget-warn { font-size: 9.5px; line-height: 1.45; color: var(--dsw-alias-state-error-primary); }
+.mp-sys-budget-note {
+  margin: -4px 0 0;
+  font-size: 9.5px;
+  line-height: 1.55;
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-sys-tree-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 11px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+}
+.mp-sys-tree-section-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  font-weight: 700;
+}
+.mp-sys-tree-layer-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.mp-sys-tree-layer-dot.is-global {
+  background: var(--dsw-alias-brand-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
+}
+.mp-sys-tree-layer-dot.is-project {
+  background: var(--dsw-alias-state-success-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-success-primary) 15%, transparent);
+}
+.mp-sys-tree-section-note {
+  margin-left: auto;
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-sys-file-list { display: flex; flex-direction: column; gap: 3px; }
+.mp-sys-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .14s ease, border-color .14s ease;
+}
+.mp-sys-file:hover { background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 70%, transparent); }
+.mp-sys-file.is-selected {
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 38%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, var(--dsw-alias-bg-layer-1));
+}
+.mp-sys-file.is-missing { border-color: color-mix(in srgb, var(--dsw-alias-border-l1) 70%, transparent); border-style: dashed; }
+.mp-sys-file.is-readonly { opacity: .72; }
+.mp-sys-file-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dsw-alias-border-l2);
+}
+.mp-sys-file.is-ready .mp-sys-file-dot {
+  background: var(--dsw-alias-state-success-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent);
+}
+.mp-sys-file.is-duplicate .mp-sys-file-dot {
+  background: var(--dsw-alias-state-warn-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent);
+}
+.mp-sys-file.is-readonly .mp-sys-file-dot { background: var(--dsw-alias-label-secondary); }
+.mp-sys-file.is-missing .mp-sys-file-dot {
+  width: 7px;
+  height: 7px;
+  border: 1px dashed var(--dsw-alias-label-secondary);
+  background: transparent;
+}
+.mp-sys-file-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mp-sys-file-name {
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-sys-file.is-missing .mp-sys-file-name { color: var(--dsw-alias-label-secondary); font-weight: 550; }
+.mp-sys-file.is-selected .mp-sys-file-name { color: var(--dsw-alias-brand-primary); }
+.mp-sys-file-meta {
+  font-size: 9.5px;
+  line-height: 1.4;
+  color: var(--dsw-alias-label-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-sys-file-new { flex: none; color: var(--dsw-alias-label-secondary); opacity: .7; }
+.mp-sys-dir-list { display: flex; flex-direction: column; gap: 9px; }
+.mp-sys-dir {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px;
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 42%, transparent);
+}
+.mp-sys-dir-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 4px 5px;
+}
+.mp-sys-dir-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 10px;
+  font-weight: 660;
+  color: var(--dsw-alias-label-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-sys-dir-name svg { flex: none; color: var(--dsw-alias-brand-primary); opacity: .8; }
+.mp-sys-dir-badges { display: flex; gap: 4px; flex: none; }
+.mp-sys-dir-badges .mp-sys-badge { padding: 1px 6px; font-size: 8.5px; }
+.mp-sys-tree-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--dsw-alias-border-l2);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 42%, transparent);
+}
+.mp-sys-tree-empty p { margin: 0; font-size: 12px; font-weight: 660; }
+.mp-sys-tree-empty span { font-size: 11px; line-height: 1.55; color: var(--dsw-alias-label-secondary); }
+
+/* editor */
+.mp-sys-editor {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 18px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 20px 46px -42px rgba(0, 0, 0, .5);
+  overflow: hidden;
+}
+.mp-sys-editor-placeholder {
+  flex: 1;
+  min-height: 430px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px 24px;
+  text-align: center;
+}
+.mp-sys-editor-placeholder h3 { margin: 4px 0 0; font-size: 17px; font-weight: 710; }
+.mp-sys-editor-placeholder p { margin: 0; max-width: 420px; font-size: 12.5px; line-height: 1.65; color: var(--dsw-alias-label-secondary); }
+.mp-sys-editor-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 18px 13px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, var(--dsw-alias-bg-layer-1)),
+    var(--dsw-alias-bg-layer-1));
+}
+.mp-sys-editor-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1 1 250px;
+  min-width: 0;
+}
+.mp-sys-editor-file-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, var(--dsw-alias-bg-layer-1));
+  color: var(--dsw-alias-brand-primary);
+}
+.mp-sys-editor-title-wrap { flex: 1; min-width: 0; }
+.mp-sys-editor-title-wrap .mp-kicker { margin: 0 0 2px; font-size: 9px; letter-spacing: .08em; }
+.mp-sys-editor-title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 740;
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+}
+.mp-sys-editor-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.mp-sys-editor-head-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+}
+.mp-sys-path-chip {
+  display: block;
+  max-width: min(340px, 100%);
+  padding: 3px 7px;
+  border-radius: 7px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 55%, transparent);
+  color: var(--dsw-alias-label-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-sys-editor-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 12px 18px 0;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 30%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, var(--dsw-alias-bg-layer-1));
+  color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 82%, var(--dsw-alias-label-primary));
+  font-size: 11px;
+  line-height: 1.55;
+}
+.mp-sys-editor-note svg { flex: none; margin-top: 1px; color: var(--dsw-alias-state-warn-primary); }
+.mp-sys-editor .mp-sys-inline-banner { margin: 10px 18px 0; }
+.mp-sys-editor .mp-banner { padding: 10px 12px; border-radius: 12px; }
+.mp-sys-readonly,
+.mp-sys-missing-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 10px 18px 0;
+  padding: 9px 11px;
+  border-radius: 11px;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.mp-sys-readonly {
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 32%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 6%, var(--dsw-alias-bg-layer-1));
+  color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 82%, var(--dsw-alias-label-primary));
+}
+.mp-sys-readonly svg { flex: none; margin-top: 1px; color: var(--dsw-alias-state-error-primary); }
+.mp-sys-missing-note {
+  border: 1px dashed color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, var(--dsw-alias-bg-layer-1));
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-sys-missing-note svg { flex: none; margin-top: 1px; color: var(--dsw-alias-brand-primary); }
+.mp-sys-editor-body {
+  flex: 1;
+  display: flex;
+  padding: 12px 18px 0;
+}
+.mp-page .mp-sys-textarea {
+  width: 100%;
+  height: clamp(320px, 44vh, 560px);
+  min-height: 300px;
+  resize: vertical;
+  padding: 14px 15px;
+  border-radius: 13px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 68%, var(--dsw-alias-bg-layer-1));
+  color: var(--dsw-alias-label-primary);
+  font-family: ui-monospace, SFMono-Regular, "Cascadia Code", Menlo, Consolas, "Microsoft YaHei UI", monospace;
+  font-size: 12.5px;
+  line-height: 1.75;
+  tab-size: 2;
+  white-space: pre-wrap;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .05);
+}
+.mp-page .mp-sys-textarea:focus {
+  border-color: var(--dsw-alias-brand-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
+}
+.mp-page .mp-sys-textarea:focus-visible { outline: none; }
+.mp-sys-textarea:disabled { opacity: .72; cursor: not-allowed; }
+.mp-sys-textarea::placeholder { color: var(--dsw-alias-label-secondary); opacity: .78; }
+.mp-sys-editor-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 12px 18px 14px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 28%, var(--dsw-alias-bg-layer-1));
+}
+.mp-sys-editor-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  min-width: 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-sys-dirty {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 620;
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-sys-dirty-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-success-primary);
+  opacity: .85;
+}
+.mp-sys-dirty.is-dirty { color: var(--dsw-alias-state-warn-primary); }
+.mp-sys-dirty.is-dirty .mp-sys-dirty-dot {
+  background: var(--dsw-alias-state-warn-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-warn-primary) 15%, transparent);
+}
+.mp-sys-byte-count { font-variant-numeric: tabular-nums; }
+.mp-sys-byte-count.is-over { color: var(--dsw-alias-state-error-primary); font-weight: 650; }
+.mp-sys-limit-warn { color: var(--dsw-alias-state-error-primary); font-weight: 600; }
+.mp-sys-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+}
+
+/* confirm dialog */
+.mp-sys-confirm { width: min(620px, 100%); }
+.mp-sys-confirm .mp-modal-body { gap: 13px; }
+.mp-sys-confirm.is-danger .mp-modal-head {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--dsw-alias-state-error-primary) 7%, var(--dsw-alias-bg-layer-1)),
+    var(--dsw-alias-bg-layer-1));
+}
+.mp-sys-confirm.is-danger .mp-modal-icon {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 24%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 11%, var(--dsw-alias-bg-layer-1));
+  color: var(--dsw-alias-state-error-primary);
+}
+.mp-sys-confirm-copy {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.68;
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-sys-confirm-context {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 58%, transparent);
+}
+.mp-sys-confirm-context code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-primary);
+  overflow-wrap: anywhere;
+}
+.mp-sys-impact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, var(--dsw-alias-bg-layer-1));
+}
+.mp-sys-impact-title {
+  font-size: 9.5px;
+  font-weight: 720;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--dsw-alias-brand-primary);
+}
+.mp-sys-impact-body {
+  font-size: 12px;
+  line-height: 1.62;
+  color: var(--dsw-alias-label-primary);
+}
+.mp-sys-risk-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mp-sys-risk-list li {
+  position: relative;
+  padding-left: 17px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--dsw-alias-label-secondary);
+}
+.mp-sys-risk-list li::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: .62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-warn-primary);
+}
+.mp-sys-confirm.is-danger .mp-sys-risk-list li::before { background: var(--dsw-alias-state-error-primary); }
+.mp-sys-confirm .mp-banner { margin: 0; }
+.mp-sys-ack {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 36%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, var(--dsw-alias-bg-layer-1));
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  line-height: 1.55;
+  cursor: pointer;
+}
+.mp-sys-ack input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--dsw-alias-brand-primary);
+  cursor: pointer;
+}
+.mp-sys-confirm.is-danger .mp-sys-ack {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 40%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 7%, var(--dsw-alias-bg-layer-1));
+}
+.mp-sys-confirm .mp-modal-actions { margin-top: 2px; }
+
+/* responsive */
+@media (max-width: 1180px) {
+  .mp-app { grid-template-columns: 218px minmax(0, 1fr); gap: 16px; }
+  .mp-brand-name { font-size: 14px; }
+  .mp-rail { padding: 14px 11px 11px; }
+  .mp-sys-workbench { grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); gap: 14px; }
+}
+@media (max-width: 980px) {
+  .mp-shell { padding: 14px 16px 30px; }
+  .mp-app { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+  .mp-rail {
+    position: static;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    gap: 9px;
+    padding: 11px 11px 10px;
+    border-radius: 18px;
+  }
+  .mp-brand { padding: 2px 4px 8px; }
+  .mp-brand-mark { width: 36px; height: 36px; border-radius: 12px; }
+  .mp-rail .mp-tabs {
+    flex-direction: row;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    padding-bottom: 1px;
+    scrollbar-width: thin;
+  }
+  .mp-rail .mp-tab {
+    flex: 1 0 auto;
+    width: auto;
+    min-height: 42px;
+    padding: 6px 11px;
+    gap: 7px;
+    border-radius: 11px;
+  }
+  .mp-rail .mp-tab.is-active::before { display: none; }
+  .mp-rail .mp-tab-icon { width: 28px; height: 28px; border-radius: 8px; }
+  .mp-rail .mp-tab-copy { flex-direction: row; align-items: center; gap: 6px; }
+  .mp-rail .mp-tab-label { font-size: 12.5px; white-space: nowrap; }
+  .mp-rail .mp-tab-desc { display: none; }
+  .mp-rail .mp-tab-count { min-width: 22px; padding: 1px 6px; font-size: 10px; }
+  .mp-rail .mp-tab-system { margin-top: 0; }
+  .mp-rail .mp-tab-system::after { display: none; }
+  .mp-rail-foot { display: none; }
+  .mp-sys-workbench { grid-template-columns: 1fr; }
+  .mp-view-head { align-items: flex-start; padding: 2px; }
+  .mp-view-title-main { font-size: 25px; }
+  .mp-stage { gap: 13px; }
+  .mp-sessions { top: 10px; max-height: none; }
+}
+@media (max-width: 620px) {
+  .mp-rail .mp-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .mp-rail .mp-tab { flex: initial; min-width: 0; padding: 6px 8px; gap: 6px; }
+  .mp-rail .mp-tab-copy { min-width: 0; }
+  .mp-rail .mp-tab-label { font-size: 12px; }
+  .mp-rail .mp-tab-count { min-width: 20px; padding: 1px 5px; }
+  .mp-sys-context-field:first-child { flex-basis: 100%; }
+}
+@media (max-width: 760px) {
+  .mp-shell { padding: 12px 12px 28px; }
+  .mp-view-title-main { font-size: 23px; }
+  .mp-view-sub { font-size: 12.5px; }
+  .mp-page .mp-btn { min-height: 34px; padding: 6px 11px; font-size: 12px; }
+  .mp-stats-4, .mp-stats-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mp-stat { padding: 12px 13px; border-radius: 14px; }
+  .mp-stat-value { font-size: 23px; }
+  .mp-toolbar { top: 4px; padding: 10px; border-radius: 15px; }
+  .mp-main-title { font-size: 16.5px; }
+  .mp-card { padding: 13px 13px 12px; border-radius: 16px; }
+  .mp-pack-card { padding: 15px; border-radius: 17px; }
+  .mp-empty { padding: 34px 18px; border-radius: 18px; }
+  .mp-empty-icon { width: 50px; height: 50px; border-radius: 16px; }
+  .mp-sys-mechanism { padding: 14px; border-radius: 18px; gap: 12px; }
+  .mp-sys-layers { grid-template-columns: 1fr; }
+  .mp-sys-facts { grid-template-columns: 1fr; }
+  .mp-sys-rules-pill { font-size: 9px; }
+  .mp-sys-context { padding: 12px; gap: 10px 12px; border-radius: 16px; }
+  .mp-sys-context-stats { margin-left: 0; }
+  .mp-sys-workbench { gap: 12px; }
+  .mp-sys-tree { padding: 12px; border-radius: 16px; }
+  .mp-sys-budget-grid { grid-template-columns: 1fr 1fr; }
+  .mp-sys-editor { border-radius: 16px; }
+  .mp-sys-editor-head { padding: 14px 14px 12px; }
+  .mp-sys-editor-head-actions { flex-direction: row; flex-wrap: wrap; align-items: center; width: 100%; justify-content: space-between; }
+  .mp-sys-path-chip { max-width: 100%; }
+  .mp-sys-editor-note, .mp-sys-editor .mp-sys-inline-banner, .mp-sys-readonly, .mp-sys-missing-note { margin-left: 14px; margin-right: 14px; }
+  .mp-sys-editor-body { padding: 12px 14px 0; }
+  .mp-page .mp-sys-textarea { height: 44vh; min-height: 270px; font-size: 12px; }
+  .mp-sys-editor-foot { padding: 12px 14px 14px; }
+  .mp-sys-editor-actions { margin-left: 0; width: 100%; justify-content: flex-end; }
+  .mp-sys-editor-placeholder { min-height: 300px; padding: 30px 18px; }
+  .mp-modal-head { padding: 16px 16px 12px; }
+  .mp-modal-body { padding: 14px 16px 18px; }
+  .mp-modal { border-radius: 20px; }
+  .mp-pick-popover { width: calc(100vw - 16px); padding: 13px 12px 11px; border-radius: 18px; }
+  .mp-opt-panel { padding: 15px 14px 14px; border-radius: 18px; }
+  .mp-pick-scenes { gap: 8px; }
+  .mp-pick-scene { padding: 10px 11px; min-height: 70px; }
+  .mp-layout { grid-template-columns: 1fr; }
+  .mp-sessions { position: static; max-height: none; border-radius: 16px; }
+}
+@media (max-width: 440px) {
+  .mp-sys-budget-grid { grid-template-columns: 1fr; }
+  .mp-sys-editor-badges { gap: 3px; }
+  .mp-rail .mp-tab-label { font-size: 12px; }
+  .mp-rail .mp-tab { padding: 6px 9px; }
+}
 `;
 
 // src/client/App.jsx
@@ -2892,48 +5192,49 @@ function markSaved(entry, promptId, savedItemId) {
   };
 }
 function StatCard({ label, value }) {
-  return /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-stat-label" }, label), /* @__PURE__ */ import_react8.default.createElement("strong", { className: "mp-stat-value" }, value));
+  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-stat" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-stat-label" }, label), /* @__PURE__ */ import_react9.default.createElement("strong", { className: "mp-stat-value" }, value));
 }
 function SkeletonCards({ t }) {
-  return /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-skeletons", "aria-label": t("loadingHistory"), "aria-busy": "true" }, [0, 1, 2].map((index) => /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-skeleton-card", key: index }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-skeleton-line mp-skeleton-meta" }), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-skeleton-line mp-skeleton-wide" }), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-skeleton-line mp-skeleton-mid" }), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-skeleton-line mp-skeleton-short" }))));
+  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-skeletons", "aria-label": t("loadingHistory"), "aria-busy": "true" }, [0, 1, 2].map((index) => /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-skeleton-card", key: index }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-skeleton-line mp-skeleton-meta" }), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-skeleton-line mp-skeleton-wide" }), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-skeleton-line mp-skeleton-mid" }), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-skeleton-line mp-skeleton-short" }))));
 }
 function App({ t, openSession, initialView = "library" }) {
-  const [queryInput, setQueryInput] = (0, import_react8.useState)("");
-  const [query, setQuery] = (0, import_react8.useState)("");
-  const [sessionId, setSessionId] = (0, import_react8.useState)(null);
-  const [workspace, setWorkspace] = (0, import_react8.useState)("");
-  const [days, setDays] = (0, import_react8.useState)("0");
-  const [dedupe, setDedupe] = (0, import_react8.useState)(false);
-  const [sort, setSort] = (0, import_react8.useState)("newest");
-  const [data, setData] = (0, import_react8.useState)(null);
-  const [items, setItems] = (0, import_react8.useState)([]);
-  const [page, setPage] = (0, import_react8.useState)(1);
-  const [loading, setLoading] = (0, import_react8.useState)(true);
-  const [loadingMore, setLoadingMore] = (0, import_react8.useState)(false);
-  const [refreshing, setRefreshing] = (0, import_react8.useState)(false);
-  const [error, setError] = (0, import_react8.useState)("");
-  const [reloadKey, setReloadKey] = (0, import_react8.useState)(0);
-  const [toast, setToast] = (0, import_react8.useState)(null);
-  const [copiedId, setCopiedId] = (0, import_react8.useState)(null);
-  const [hiddenOpen, setHiddenOpen] = (0, import_react8.useState)(false);
-  const [view, setView] = (0, import_react8.useState)(initialView);
-  const [libraryCount, setLibraryCount] = (0, import_react8.useState)(null);
-  const [packCount, setPackCount] = (0, import_react8.useState)(null);
-  const searchRef = (0, import_react8.useRef)(null);
-  const requestSeq = (0, import_react8.useRef)(0);
-  const copiedTimer = (0, import_react8.useRef)(null);
-  const toastTimer = (0, import_react8.useRef)(null);
-  const sseTimer = (0, import_react8.useRef)(null);
-  (0, import_react8.useEffect)(() => {
+  const [queryInput, setQueryInput] = (0, import_react9.useState)("");
+  const [query, setQuery] = (0, import_react9.useState)("");
+  const [sessionId, setSessionId] = (0, import_react9.useState)(null);
+  const [workspace, setWorkspace] = (0, import_react9.useState)("");
+  const [days, setDays] = (0, import_react9.useState)("0");
+  const [dedupe, setDedupe] = (0, import_react9.useState)(false);
+  const [sort, setSort] = (0, import_react9.useState)("newest");
+  const [data, setData] = (0, import_react9.useState)(null);
+  const [items, setItems] = (0, import_react9.useState)([]);
+  const [page, setPage] = (0, import_react9.useState)(1);
+  const [loading, setLoading] = (0, import_react9.useState)(true);
+  const [loadingMore, setLoadingMore] = (0, import_react9.useState)(false);
+  const [refreshing, setRefreshing] = (0, import_react9.useState)(false);
+  const [error, setError] = (0, import_react9.useState)("");
+  const [reloadKey, setReloadKey] = (0, import_react9.useState)(0);
+  const [toast, setToast] = (0, import_react9.useState)(null);
+  const [copiedId, setCopiedId] = (0, import_react9.useState)(null);
+  const [hiddenOpen, setHiddenOpen] = (0, import_react9.useState)(false);
+  const [view, setView] = (0, import_react9.useState)(initialView);
+  const [libraryCount, setLibraryCount] = (0, import_react9.useState)(null);
+  const [packCount, setPackCount] = (0, import_react9.useState)(null);
+  const [systemCount, setSystemCount] = (0, import_react9.useState)(null);
+  const searchRef = (0, import_react9.useRef)(null);
+  const requestSeq = (0, import_react9.useRef)(0);
+  const copiedTimer = (0, import_react9.useRef)(null);
+  const toastTimer = (0, import_react9.useRef)(null);
+  const sseTimer = (0, import_react9.useRef)(null);
+  (0, import_react9.useEffect)(() => {
     const timer = setTimeout(() => setQuery(queryInput.trim()), 220);
     return () => clearTimeout(timer);
   }, [queryInput]);
-  (0, import_react8.useEffect)(() => () => {
+  (0, import_react9.useEffect)(() => () => {
     clearTimeout(copiedTimer.current);
     clearTimeout(toastTimer.current);
     clearTimeout(sseTimer.current);
   }, []);
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     function onKeyDown(event) {
       if ((event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === "k") {
         event.preventDefault();
@@ -2954,12 +5255,12 @@ function App({ t, openSession, initialView = "library" }) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
-  const showToast = (0, import_react8.useCallback)((message, tone = "success", action = null) => {
+  const showToast = (0, import_react9.useCallback)((message, tone = "success", action = null) => {
     setToast({ message, tone, action });
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(null), action ? 6500 : 2600);
   }, []);
-  const filters = (0, import_react8.useMemo)(() => ({
+  const filters = (0, import_react9.useMemo)(() => ({
     q: query,
     sessionId,
     workspace,
@@ -2968,7 +5269,7 @@ function App({ t, openSession, initialView = "library" }) {
     sort
   }), [query, sessionId, workspace, days, dedupe, sort]);
   const hasActiveFilters = query !== "" || sessionId !== null || workspace !== "" || days !== "0";
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     let active = true;
     const controller = new AbortController();
     const seq = ++requestSeq.current;
@@ -2991,11 +5292,11 @@ function App({ t, openSession, initialView = "library" }) {
       controller.abort();
     };
   }, [filters, reloadKey, t]);
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     if (!data || sessionId === null) return;
     if (!data.sessions.some((session) => session.id === sessionId)) setSessionId(null);
   }, [data, sessionId]);
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     let source = null;
     let closed = false;
     try {
@@ -3014,7 +5315,7 @@ function App({ t, openSession, initialView = "library" }) {
       if (source !== null) source.close();
     };
   }, []);
-  const handleLoadMore = (0, import_react8.useCallback)(async () => {
+  const handleLoadMore = (0, import_react9.useCallback)(async () => {
     if (loadingMore || loading || !data?.hasMore) return;
     const seq = requestSeq.current;
     setLoadingMore(true);
@@ -3032,7 +5333,7 @@ function App({ t, openSession, initialView = "library" }) {
       if (seq === requestSeq.current) setLoadingMore(false);
     }
   }, [data, filters, loading, loadingMore, page, showToast, t]);
-  const handleRefresh = (0, import_react8.useCallback)(async () => {
+  const handleRefresh = (0, import_react9.useCallback)(async () => {
     if (refreshing) return;
     setRefreshing(true);
     try {
@@ -3045,7 +5346,7 @@ function App({ t, openSession, initialView = "library" }) {
       setRefreshing(false);
     }
   }, [refreshing, showToast, t]);
-  const handleUnhidePrompt = (0, import_react8.useCallback)(async (id) => {
+  const handleUnhidePrompt = (0, import_react9.useCallback)(async (id) => {
     try {
       await apiUpdateAnnotation(id, { hidden: false });
       setReloadKey((key) => key + 1);
@@ -3054,7 +5355,7 @@ function App({ t, openSession, initialView = "library" }) {
       showToast(unhideError?.message || t("saveFailed"), "error");
     }
   }, [showToast, t]);
-  const handleHidePrompt = (0, import_react8.useCallback)(async (item) => {
+  const handleHidePrompt = (0, import_react9.useCallback)(async (item) => {
     try {
       await apiUpdateAnnotation(item.id, { hidden: true });
       setReloadKey((key) => key + 1);
@@ -3068,7 +5369,7 @@ function App({ t, openSession, initialView = "library" }) {
       showToast(hideError?.message || t("saveFailed"), "error");
     }
   }, [handleUnhidePrompt, showToast, t]);
-  const handleUnhideSession = (0, import_react8.useCallback)(async (id) => {
+  const handleUnhideSession = (0, import_react9.useCallback)(async (id) => {
     try {
       await apiHiddenSession(id, false);
       setReloadKey((key) => key + 1);
@@ -3077,7 +5378,7 @@ function App({ t, openSession, initialView = "library" }) {
       showToast(unhideError?.message || t("saveFailed"), "error");
     }
   }, [showToast, t]);
-  const handleHideSession = (0, import_react8.useCallback)(async (id) => {
+  const handleHideSession = (0, import_react9.useCallback)(async (id) => {
     try {
       await apiHiddenSession(id, true);
       setSessionId((current) => current === id ? null : current);
@@ -3092,7 +5393,7 @@ function App({ t, openSession, initialView = "library" }) {
       showToast(hideError?.message || t("saveFailed"), "error");
     }
   }, [handleUnhideSession, showToast, t]);
-  const handleSaveToLibrary = (0, import_react8.useCallback)(async (item) => {
+  const handleSaveToLibrary = (0, import_react9.useCallback)(async (item) => {
     try {
       const result = await apiLibraryFromPrompt(item.id);
       const savedItemId = result.item?.id ?? item.savedItemId ?? null;
@@ -3106,7 +5407,7 @@ function App({ t, openSession, initialView = "library" }) {
       showToast(libraryError?.message || t("saveToLibraryFailed"), "error");
     }
   }, [showToast, t]);
-  const handleCopy = (0, import_react8.useCallback)(async (item) => {
+  const handleCopy = (0, import_react9.useCallback)(async (item) => {
     if (!item.text) {
       showToast(t("copyFailed"), "error");
       return;
@@ -3121,7 +5422,7 @@ function App({ t, openSession, initialView = "library" }) {
       showToast(t("copyFailed"), "error");
     }
   }, [showToast, t]);
-  const handleOpen = (0, import_react8.useCallback)((item) => {
+  const handleOpen = (0, import_react9.useCallback)((item) => {
     try {
       const opened = typeof openSession === "function" ? openSession(item.sessionId) : false;
       if (!opened) showToast(t("openSessionFailed"), "error");
@@ -3129,7 +5430,7 @@ function App({ t, openSession, initialView = "library" }) {
       showToast(t("openSessionFailed"), "error");
     }
   }, [openSession, showToast, t]);
-  const handleExport = (0, import_react8.useCallback)(async (format) => {
+  const handleExport = (0, import_react9.useCallback)(async (format) => {
     try {
       const content = await apiExport(filters, format);
       downloadText(
@@ -3142,7 +5443,7 @@ function App({ t, openSession, initialView = "library" }) {
       showToast(exportError?.message || t("exportFailed"), "error");
     }
   }, [filters, showToast, t]);
-  const clearFilters = (0, import_react8.useCallback)(() => {
+  const clearFilters = (0, import_react9.useCallback)(() => {
     setQueryInput("");
     setQuery("");
     setSessionId(null);
@@ -3167,7 +5468,55 @@ function App({ t, openSession, initialView = "library" }) {
   const showEmptyState = !loading && !error && !hasItems && data !== null;
   const allHidden = showEmptyState && !hasActiveFilters && data.stats.totalPrompts === 0 && (data.stats.hiddenPrompts || 0) > 0;
   const archiveEmpty = showEmptyState && data.stats.totalPrompts === 0 && !hasActiveFilters && !allHidden;
-  return /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-page" }, /* @__PURE__ */ import_react8.default.createElement("style", null, CSS), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-shell" }, /* @__PURE__ */ import_react8.default.createElement("header", { className: "mp-hero" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-hero-main" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-hero-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react8.default.createElement(SparkIcon, { size: 26 })), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-hero-copy" }, /* @__PURE__ */ import_react8.default.createElement("h1", { className: "mp-title" }, t("title")), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-subtitle" }, t("workspaceSubtitle")))), view === "archive" ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-hero-actions" }, /* @__PURE__ */ import_react8.default.createElement(
+  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-page" }, /* @__PURE__ */ import_react9.default.createElement("style", null, CSS), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-shell" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-app" }, /* @__PURE__ */ import_react9.default.createElement("aside", { className: "mp-rail" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-brand" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-brand-mark", "aria-hidden": "true" }, /* @__PURE__ */ import_react9.default.createElement(SparkIcon, { size: 25 })), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-brand-copy" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-brand-name" }, t("title")), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-brand-tag" }, t("brandTagline")))), /* @__PURE__ */ import_react9.default.createElement("nav", { className: "mp-tabs", role: "tablist", "aria-label": t("workspaceTabsAria") }, /* @__PURE__ */ import_react9.default.createElement(
+    "button",
+    {
+      type: "button",
+      role: "tab",
+      "aria-selected": view === "library",
+      className: `mp-tab${view === "library" ? " is-active" : ""}`,
+      onClick: () => setView("library")
+    },
+    /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react9.default.createElement(LibraryIcon, { size: 19 })),
+    /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-copy" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-label" }, t("libraryTabMine")), /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-desc" }, t("libraryTabMineHint"))),
+    libraryCount !== null ? /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-count" }, libraryCount) : null
+  ), /* @__PURE__ */ import_react9.default.createElement(
+    "button",
+    {
+      type: "button",
+      role: "tab",
+      "aria-selected": view === "archive",
+      className: `mp-tab${view === "archive" ? " is-active" : ""}`,
+      onClick: () => setView("archive")
+    },
+    /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react9.default.createElement(InboxIcon, { size: 19 })),
+    /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-copy" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-label" }, t("archiveTab")), /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-desc" }, t("archiveTabHint"))),
+    data ? /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-count" }, data.stats.totalPrompts) : null
+  ), /* @__PURE__ */ import_react9.default.createElement(
+    "button",
+    {
+      type: "button",
+      role: "tab",
+      "aria-selected": view === "packs",
+      className: `mp-tab${view === "packs" ? " is-active" : ""}`,
+      onClick: () => setView("packs")
+    },
+    /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react9.default.createElement(SparkIcon, { size: 19 })),
+    /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-copy" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-label" }, t("libraryTabPacks")), /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-desc" }, t("libraryTabPacksHint"))),
+    packCount !== null ? /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-count" }, packCount) : null
+  ), /* @__PURE__ */ import_react9.default.createElement(
+    "button",
+    {
+      type: "button",
+      role: "tab",
+      "aria-selected": view === "system",
+      className: `mp-tab mp-tab-system${view === "system" ? " is-active" : ""}`,
+      onClick: () => setView("system")
+    },
+    /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react9.default.createElement(LayersIcon, { size: 19 })),
+    /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-copy" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-label" }, t("systemTab")), /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-desc" }, t("systemTabHint"))),
+    systemCount !== null ? /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-tab-count" }, systemCount) : null
+  )), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-rail-foot" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-rail-foot-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react9.default.createElement(ShieldIcon, { size: 17 })), /* @__PURE__ */ import_react9.default.createElement("div", null, /* @__PURE__ */ import_react9.default.createElement("strong", null, t("railLocalTitle")), /* @__PURE__ */ import_react9.default.createElement("span", null, t("railLocalHint"))))), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-stage" }, view === "archive" ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-view-head" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-view-title" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-kicker" }, t("archiveKicker")), /* @__PURE__ */ import_react9.default.createElement("h2", { className: "mp-view-title-main" }, t("archiveTab")), /* @__PURE__ */ import_react9.default.createElement("p", { className: "mp-view-sub" }, t("archiveTabHint"))), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-hero-actions" }, /* @__PURE__ */ import_react9.default.createElement(
     "button",
     {
       type: "button",
@@ -3176,9 +5525,9 @@ function App({ t, openSession, initialView = "library" }) {
       disabled: refreshing,
       title: t("refresh")
     },
-    /* @__PURE__ */ import_react8.default.createElement(RefreshIcon, { size: 17, className: refreshing ? "mp-spin" : "" }),
-    /* @__PURE__ */ import_react8.default.createElement("span", null, refreshing ? t("refreshing") : t("refresh"))
-  ), /* @__PURE__ */ import_react8.default.createElement("details", { className: "mp-export" }, /* @__PURE__ */ import_react8.default.createElement("summary", { className: "mp-btn mp-btn-ghost" }, /* @__PURE__ */ import_react8.default.createElement(DownloadIcon, { size: 17 }), /* @__PURE__ */ import_react8.default.createElement("span", null, t("export"))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-export-menu" }, /* @__PURE__ */ import_react8.default.createElement(
+    /* @__PURE__ */ import_react9.default.createElement(RefreshIcon, { size: 17, className: refreshing ? "mp-spin" : "" }),
+    /* @__PURE__ */ import_react9.default.createElement("span", null, refreshing ? t("refreshing") : t("refresh"))
+  ), /* @__PURE__ */ import_react9.default.createElement("details", { className: "mp-export" }, /* @__PURE__ */ import_react9.default.createElement("summary", { className: "mp-btn mp-btn-ghost" }, /* @__PURE__ */ import_react9.default.createElement(DownloadIcon, { size: 17 }), /* @__PURE__ */ import_react9.default.createElement("span", null, t("export"))), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-export-menu" }, /* @__PURE__ */ import_react9.default.createElement(
     "button",
     {
       type: "button",
@@ -3190,7 +5539,7 @@ function App({ t, openSession, initialView = "library" }) {
       }
     },
     t("exportMd")
-  ), /* @__PURE__ */ import_react8.default.createElement(
+  ), /* @__PURE__ */ import_react9.default.createElement(
     "button",
     {
       type: "button",
@@ -3202,43 +5551,7 @@ function App({ t, openSession, initialView = "library" }) {
       }
     },
     t("exportJson")
-  )))) : null), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-tabs", role: "tablist", "aria-label": t("workspaceTabsAria") }, /* @__PURE__ */ import_react8.default.createElement(
-    "button",
-    {
-      type: "button",
-      role: "tab",
-      "aria-selected": view === "library",
-      className: `mp-tab${view === "library" ? " is-active" : ""}`,
-      onClick: () => setView("library")
-    },
-    /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-tab-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react8.default.createElement(LibraryIcon, { size: 21 })),
-    /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-tab-copy" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-tab-label" }, t("libraryTabMine")), /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-tab-desc" }, t("libraryTabMineHint"))),
-    libraryCount !== null ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-tab-count" }, libraryCount) : null
-  ), /* @__PURE__ */ import_react8.default.createElement(
-    "button",
-    {
-      type: "button",
-      role: "tab",
-      "aria-selected": view === "archive",
-      className: `mp-tab${view === "archive" ? " is-active" : ""}`,
-      onClick: () => setView("archive")
-    },
-    /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-tab-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react8.default.createElement(InboxIcon, { size: 21 })),
-    /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-tab-copy" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-tab-label" }, t("archiveTab")), /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-tab-desc" }, t("archiveTabHint"))),
-    data ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-tab-count" }, data.stats.totalPrompts) : null
-  ), /* @__PURE__ */ import_react8.default.createElement(
-    "button",
-    {
-      type: "button",
-      role: "tab",
-      "aria-selected": view === "packs",
-      className: `mp-tab${view === "packs" ? " is-active" : ""}`,
-      onClick: () => setView("packs")
-    },
-    /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-tab-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react8.default.createElement(SparkIcon, { size: 21 })),
-    /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-tab-copy" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-tab-label" }, t("libraryTabPacks")), /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-tab-desc" }, t("libraryTabPacksHint"))),
-    packCount !== null ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-tab-count" }, packCount) : null
-  )), view === "archive" ? /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement("section", { className: "mp-stats mp-stats-3", "aria-label": t("title") }, /* @__PURE__ */ import_react8.default.createElement(StatCard, { label: t("statsPrompts"), value: stats.totalPrompts }), /* @__PURE__ */ import_react8.default.createElement(StatCard, { label: t("statsSessions"), value: stats.totalSessions }), /* @__PURE__ */ import_react8.default.createElement(
+  ))))) : null, view === "archive" ? /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement("section", { className: "mp-stats mp-stats-3", "aria-label": t("title") }, /* @__PURE__ */ import_react9.default.createElement(StatCard, { label: t("statsPrompts"), value: stats.totalPrompts }), /* @__PURE__ */ import_react9.default.createElement(StatCard, { label: t("statsSessions"), value: stats.totalSessions }), /* @__PURE__ */ import_react9.default.createElement(
     "button",
     {
       type: "button",
@@ -3246,9 +5559,9 @@ function App({ t, openSession, initialView = "library" }) {
       onClick: () => setHiddenOpen(true),
       title: t("hiddenStatsHint")
     },
-    /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-stat-label" }, t("statsHidden")),
-    /* @__PURE__ */ import_react8.default.createElement("strong", { className: "mp-stat-value" }, stats.hiddenPrompts || 0)
-  )), /* @__PURE__ */ import_react8.default.createElement("section", { className: "mp-toolbar", "aria-label": t("searchAria") }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-search-row" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-search-wrap" }, /* @__PURE__ */ import_react8.default.createElement(SearchIcon, { size: 18, className: "mp-search-icon" }), /* @__PURE__ */ import_react8.default.createElement(
+    /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-stat-label" }, t("statsHidden")),
+    /* @__PURE__ */ import_react9.default.createElement("strong", { className: "mp-stat-value" }, stats.hiddenPrompts || 0)
+  )), /* @__PURE__ */ import_react9.default.createElement("section", { className: "mp-toolbar", "aria-label": t("searchAria") }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-search-row" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-search-wrap" }, /* @__PURE__ */ import_react9.default.createElement(SearchIcon, { size: 18, className: "mp-search-icon" }), /* @__PURE__ */ import_react9.default.createElement(
     "input",
     {
       ref: searchRef,
@@ -3261,7 +5574,7 @@ function App({ t, openSession, initialView = "library" }) {
       autoComplete: "off",
       spellCheck: "false"
     }
-  ), queryInput !== "" ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-search-clear", onClick: clearSearch, "aria-label": t("clearSearch"), title: t("clearSearch") }, /* @__PURE__ */ import_react8.default.createElement(XIcon, { size: 15 })) : null, /* @__PURE__ */ import_react8.default.createElement("kbd", { className: "mp-kbd", "aria-hidden": "true" }, shortcutLabel())), /* @__PURE__ */ import_react8.default.createElement("label", { className: "mp-sort" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-sr-only" }, t("sort")), /* @__PURE__ */ import_react8.default.createElement("select", { className: "mp-select", value: sort, onChange: (event) => setSort(event.target.value), "aria-label": t("sort") }, /* @__PURE__ */ import_react8.default.createElement("option", { value: "newest" }, t("sortNewest")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "oldest" }, t("sortOldest")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "relevance" }, t("sortRelevance"))))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-filter-row" }, /* @__PURE__ */ import_react8.default.createElement(
+  ), queryInput !== "" ? /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-search-clear", onClick: clearSearch, "aria-label": t("clearSearch"), title: t("clearSearch") }, /* @__PURE__ */ import_react9.default.createElement(XIcon, { size: 15 })) : null, /* @__PURE__ */ import_react9.default.createElement("kbd", { className: "mp-kbd", "aria-hidden": "true" }, shortcutLabel())), /* @__PURE__ */ import_react9.default.createElement("label", { className: "mp-sort" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-sr-only" }, t("sort")), /* @__PURE__ */ import_react9.default.createElement("select", { className: "mp-select", value: sort, onChange: (event) => setSort(event.target.value), "aria-label": t("sort") }, /* @__PURE__ */ import_react9.default.createElement("option", { value: "newest" }, t("sortNewest")), /* @__PURE__ */ import_react9.default.createElement("option", { value: "oldest" }, t("sortOldest")), /* @__PURE__ */ import_react9.default.createElement("option", { value: "relevance" }, t("sortRelevance"))))), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-filter-row" }, /* @__PURE__ */ import_react9.default.createElement(
     "select",
     {
       className: "mp-select mp-select-wide",
@@ -3269,9 +5582,9 @@ function App({ t, openSession, initialView = "library" }) {
       onChange: (event) => setWorkspace(event.target.value),
       "aria-label": t("workspace")
     },
-    /* @__PURE__ */ import_react8.default.createElement("option", { value: "" }, t("allWorkspaces")),
-    workspaceOptions.map((option) => /* @__PURE__ */ import_react8.default.createElement("option", { key: option.path, value: option.path }, shortWorkspace(option.path, t), " (", option.count, ")"))
-  ), /* @__PURE__ */ import_react8.default.createElement("select", { className: "mp-select", value: days, onChange: (event) => setDays(event.target.value), "aria-label": t("time") }, /* @__PURE__ */ import_react8.default.createElement("option", { value: "0" }, t("allTime")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "7" }, t("last7")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "30" }, t("last30")), /* @__PURE__ */ import_react8.default.createElement("option", { value: "90" }, t("last90"))), /* @__PURE__ */ import_react8.default.createElement(
+    /* @__PURE__ */ import_react9.default.createElement("option", { value: "" }, t("allWorkspaces")),
+    workspaceOptions.map((option) => /* @__PURE__ */ import_react9.default.createElement("option", { key: option.path, value: option.path }, shortWorkspace(option.path, t), " (", option.count, ")"))
+  ), /* @__PURE__ */ import_react9.default.createElement("select", { className: "mp-select", value: days, onChange: (event) => setDays(event.target.value), "aria-label": t("time") }, /* @__PURE__ */ import_react9.default.createElement("option", { value: "0" }, t("allTime")), /* @__PURE__ */ import_react9.default.createElement("option", { value: "7" }, t("last7")), /* @__PURE__ */ import_react9.default.createElement("option", { value: "30" }, t("last30")), /* @__PURE__ */ import_react9.default.createElement("option", { value: "90" }, t("last90"))), /* @__PURE__ */ import_react9.default.createElement(
     "button",
     {
       type: "button",
@@ -3280,9 +5593,9 @@ function App({ t, openSession, initialView = "library" }) {
       onClick: () => setDedupe((value) => !value),
       title: t("mergeDuplicatesHint")
     },
-    /* @__PURE__ */ import_react8.default.createElement(MergeIcon, { size: 15 }),
-    /* @__PURE__ */ import_react8.default.createElement("span", null, t("mergeDuplicates"))
-  ), hasActiveFilters ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-link-btn", onClick: clearFilters }, t("clearFilters")) : null), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-query-help" }, t("queryHintHistory"))), data && data.storageAvailable === false ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-warn", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("storageUnavailableTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, t("storageUnavailableBody").replace("{detail}", data.storageError || "")))) : null, data?.syncError ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("syncErrorTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, t("syncErrorBody").replace("{detail}", data.syncError))), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn", onClick: handleRefresh, disabled: refreshing }, t("retry"))) : null, error !== "" && hasItems ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, t("errorTitle")), /* @__PURE__ */ import_react8.default.createElement("p", null, error)), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-layout" }, /* @__PURE__ */ import_react8.default.createElement("aside", { className: "mp-sessions", "aria-label": t("sessions") }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-panel-head" }, /* @__PURE__ */ import_react8.default.createElement("span", null, t("sessions")), hasActiveFilters ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-panel-hint" }, t("matchedSessionsHint")) : null), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-session-list" }, /* @__PURE__ */ import_react8.default.createElement(
+    /* @__PURE__ */ import_react9.default.createElement(MergeIcon, { size: 15 }),
+    /* @__PURE__ */ import_react9.default.createElement("span", null, t("mergeDuplicates"))
+  ), hasActiveFilters ? /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-link-btn", onClick: clearFilters }, t("clearFilters")) : null), /* @__PURE__ */ import_react9.default.createElement("p", { className: "mp-query-help" }, t("queryHintHistory"))), data && data.storageAvailable === false ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-banner mp-banner-warn", role: "status" }, /* @__PURE__ */ import_react9.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react9.default.createElement("div", null, /* @__PURE__ */ import_react9.default.createElement("strong", null, t("storageUnavailableTitle")), /* @__PURE__ */ import_react9.default.createElement("p", null, t("storageUnavailableBody").replace("{detail}", data.storageError || "")))) : null, data?.syncError ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react9.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react9.default.createElement("div", null, /* @__PURE__ */ import_react9.default.createElement("strong", null, t("syncErrorTitle")), /* @__PURE__ */ import_react9.default.createElement("p", null, t("syncErrorBody").replace("{detail}", data.syncError))), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn", onClick: handleRefresh, disabled: refreshing }, t("retry"))) : null, error !== "" && hasItems ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-banner mp-banner-error", role: "status" }, /* @__PURE__ */ import_react9.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react9.default.createElement("div", null, /* @__PURE__ */ import_react9.default.createElement("strong", null, t("errorTitle")), /* @__PURE__ */ import_react9.default.createElement("p", null, error)), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-layout" }, /* @__PURE__ */ import_react9.default.createElement("aside", { className: "mp-sessions", "aria-label": t("sessions") }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-panel-head" }, /* @__PURE__ */ import_react9.default.createElement("span", null, t("sessions")), hasActiveFilters ? /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-panel-hint" }, t("matchedSessionsHint")) : null), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-session-list" }, /* @__PURE__ */ import_react9.default.createElement(
     "button",
     {
       type: "button",
@@ -3290,9 +5603,9 @@ function App({ t, openSession, initialView = "library" }) {
       onClick: () => setSessionId(null),
       "aria-pressed": sessionId === null
     },
-    /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-session-main" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-session-title" }, t("allSessions"))),
-    /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-count-badge" }, data ? data.allMatchedTotal : "—")
-  ), visibleSessions.map((session) => /* @__PURE__ */ import_react8.default.createElement(
+    /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-session-main" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-session-title" }, t("allSessions"))),
+    /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-count-badge" }, data ? data.allMatchedTotal : "—")
+  ), visibleSessions.map((session) => /* @__PURE__ */ import_react9.default.createElement(
     "button",
     {
       type: "button",
@@ -3302,9 +5615,9 @@ function App({ t, openSession, initialView = "library" }) {
       "aria-pressed": sessionId === session.id,
       title: session.cwd ? `${session.title || t("untitledSession")} — ${session.cwd}` : session.title || t("untitledSession")
     },
-    /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-session-main" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-session-title" }, session.title || t("untitledSession")), /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-session-meta" }, shortWorkspace(session.cwd, t), " · ", formatRelative(session.lastAt, t))),
-    /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-count-badge" }, session.matchedCount)
-  )), data && sessions.length === 0 ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-side-empty" }, allHidden ? t("allHiddenSide") : t("emptyTitle")) : null, data && sessions.length > 0 && visibleSessions.length === 0 ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-side-empty" }, t("noSessionMatches")) : null)), /* @__PURE__ */ import_react8.default.createElement("main", { className: "mp-main" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-main-head" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-main-heading" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-kicker" }, sessionId ? t("sessionLabel") : t("archiveKicker")), /* @__PURE__ */ import_react8.default.createElement("h2", { className: "mp-main-title", title: selectedTitle }, selectedTitle), selectedSession?.cwd ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-workspace", title: selectedSession.cwd }, /* @__PURE__ */ import_react8.default.createElement(FolderIcon, { size: 14 }), /* @__PURE__ */ import_react8.default.createElement("span", null, selectedSession.cwd)) : null), /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-main-head-side" }, selectedSession ? /* @__PURE__ */ import_react8.default.createElement(
+    /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-session-main" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-session-title" }, session.title || t("untitledSession")), /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-session-meta" }, shortWorkspace(session.cwd, t), " · ", formatRelative(session.lastAt, t))),
+    /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-count-badge" }, session.matchedCount)
+  )), data && sessions.length === 0 ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-side-empty" }, allHidden ? t("allHiddenSide") : t("emptyTitle")) : null, data && sessions.length > 0 && visibleSessions.length === 0 ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-side-empty" }, t("noSessionMatches")) : null)), /* @__PURE__ */ import_react9.default.createElement("main", { className: "mp-main" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-main-head" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-main-heading" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-kicker" }, sessionId ? t("sessionLabel") : t("archiveKicker")), /* @__PURE__ */ import_react9.default.createElement("h2", { className: "mp-main-title", title: selectedTitle }, selectedTitle), selectedSession?.cwd ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-workspace", title: selectedSession.cwd }, /* @__PURE__ */ import_react9.default.createElement(FolderIcon, { size: 14 }), /* @__PURE__ */ import_react9.default.createElement("span", null, selectedSession.cwd)) : null), /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-main-head-side" }, selectedSession ? /* @__PURE__ */ import_react9.default.createElement(
     "button",
     {
       type: "button",
@@ -3313,9 +5626,9 @@ function App({ t, openSession, initialView = "library" }) {
       disabled: data?.storageAvailable === false,
       title: data?.storageAvailable === false ? t("storageUnavailableTitle") : t("hideSession")
     },
-    /* @__PURE__ */ import_react8.default.createElement(EyeOffIcon, { size: 16 }),
-    /* @__PURE__ */ import_react8.default.createElement("span", null, t("hideSession"))
-  ) : null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-result-meta", "aria-live": "polite" }, loading && data ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "mp-loading-dot", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react8.default.createElement("span", null, !data ? t("loadingHistory") : data.merged === true ? hasActiveFilters ? t("matchedCountMerged").replace("{groups}", String(data.total)).replace("{n}", String(data.occurrenceTotal)) : t("promptsCountMerged").replace("{groups}", String(data.total)).replace("{n}", String(data.occurrenceTotal)) : hasActiveFilters ? t("matchedCount").replace("{n}", String(data.total)) : t("promptsCount").replace("{n}", String(data.total)))))), showInitialLoading ? /* @__PURE__ */ import_react8.default.createElement(SkeletonCards, { t }) : null, showErrorState ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-empty", role: "alert" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 24 })), /* @__PURE__ */ import_react8.default.createElement("h3", { className: "mp-empty-title" }, t("errorTitle")), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-empty-body" }, error || t("errorBody")), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, showEmptyState ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-empty" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-empty-icon" }, allHidden ? /* @__PURE__ */ import_react8.default.createElement(EyeOffIcon, { size: 26 }) : /* @__PURE__ */ import_react8.default.createElement(InboxIcon, { size: 26 })), /* @__PURE__ */ import_react8.default.createElement("h3", { className: "mp-empty-title" }, allHidden ? t("allHiddenTitle") : archiveEmpty ? t("emptyTitle") : t("emptyFilteredTitle")), /* @__PURE__ */ import_react8.default.createElement("p", { className: "mp-empty-body" }, allHidden ? t("allHiddenBody").replace("{n}", String(stats.hiddenPrompts || 0)) : archiveEmpty ? t("emptyBody") : t("emptyFilteredBody")), allHidden ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => setHiddenOpen(true) }, t("openHiddenManager")) : !archiveEmpty ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: clearFilters }, t("clearFilters")) : /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: handleRefresh, disabled: refreshing }, refreshing ? t("refreshing") : t("refresh"))) : null, hasItems ? /* @__PURE__ */ import_react8.default.createElement("div", { className: `mp-card-list mp-card-grid-history${loading ? " is-refreshing" : ""}` }, items.map((item) => /* @__PURE__ */ import_react8.default.createElement(
+    /* @__PURE__ */ import_react9.default.createElement(EyeOffIcon, { size: 16 }),
+    /* @__PURE__ */ import_react9.default.createElement("span", null, t("hideSession"))
+  ) : null, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-result-meta", "aria-live": "polite" }, loading && data ? /* @__PURE__ */ import_react9.default.createElement("span", { className: "mp-loading-dot", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react9.default.createElement("span", null, !data ? t("loadingHistory") : data.merged === true ? hasActiveFilters ? t("matchedCountMerged").replace("{groups}", String(data.total)).replace("{n}", String(data.occurrenceTotal)) : t("promptsCountMerged").replace("{groups}", String(data.total)).replace("{n}", String(data.occurrenceTotal)) : hasActiveFilters ? t("matchedCount").replace("{n}", String(data.total)) : t("promptsCount").replace("{n}", String(data.total)))))), showInitialLoading ? /* @__PURE__ */ import_react9.default.createElement(SkeletonCards, { t }) : null, showErrorState ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-empty", role: "alert" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-empty-icon" }, /* @__PURE__ */ import_react9.default.createElement(AlertIcon, { size: 24 })), /* @__PURE__ */ import_react9.default.createElement("h3", { className: "mp-empty-title" }, t("errorTitle")), /* @__PURE__ */ import_react9.default.createElement("p", { className: "mp-empty-body" }, error || t("errorBody")), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, showEmptyState ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-empty" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-empty-icon" }, allHidden ? /* @__PURE__ */ import_react9.default.createElement(EyeOffIcon, { size: 26 }) : /* @__PURE__ */ import_react9.default.createElement(InboxIcon, { size: 26 })), /* @__PURE__ */ import_react9.default.createElement("h3", { className: "mp-empty-title" }, allHidden ? t("allHiddenTitle") : archiveEmpty ? t("emptyTitle") : t("emptyFilteredTitle")), /* @__PURE__ */ import_react9.default.createElement("p", { className: "mp-empty-body" }, allHidden ? t("allHiddenBody").replace("{n}", String(stats.hiddenPrompts || 0)) : archiveEmpty ? t("emptyBody") : t("emptyFilteredBody")), allHidden ? /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => setHiddenOpen(true) }, t("openHiddenManager")) : !archiveEmpty ? /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: clearFilters }, t("clearFilters")) : /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: handleRefresh, disabled: refreshing }, refreshing ? t("refreshing") : t("refresh"))) : null, hasItems ? /* @__PURE__ */ import_react9.default.createElement("div", { className: `mp-card-list mp-card-grid-history${loading ? " is-refreshing" : ""}` }, items.map((item) => /* @__PURE__ */ import_react9.default.createElement(
     PromptCard,
     {
       key: item.id,
@@ -3331,7 +5644,7 @@ function App({ t, openSession, initialView = "library" }) {
       onHide: handleHidePrompt,
       onOpen: handleOpen
     }
-  ))) : null, hasItems && data?.hasMore ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-load-more-wrap" }, /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "mp-btn mp-load-more", onClick: () => void handleLoadMore(), disabled: loadingMore || loading }, loadingMore ? t("loadingMore") : t("loadMore"))) : null, hasItems && data && !data.hasMore && !loading ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "mp-end" }, t("endOfList")) : null))) : /* @__PURE__ */ import_react8.default.createElement(
+  ))) : null, hasItems && data?.hasMore ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-load-more-wrap" }, /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "mp-btn mp-load-more", onClick: () => void handleLoadMore(), disabled: loadingMore || loading }, loadingMore ? t("loadingMore") : t("loadMore"))) : null, hasItems && data && !data.hasMore && !loading ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "mp-end" }, t("endOfList")) : null))) : view === "system" ? /* @__PURE__ */ import_react9.default.createElement(SystemPrompts, { t, onCountChange: setSystemCount }) : /* @__PURE__ */ import_react9.default.createElement(
     LibraryApp,
     {
       t,
@@ -3341,7 +5654,7 @@ function App({ t, openSession, initialView = "library" }) {
       onCountChange: setLibraryCount,
       onPackCountChange: setPackCount
     }
-  ), /* @__PURE__ */ import_react8.default.createElement("footer", { className: "mp-footer" }, view === "archive" ? t("archiveFooter") : view === "packs" ? t("packsFooter") : t("libraryFooter"))), toast ? /* @__PURE__ */ import_react8.default.createElement("div", { className: `mp-toast mp-toast-${toast.tone}`, role: toast.tone === "error" ? "alert" : "status", "aria-live": "polite" }, toast.tone === "success" ? /* @__PURE__ */ import_react8.default.createElement(CheckIcon, { size: 17 }) : /* @__PURE__ */ import_react8.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react8.default.createElement("span", null, toast.message), toast.action ? /* @__PURE__ */ import_react8.default.createElement(
+  ), /* @__PURE__ */ import_react9.default.createElement("footer", { className: "mp-footer" }, view === "archive" ? t("archiveFooter") : view === "packs" ? t("packsFooter") : view === "system" ? t("systemFooter") : t("libraryFooter"))))), toast ? /* @__PURE__ */ import_react9.default.createElement("div", { className: `mp-toast mp-toast-${toast.tone}`, role: toast.tone === "error" ? "alert" : "status", "aria-live": "polite" }, toast.tone === "success" ? /* @__PURE__ */ import_react9.default.createElement(CheckIcon, { size: 17 }) : /* @__PURE__ */ import_react9.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react9.default.createElement("span", null, toast.message), toast.action ? /* @__PURE__ */ import_react9.default.createElement(
     "button",
     {
       type: "button",
@@ -3354,7 +5667,7 @@ function App({ t, openSession, initialView = "library" }) {
       }
     },
     toast.action.label
-  ) : null) : null, /* @__PURE__ */ import_react8.default.createElement(
+  ) : null) : null, /* @__PURE__ */ import_react9.default.createElement(
     HiddenManager,
     {
       t,
@@ -3369,7 +5682,7 @@ function App({ t, openSession, initialView = "library" }) {
 }
 
 // src/client/OptimizeInput.jsx
-var import_react10 = __toESM(require("react"), 1);
+var import_react11 = __toESM(require("react"), 1);
 
 // src/client/diff.js
 function diffLines(before, after) {
@@ -3411,7 +5724,7 @@ function diffLines(before, after) {
 }
 
 // src/client/optimizeStore.js
-var import_react9 = require("react");
+var import_react10 = require("react");
 var IDLE = Object.freeze({
   phase: "idle",
   source: "",
@@ -3448,7 +5761,7 @@ function getOptimizeState(sessionId) {
   return states.get(sessionId) ?? IDLE;
 }
 function useOptimizeState(sessionId) {
-  return (0, import_react9.useSyncExternalStore)(
+  return (0, import_react10.useSyncExternalStore)(
     subscribe,
     () => getOptimizeState(sessionId),
     () => getOptimizeState(sessionId)
@@ -3547,7 +5860,7 @@ function OptimizeInput({ sessionId, useInput, openPanel, t: translate }) {
     openPanel?.(sessionId);
     void runOptimize(sessionId, draft);
   }
-  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("style", null, CSS), /* @__PURE__ */ import_react10.default.createElement("span", { className: "mp-opt-anchor" }, /* @__PURE__ */ import_react10.default.createElement(
+  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("style", null, CSS), /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-opt-anchor" }, /* @__PURE__ */ import_react11.default.createElement(
     "button",
     {
       type: "button",
@@ -3557,8 +5870,8 @@ function OptimizeInput({ sessionId, useInput, openPanel, t: translate }) {
       title: draft.trim() === "" ? t("optimizeEmpty") : t("optimizeTitle"),
       "aria-label": t("optimizeTitle")
     },
-    busy ? /* @__PURE__ */ import_react10.default.createElement(RefreshIcon, { size: 15, className: "mp-spin" }) : /* @__PURE__ */ import_react10.default.createElement(SparkIcon, { size: 15 }),
-    /* @__PURE__ */ import_react10.default.createElement("span", null, busy ? t("optimizeRunning") : t("optimizeButton"))
+    busy ? /* @__PURE__ */ import_react11.default.createElement(RefreshIcon, { size: 15, className: "mp-spin" }) : /* @__PURE__ */ import_react11.default.createElement(SparkIcon, { size: 15 }),
+    /* @__PURE__ */ import_react11.default.createElement("span", null, busy ? t("optimizeRunning") : t("optimizeButton"))
   )));
 }
 function OptimizeComposerPanel({ matched, inputActions, closePanel, t: translate }) {
@@ -3566,15 +5879,15 @@ function OptimizeComposerPanel({ matched, inputActions, closePanel, t: translate
   const sessionId = matched?.sessionId;
   const state = useOptimizeState(sessionId);
   const rounds = state.rounds;
-  const [selectedIndex, setSelectedIndex] = (0, import_react10.useState)(0);
-  const [copied, setCopied] = (0, import_react10.useState)(false);
-  const [saved, setSaved] = (0, import_react10.useState)(false);
-  const [saving, setSaving] = (0, import_react10.useState)(false);
-  const [notice, setNotice] = (0, import_react10.useState)("");
-  (0, import_react10.useEffect)(() => {
+  const [selectedIndex, setSelectedIndex] = (0, import_react11.useState)(0);
+  const [copied, setCopied] = (0, import_react11.useState)(false);
+  const [saved, setSaved] = (0, import_react11.useState)(false);
+  const [saving, setSaving] = (0, import_react11.useState)(false);
+  const [notice, setNotice] = (0, import_react11.useState)("");
+  (0, import_react11.useEffect)(() => {
     if (rounds.length > 0) setSelectedIndex(rounds.length - 1);
   }, [rounds.length]);
-  (0, import_react10.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     setCopied(false);
     setSaved(false);
     setSaving(false);
@@ -3583,7 +5896,7 @@ function OptimizeComposerPanel({ matched, inputActions, closePanel, t: translate
   const activeIndex = Math.min(selectedIndex, Math.max(0, rounds.length - 1));
   const active = rounds[activeIndex];
   const previousText = activeIndex === 0 ? state.source : rounds[activeIndex - 1]?.optimizedText ?? "";
-  const diff = (0, import_react10.useMemo)(
+  const diff = (0, import_react11.useMemo)(
     () => active ? diffLines(previousText, active.optimizedText) : [],
     [active, previousText]
   );
@@ -3647,7 +5960,7 @@ function OptimizeComposerPanel({ matched, inputActions, closePanel, t: translate
   const activeCritique = Array.isArray(active?.critique) ? active.critique : [];
   const activeAcceptance = Array.isArray(active?.acceptance) ? active.acceptance : [];
   const totalNotes = activeChanges.length + activeCritique.length + activeAcceptance.length;
-  return /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-inline", role: "region", "aria-label": t("optimizeTitle") }, /* @__PURE__ */ import_react10.default.createElement("style", null, CSS), /* @__PURE__ */ import_react10.default.createElement("header", { className: "mp-opt-head" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-heading" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react10.default.createElement(SparkIcon, { size: 19 })), /* @__PURE__ */ import_react10.default.createElement("div", null, /* @__PURE__ */ import_react10.default.createElement("h2", { className: "mp-opt-title" }, t("optimizeTitle")), /* @__PURE__ */ import_react10.default.createElement("p", { className: "mp-opt-sub" }, t("optimizeSubtitle")))), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "mp-opt-close", onClick: close, "aria-label": t("close"), title: t("close") }, /* @__PURE__ */ import_react10.default.createElement(XIcon, { size: 17 }))), initialLoading ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-loading", role: "status" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-loading-head" }, /* @__PURE__ */ import_react10.default.createElement(RefreshIcon, { size: 16, className: "mp-spin" }), /* @__PURE__ */ import_react10.default.createElement("span", null, t("optimizeRunning"))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-label" }, t("optimizeOriginal")), /* @__PURE__ */ import_react10.default.createElement("pre", { className: "mp-opt-text" }, state.source)) : null, state.phase === "error" ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-error", role: "alert" }, /* @__PURE__ */ import_react10.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react10.default.createElement("div", null, /* @__PURE__ */ import_react10.default.createElement("strong", null, t("optimizeErrorTitle")), /* @__PURE__ */ import_react10.default.createElement("p", null, state.error || t("optimizeErrorTitle")))) : null, rounds.length > 0 ? /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-rounds", role: "tablist", "aria-label": t("optimizeRounds") }, rounds.map((round, index) => /* @__PURE__ */ import_react10.default.createElement(
+  return /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-opt-inline", role: "region", "aria-label": t("optimizeTitle") }, /* @__PURE__ */ import_react11.default.createElement("style", null, CSS), /* @__PURE__ */ import_react11.default.createElement("header", { className: "mp-opt-head" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-opt-heading" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-opt-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react11.default.createElement(SparkIcon, { size: 19 })), /* @__PURE__ */ import_react11.default.createElement("div", null, /* @__PURE__ */ import_react11.default.createElement("h2", { className: "mp-opt-title" }, t("optimizeTitle")), /* @__PURE__ */ import_react11.default.createElement("p", { className: "mp-opt-sub" }, t("optimizeSubtitle")))), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-opt-close", onClick: close, "aria-label": t("close"), title: t("close") }, /* @__PURE__ */ import_react11.default.createElement(XIcon, { size: 17 }))), initialLoading ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-opt-loading", role: "status" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-opt-loading-head" }, /* @__PURE__ */ import_react11.default.createElement(RefreshIcon, { size: 16, className: "mp-spin" }), /* @__PURE__ */ import_react11.default.createElement("span", null, t("optimizeRunning"))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-opt-label" }, t("optimizeOriginal")), /* @__PURE__ */ import_react11.default.createElement("pre", { className: "mp-opt-text" }, state.source)) : null, state.phase === "error" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-opt-error", role: "alert" }, /* @__PURE__ */ import_react11.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react11.default.createElement("div", null, /* @__PURE__ */ import_react11.default.createElement("strong", null, t("optimizeErrorTitle")), /* @__PURE__ */ import_react11.default.createElement("p", null, state.error || t("optimizeErrorTitle")))) : null, rounds.length > 0 ? /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-opt-rounds", role: "tablist", "aria-label": t("optimizeRounds") }, rounds.map((round, index) => /* @__PURE__ */ import_react11.default.createElement(
     "button",
     {
       key: round.round ?? index,
@@ -3657,9 +5970,9 @@ function OptimizeComposerPanel({ matched, inputActions, closePanel, t: translate
       className: `mp-opt-round-chip${index === activeIndex ? " is-active" : ""}`,
       onClick: () => setSelectedIndex(index)
     },
-    /* @__PURE__ */ import_react10.default.createElement("span", null, t("optimizeRound").replace("{n}", String(index + 1))),
-    round.direction ? /* @__PURE__ */ import_react10.default.createElement("span", { className: "mp-opt-round-dir" }, directionLabel(t, round.direction)) : null
-  )), busy ? /* @__PURE__ */ import_react10.default.createElement("span", { className: "mp-opt-round-loading", role: "status" }, /* @__PURE__ */ import_react10.default.createElement(RefreshIcon, { size: 14, className: "mp-spin" }), /* @__PURE__ */ import_react10.default.createElement("span", null, t("optimizeRunningNext"))) : null), /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-directions" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "mp-opt-label" }, t("optimizeDirections")), /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-direction-chips" }, DIRECTIONS.map((direction) => /* @__PURE__ */ import_react10.default.createElement(
+    /* @__PURE__ */ import_react11.default.createElement("span", null, t("optimizeRound").replace("{n}", String(index + 1))),
+    round.direction ? /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-opt-round-dir" }, directionLabel(t, round.direction)) : null
+  )), busy ? /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-opt-round-loading", role: "status" }, /* @__PURE__ */ import_react11.default.createElement(RefreshIcon, { size: 14, className: "mp-spin" }), /* @__PURE__ */ import_react11.default.createElement("span", null, t("optimizeRunningNext"))) : null), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-opt-directions" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-opt-label" }, t("optimizeDirections")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-opt-direction-chips" }, DIRECTIONS.map((direction) => /* @__PURE__ */ import_react11.default.createElement(
     "button",
     {
       key: direction.id,
@@ -3669,11 +5982,11 @@ function OptimizeComposerPanel({ matched, inputActions, closePanel, t: translate
       onClick: () => runDirection(direction.id)
     },
     t(direction.key)
-  )))), active ? /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("section", { className: "mp-opt-result-panel", "aria-label": t("optimizeResult") }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-result-head" }, /* @__PURE__ */ import_react10.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeResult")), /* @__PURE__ */ import_react10.default.createElement("span", { className: "mp-opt-diff-stats" }, "+", added, " −", removed)), /* @__PURE__ */ import_react10.default.createElement("pre", { className: "mp-opt-text mp-opt-result-text" }, active.optimizedText)), /* @__PURE__ */ import_react10.default.createElement("details", { className: "mp-opt-more mp-opt-diff-details" }, /* @__PURE__ */ import_react10.default.createElement("summary", null, t("optimizeShowDiff").replace("{added}", String(added)).replace("{removed}", String(removed))), /* @__PURE__ */ import_react10.default.createElement("section", { className: "mp-opt-diff", "aria-label": t("optimizeDiffAria") }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-diff-head" }, /* @__PURE__ */ import_react10.default.createElement("h3", { className: "mp-opt-label" }, activeIndex === 0 ? t("optimizeDiffOriginal") : t("optimizeDiffPrevious")), /* @__PURE__ */ import_react10.default.createElement("span", { className: "mp-opt-diff-stats" }, "+", added, " −", removed)), hasDiff ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-diff-body" }, diff.map((line, index) => /* @__PURE__ */ import_react10.default.createElement("div", { key: `${index}-${line.type}`, className: `mp-opt-diff-line is-${line.type}` }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "mp-opt-diff-sign", "aria-hidden": "true" }, line.type === "add" ? "+" : line.type === "del" ? "−" : " "), /* @__PURE__ */ import_react10.default.createElement("span", null, line.text === "" ? " " : line.text)))) : /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-no-diff" }, t("optimizeNoDiff")))), totalNotes > 0 ? /* @__PURE__ */ import_react10.default.createElement("details", { className: "mp-opt-more mp-opt-notes-details" }, /* @__PURE__ */ import_react10.default.createElement("summary", null, t("optimizeNotesDetails").replace("{n}", String(totalNotes))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-notes-grid" }, activeChanges.length > 0 ? /* @__PURE__ */ import_react10.default.createElement("section", { className: "mp-opt-notes" }, /* @__PURE__ */ import_react10.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeRewriteChanges")), /* @__PURE__ */ import_react10.default.createElement("ul", { className: "mp-opt-list" }, activeChanges.map((change, index) => /* @__PURE__ */ import_react10.default.createElement("li", { key: `${index}-${change}` }, change)))) : null, activeCritique.length > 0 ? /* @__PURE__ */ import_react10.default.createElement("section", { className: "mp-opt-notes" }, /* @__PURE__ */ import_react10.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeSelfReview")), /* @__PURE__ */ import_react10.default.createElement("ul", { className: "mp-opt-list" }, activeCritique.map((change, index) => /* @__PURE__ */ import_react10.default.createElement("li", { key: `${index}-${change}` }, change)))) : null), activeAcceptance.length > 0 ? /* @__PURE__ */ import_react10.default.createElement("section", { className: "mp-opt-notes" }, /* @__PURE__ */ import_react10.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeAcceptance")), /* @__PURE__ */ import_react10.default.createElement("ul", { className: "mp-opt-list" }, activeAcceptance.map((criterion, index) => /* @__PURE__ */ import_react10.default.createElement("li", { key: `${index}-${criterion.text}` }, criterion.text, criterion.command ? /* @__PURE__ */ import_react10.default.createElement("code", { className: "mp-opt-command" }, criterion.command) : null)))) : null) : null, /* @__PURE__ */ import_react10.default.createElement("details", { className: "mp-opt-more mp-opt-original" }, /* @__PURE__ */ import_react10.default.createElement("summary", null, t("optimizeOriginal")), /* @__PURE__ */ import_react10.default.createElement("pre", { className: "mp-opt-text" }, state.source)), /* @__PURE__ */ import_react10.default.createElement("div", { className: "mp-opt-meta" }, /* @__PURE__ */ import_react10.default.createElement("span", null, t("optimizeModel"), ": ", active.provider, "/", active.model))) : null) : null, /* @__PURE__ */ import_react10.default.createElement("footer", { className: "mp-opt-actions" }, notice !== "" ? /* @__PURE__ */ import_react10.default.createElement("span", { className: "mp-opt-inline-notice", role: "status" }, notice) : null, /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "mp-btn", onClick: close }, t("cancel")), ready ? /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "mp-btn", onClick: retry, disabled: busy }, /* @__PURE__ */ import_react10.default.createElement(RefreshIcon, { size: 15 }), /* @__PURE__ */ import_react10.default.createElement("span", null, t("optimizeRetry"))), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void copyResult() }, copied ? /* @__PURE__ */ import_react10.default.createElement(CheckIcon, { size: 15 }) : /* @__PURE__ */ import_react10.default.createElement(CopyIcon, { size: 15 }), /* @__PURE__ */ import_react10.default.createElement("span", null, copied ? t("copied") : t("optimizeCopy"))), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void saveResult(), disabled: saving || saved }, saved ? /* @__PURE__ */ import_react10.default.createElement(CheckIcon, { size: 15 }) : null, /* @__PURE__ */ import_react10.default.createElement("span", null, saved ? t("optimizeSaved") : saving ? t("optimizeSaving") : t("optimizeSaveLibrary"))), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: applyResult, disabled: busy }, /* @__PURE__ */ import_react10.default.createElement(CheckIcon, { size: 15 }), /* @__PURE__ */ import_react10.default.createElement("span", null, t("optimizeApply")))) : null, state.phase === "error" ? /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: retry, disabled: busy }, /* @__PURE__ */ import_react10.default.createElement(RefreshIcon, { size: 15 }), /* @__PURE__ */ import_react10.default.createElement("span", null, t("retry"))) : null));
+  )))), active ? /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("section", { className: "mp-opt-result-panel", "aria-label": t("optimizeResult") }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-opt-result-head" }, /* @__PURE__ */ import_react11.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeResult")), /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-opt-diff-stats" }, "+", added, " −", removed)), /* @__PURE__ */ import_react11.default.createElement("pre", { className: "mp-opt-text mp-opt-result-text" }, active.optimizedText)), /* @__PURE__ */ import_react11.default.createElement("details", { className: "mp-opt-more mp-opt-diff-details" }, /* @__PURE__ */ import_react11.default.createElement("summary", null, t("optimizeShowDiff").replace("{added}", String(added)).replace("{removed}", String(removed))), /* @__PURE__ */ import_react11.default.createElement("section", { className: "mp-opt-diff", "aria-label": t("optimizeDiffAria") }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-opt-diff-head" }, /* @__PURE__ */ import_react11.default.createElement("h3", { className: "mp-opt-label" }, activeIndex === 0 ? t("optimizeDiffOriginal") : t("optimizeDiffPrevious")), /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-opt-diff-stats" }, "+", added, " −", removed)), hasDiff ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-opt-diff-body" }, diff.map((line, index) => /* @__PURE__ */ import_react11.default.createElement("div", { key: `${index}-${line.type}`, className: `mp-opt-diff-line is-${line.type}` }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-opt-diff-sign", "aria-hidden": "true" }, line.type === "add" ? "+" : line.type === "del" ? "−" : " "), /* @__PURE__ */ import_react11.default.createElement("span", null, line.text === "" ? " " : line.text)))) : /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-opt-no-diff" }, t("optimizeNoDiff")))), totalNotes > 0 ? /* @__PURE__ */ import_react11.default.createElement("details", { className: "mp-opt-more mp-opt-notes-details" }, /* @__PURE__ */ import_react11.default.createElement("summary", null, t("optimizeNotesDetails").replace("{n}", String(totalNotes))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-opt-notes-grid" }, activeChanges.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("section", { className: "mp-opt-notes" }, /* @__PURE__ */ import_react11.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeRewriteChanges")), /* @__PURE__ */ import_react11.default.createElement("ul", { className: "mp-opt-list" }, activeChanges.map((change, index) => /* @__PURE__ */ import_react11.default.createElement("li", { key: `${index}-${change}` }, change)))) : null, activeCritique.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("section", { className: "mp-opt-notes" }, /* @__PURE__ */ import_react11.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeSelfReview")), /* @__PURE__ */ import_react11.default.createElement("ul", { className: "mp-opt-list" }, activeCritique.map((change, index) => /* @__PURE__ */ import_react11.default.createElement("li", { key: `${index}-${change}` }, change)))) : null), activeAcceptance.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("section", { className: "mp-opt-notes" }, /* @__PURE__ */ import_react11.default.createElement("h3", { className: "mp-opt-label" }, t("optimizeAcceptance")), /* @__PURE__ */ import_react11.default.createElement("ul", { className: "mp-opt-list" }, activeAcceptance.map((criterion, index) => /* @__PURE__ */ import_react11.default.createElement("li", { key: `${index}-${criterion.text}` }, criterion.text, criterion.command ? /* @__PURE__ */ import_react11.default.createElement("code", { className: "mp-opt-command" }, criterion.command) : null)))) : null) : null, /* @__PURE__ */ import_react11.default.createElement("details", { className: "mp-opt-more mp-opt-original" }, /* @__PURE__ */ import_react11.default.createElement("summary", null, t("optimizeOriginal")), /* @__PURE__ */ import_react11.default.createElement("pre", { className: "mp-opt-text" }, state.source)), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-opt-meta" }, /* @__PURE__ */ import_react11.default.createElement("span", null, t("optimizeModel"), ": ", active.provider, "/", active.model))) : null) : null, /* @__PURE__ */ import_react11.default.createElement("footer", { className: "mp-opt-actions" }, notice !== "" ? /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-opt-inline-notice", role: "status" }, notice) : null, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: close }, t("cancel")), ready ? /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: retry, disabled: busy }, /* @__PURE__ */ import_react11.default.createElement(RefreshIcon, { size: 15 }), /* @__PURE__ */ import_react11.default.createElement("span", null, t("optimizeRetry"))), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void copyResult() }, copied ? /* @__PURE__ */ import_react11.default.createElement(CheckIcon, { size: 15 }) : /* @__PURE__ */ import_react11.default.createElement(CopyIcon, { size: 15 }), /* @__PURE__ */ import_react11.default.createElement("span", null, copied ? t("copied") : t("optimizeCopy"))), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void saveResult(), disabled: saving || saved }, saved ? /* @__PURE__ */ import_react11.default.createElement(CheckIcon, { size: 15 }) : null, /* @__PURE__ */ import_react11.default.createElement("span", null, saved ? t("optimizeSaved") : saving ? t("optimizeSaving") : t("optimizeSaveLibrary"))), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: applyResult, disabled: busy }, /* @__PURE__ */ import_react11.default.createElement(CheckIcon, { size: 15 }), /* @__PURE__ */ import_react11.default.createElement("span", null, t("optimizeApply")))) : null, state.phase === "error" ? /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: retry, disabled: busy }, /* @__PURE__ */ import_react11.default.createElement(RefreshIcon, { size: 15 }), /* @__PURE__ */ import_react11.default.createElement("span", null, t("retry"))) : null));
 }
 
 // src/client/PromptPicker.jsx
-var import_react11 = __toESM(require("react"), 1);
+var import_react12 = __toESM(require("react"), 1);
 var PAGE_SIZE3 = 60;
 var CURATED_PAGE_SIZE = 30;
 var CURATED_SEARCH_VERSION = 2;
@@ -3699,7 +6012,7 @@ function CuratedPromptCard({ item, t, expanded, showSource, onToggle, onInsert }
   const text = typeof item.text === "string" ? item.text : "";
   const isLong = text.length > 280 || text.split("\n").length > 5;
   const tags = Array.isArray(item.tags) ? item.tags : [];
-  return /* @__PURE__ */ import_react11.default.createElement("article", { className: "mp-pick-item mp-pick-item-curated" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-head" }, /* @__PURE__ */ import_react11.default.createElement("h3", { className: "mp-pick-item-title" }, item.title || t("pickerUntitled"))), showSource && item.packName ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-source" }, t("packFromBadge"), " · ", item.packName) : null, expanded ? /* @__PURE__ */ import_react11.default.createElement("pre", { className: "mp-pick-item-full" }, text) : /* @__PURE__ */ import_react11.default.createElement("p", { className: "mp-pick-item-excerpt is-curated" }, excerpt(text, 250)), item.category || tags.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-tags" }, item.category ? /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-tag" }, item.category) : null, tags.slice(0, 4).map((name) => /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-tag", key: name }, name))) : null, item.note ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-note" }, t("pickerNote"), ": ", excerpt(item.note, 140)) : null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-actions" }, isLong ? /* @__PURE__ */ import_react11.default.createElement(
+  return /* @__PURE__ */ import_react12.default.createElement("article", { className: "mp-pick-item mp-pick-item-curated" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-head" }, /* @__PURE__ */ import_react12.default.createElement("h3", { className: "mp-pick-item-title" }, item.title || t("pickerUntitled"))), showSource && item.packName ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-source" }, t("packFromBadge"), " · ", item.packName) : null, expanded ? /* @__PURE__ */ import_react12.default.createElement("pre", { className: "mp-pick-item-full" }, text) : /* @__PURE__ */ import_react12.default.createElement("p", { className: "mp-pick-item-excerpt is-curated" }, excerpt(text, 250)), item.category || tags.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-tags" }, item.category ? /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-tag" }, item.category) : null, tags.slice(0, 4).map((name) => /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-tag", key: name }, name))) : null, item.note ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-note" }, t("pickerNote"), ": ", excerpt(item.note, 140)) : null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-actions" }, isLong ? /* @__PURE__ */ import_react12.default.createElement(
     "button",
     {
       type: "button",
@@ -3708,70 +6021,70 @@ function CuratedPromptCard({ item, t, expanded, showSource, onToggle, onInsert }
       "aria-expanded": expanded
     },
     expanded ? t("collapse") : t("expand")
-  ) : null, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => onInsert(item, true) }, t("pickerAppend")), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => onInsert(item, false) }, t("pickerReplace"))));
+  ) : null, /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => onInsert(item, true) }, t("pickerAppend")), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => onInsert(item, false) }, t("pickerReplace"))));
 }
 function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate }) {
   const t = typeof translate === "function" ? translate : (key) => key;
   const rawDraft = typeof useInput === "function" ? useInput((input) => input.draft) : "";
   const draft = typeof rawDraft === "string" ? rawDraft : "";
   const DocumentPortal = typeof useDocumentPortal === "function" ? useDocumentPortal() : null;
-  const buttonRef = (0, import_react11.useRef)(null);
-  const popoverRef = (0, import_react11.useRef)(null);
-  const savedSeq = (0, import_react11.useRef)(0);
-  const searchSeq = (0, import_react11.useRef)(0);
-  const packSeq = (0, import_react11.useRef)(0);
-  const [open, setOpen] = (0, import_react11.useState)(false);
-  const [branch, setBranch] = (0, import_react11.useState)("curated");
-  const [anchor, setAnchor] = (0, import_react11.useState)(null);
-  const [expandedKeys, setExpandedKeys] = (0, import_react11.useState)(() => /* @__PURE__ */ new Set());
-  const [queryInput, setQueryInput] = (0, import_react11.useState)("");
-  const [query, setQuery] = (0, import_react11.useState)("");
-  const [category, setCategory] = (0, import_react11.useState)("");
-  const [tag, setTag] = (0, import_react11.useState)("");
-  const [scope, setScope] = (0, import_react11.useState)("all");
-  const [sort, setSort] = (0, import_react11.useState)("newest");
-  const [items, setItems] = (0, import_react11.useState)([]);
-  const [total, setTotal] = (0, import_react11.useState)(0);
-  const [hasMore, setHasMore] = (0, import_react11.useState)(false);
-  const [page, setPage] = (0, import_react11.useState)(1);
-  const [categories, setCategories] = (0, import_react11.useState)([]);
-  const [tagCounts, setTagCounts] = (0, import_react11.useState)([]);
-  const [loading, setLoading] = (0, import_react11.useState)(false);
-  const [loadingMore, setLoadingMore] = (0, import_react11.useState)(false);
-  const [error, setError] = (0, import_react11.useState)("");
-  const [reloadKey, setReloadKey] = (0, import_react11.useState)(0);
-  const [packs, setPacks] = (0, import_react11.useState)([]);
-  const [packsLoading, setPacksLoading] = (0, import_react11.useState)(false);
-  const [packsError, setPacksError] = (0, import_react11.useState)("");
-  const [packsReloadKey, setPacksReloadKey] = (0, import_react11.useState)(0);
-  const [hostOutdated, setHostOutdated] = (0, import_react11.useState)(false);
-  const [activePackId, setActivePackId] = (0, import_react11.useState)(null);
-  const [packDetail, setPackDetail] = (0, import_react11.useState)(null);
-  const [packCategory, setPackCategory] = (0, import_react11.useState)("");
-  const [packLoading, setPackLoading] = (0, import_react11.useState)(false);
-  const [packLoadingMore, setPackLoadingMore] = (0, import_react11.useState)(false);
-  const [packError, setPackError] = (0, import_react11.useState)("");
-  const [packReloadKey, setPackReloadKey] = (0, import_react11.useState)(0);
-  const [curatedQueryInput, setCuratedQueryInput] = (0, import_react11.useState)("");
-  const [curatedQuery, setCuratedQuery] = (0, import_react11.useState)("");
-  const [searchItems, setSearchItems] = (0, import_react11.useState)([]);
-  const [searchScenes, setSearchScenes] = (0, import_react11.useState)([]);
-  const [searchTotal, setSearchTotal] = (0, import_react11.useState)(0);
-  const [searchPage, setSearchPage] = (0, import_react11.useState)(1);
-  const [searchHasMore, setSearchHasMore] = (0, import_react11.useState)(false);
-  const [searchLoading, setSearchLoading] = (0, import_react11.useState)(false);
-  const [searchLoadingMore, setSearchLoadingMore] = (0, import_react11.useState)(false);
-  const [searchError, setSearchError] = (0, import_react11.useState)("");
-  const [searchReloadKey, setSearchReloadKey] = (0, import_react11.useState)(0);
-  (0, import_react11.useEffect)(() => {
+  const buttonRef = (0, import_react12.useRef)(null);
+  const popoverRef = (0, import_react12.useRef)(null);
+  const savedSeq = (0, import_react12.useRef)(0);
+  const searchSeq = (0, import_react12.useRef)(0);
+  const packSeq = (0, import_react12.useRef)(0);
+  const [open, setOpen] = (0, import_react12.useState)(false);
+  const [branch, setBranch] = (0, import_react12.useState)("curated");
+  const [anchor, setAnchor] = (0, import_react12.useState)(null);
+  const [expandedKeys, setExpandedKeys] = (0, import_react12.useState)(() => /* @__PURE__ */ new Set());
+  const [queryInput, setQueryInput] = (0, import_react12.useState)("");
+  const [query, setQuery] = (0, import_react12.useState)("");
+  const [category, setCategory] = (0, import_react12.useState)("");
+  const [tag, setTag] = (0, import_react12.useState)("");
+  const [scope, setScope] = (0, import_react12.useState)("all");
+  const [sort, setSort] = (0, import_react12.useState)("newest");
+  const [items, setItems] = (0, import_react12.useState)([]);
+  const [total, setTotal] = (0, import_react12.useState)(0);
+  const [hasMore, setHasMore] = (0, import_react12.useState)(false);
+  const [page, setPage] = (0, import_react12.useState)(1);
+  const [categories, setCategories] = (0, import_react12.useState)([]);
+  const [tagCounts, setTagCounts] = (0, import_react12.useState)([]);
+  const [loading, setLoading] = (0, import_react12.useState)(false);
+  const [loadingMore, setLoadingMore] = (0, import_react12.useState)(false);
+  const [error, setError] = (0, import_react12.useState)("");
+  const [reloadKey, setReloadKey] = (0, import_react12.useState)(0);
+  const [packs, setPacks] = (0, import_react12.useState)([]);
+  const [packsLoading, setPacksLoading] = (0, import_react12.useState)(false);
+  const [packsError, setPacksError] = (0, import_react12.useState)("");
+  const [packsReloadKey, setPacksReloadKey] = (0, import_react12.useState)(0);
+  const [hostOutdated, setHostOutdated] = (0, import_react12.useState)(false);
+  const [activePackId, setActivePackId] = (0, import_react12.useState)(null);
+  const [packDetail, setPackDetail] = (0, import_react12.useState)(null);
+  const [packCategory, setPackCategory] = (0, import_react12.useState)("");
+  const [packLoading, setPackLoading] = (0, import_react12.useState)(false);
+  const [packLoadingMore, setPackLoadingMore] = (0, import_react12.useState)(false);
+  const [packError, setPackError] = (0, import_react12.useState)("");
+  const [packReloadKey, setPackReloadKey] = (0, import_react12.useState)(0);
+  const [curatedQueryInput, setCuratedQueryInput] = (0, import_react12.useState)("");
+  const [curatedQuery, setCuratedQuery] = (0, import_react12.useState)("");
+  const [searchItems, setSearchItems] = (0, import_react12.useState)([]);
+  const [searchScenes, setSearchScenes] = (0, import_react12.useState)([]);
+  const [searchTotal, setSearchTotal] = (0, import_react12.useState)(0);
+  const [searchPage, setSearchPage] = (0, import_react12.useState)(1);
+  const [searchHasMore, setSearchHasMore] = (0, import_react12.useState)(false);
+  const [searchLoading, setSearchLoading] = (0, import_react12.useState)(false);
+  const [searchLoadingMore, setSearchLoadingMore] = (0, import_react12.useState)(false);
+  const [searchError, setSearchError] = (0, import_react12.useState)("");
+  const [searchReloadKey, setSearchReloadKey] = (0, import_react12.useState)(0);
+  (0, import_react12.useEffect)(() => {
     const timer = setTimeout(() => setQuery(queryInput.trim()), 220);
     return () => clearTimeout(timer);
   }, [queryInput]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     const timer = setTimeout(() => setCuratedQuery(curatedQueryInput.trim()), 220);
     return () => clearTimeout(timer);
   }, [curatedQueryInput]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (!open || branch !== "saved") return void 0;
     let active = true;
     const controller = new AbortController();
@@ -3798,7 +6111,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
       controller.abort();
     };
   }, [open, branch, query, category, tag, scope, sort, reloadKey, t]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (!open || branch !== "curated") return void 0;
     let active = true;
     setPacksLoading(true);
@@ -3816,7 +6129,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
       active = false;
     };
   }, [open, branch, packsReloadKey, t]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (!open || branch !== "curated" || curatedQuery === "" || hostOutdated) {
       setSearchItems([]);
       setSearchScenes([]);
@@ -3857,7 +6170,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
       controller.abort();
     };
   }, [open, branch, curatedQuery, searchReloadKey, hostOutdated, t]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (!open || branch !== "curated" || activePackId === null || curatedQuery !== "") return void 0;
     let active = true;
     const seq = ++packSeq.current;
@@ -3875,7 +6188,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
       active = false;
     };
   }, [open, branch, activePackId, packCategory, curatedQuery, packReloadKey, t]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (!open) return void 0;
     function place() {
       const rect = buttonRef.current?.getBoundingClientRect();
@@ -3896,7 +6209,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
       window.removeEventListener("scroll", place, true);
     };
   }, [open]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (!open) return void 0;
     function onPointerDown(event) {
       if (popoverRef.current?.contains(event.target) || buttonRef.current?.contains(event.target)) return;
@@ -4086,9 +6399,9 @@ ${text}`);
   const packCategoryOptions = packDetail?.categories || [];
   const packTotal = packDetail?.total || 0;
   function renderCuratedItems(list, showSource, footer) {
-    return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, list.map((item) => {
+    return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, list.map((item) => {
       const key = promptKey(item);
-      return /* @__PURE__ */ import_react11.default.createElement(
+      return /* @__PURE__ */ import_react12.default.createElement(
         CuratedPromptCard,
         {
           key,
@@ -4105,7 +6418,7 @@ ${text}`);
   function renderCuratedBranch() {
     if (hostOutdated) return null;
     if (curatedSearchActive) {
-      return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-meta" }, /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerCount").replace("{n}", String(searchTotal))), searchItems.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerShown").replace("{shown}", String(searchItems.length)).replace("{total}", String(searchTotal))) : null, /* @__PURE__ */ import_react11.default.createElement(
+      return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-meta" }, /* @__PURE__ */ import_react12.default.createElement("span", null, t("pickerCount").replace("{n}", String(searchTotal))), searchItems.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("span", null, t("pickerShown").replace("{shown}", String(searchItems.length)).replace("{total}", String(searchTotal))) : null, /* @__PURE__ */ import_react12.default.createElement(
         "button",
         {
           type: "button",
@@ -4113,9 +6426,9 @@ ${text}`);
           onClick: () => setSearchReloadKey((key) => key + 1),
           title: t("refresh")
         },
-        /* @__PURE__ */ import_react11.default.createElement(RefreshIcon, { size: 14, className: searchLoading ? "mp-spin" : "" }),
-        /* @__PURE__ */ import_react11.default.createElement("span", null, t("refresh"))
-      )), searchError !== "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react11.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react11.default.createElement("span", null, searchError), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setSearchReloadKey((key) => key + 1) }, t("retry"))) : null, searchScenes.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-related", "aria-label": t("pickerRelatedScenes") }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-related-label" }, t("pickerRelatedScenes")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-related-list" }, searchScenes.map((scene) => /* @__PURE__ */ import_react11.default.createElement(
+        /* @__PURE__ */ import_react12.default.createElement(RefreshIcon, { size: 14, className: searchLoading ? "mp-spin" : "" }),
+        /* @__PURE__ */ import_react12.default.createElement("span", null, t("refresh"))
+      )), searchError !== "" ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react12.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react12.default.createElement("span", null, searchError), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setSearchReloadKey((key) => key + 1) }, t("retry"))) : null, searchScenes.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-related", "aria-label": t("pickerRelatedScenes") }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-related-label" }, t("pickerRelatedScenes")), /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-related-list" }, searchScenes.map((scene) => /* @__PURE__ */ import_react12.default.createElement(
         "button",
         {
           type: "button",
@@ -4124,9 +6437,9 @@ ${text}`);
           "data-scene-id": scene.id,
           onClick: () => openRelatedScene(scene.id)
         },
-        /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-related-name" }, sceneShortName(scene.name)),
-        /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-related-count" }, t("pickerSceneCount").replace("{n}", String(scene.itemCount)))
-      )))) : null, searchLoading && searchItems.length === 0 && searchError === "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null, !searchLoading && searchError === "" && searchItems.length === 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerCuratedEmpty")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerCuratedEmptyHint")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-suggest" }, /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerSuggestPrefix")), SEARCH_SUGGESTION_KEYS.map((key) => /* @__PURE__ */ import_react11.default.createElement(
+        /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-related-name" }, sceneShortName(scene.name)),
+        /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-related-count" }, t("pickerSceneCount").replace("{n}", String(scene.itemCount)))
+      )))) : null, searchLoading && searchItems.length === 0 && searchError === "" ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null, !searchLoading && searchError === "" && searchItems.length === 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerCuratedEmpty")), /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerCuratedEmptyHint")), /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-suggest" }, /* @__PURE__ */ import_react12.default.createElement("span", null, t("pickerSuggestPrefix")), SEARCH_SUGGESTION_KEYS.map((key) => /* @__PURE__ */ import_react12.default.createElement(
         "button",
         {
           type: "button",
@@ -4135,10 +6448,10 @@ ${text}`);
           onClick: () => applyCuratedSuggestion(t(key))
         },
         t(key)
-      )))) : null, searchItems.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-list" }, renderCuratedItems(searchItems, true, null)) : null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-hint" }, t("pickerCuratedFooter")), searchHasMore ? /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void loadMoreSearch(), disabled: searchLoadingMore }, searchLoadingMore ? t("loadingMore") : t("loadMore")) : null));
+      )))) : null, searchItems.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-list" }, renderCuratedItems(searchItems, true, null)) : null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-hint" }, t("pickerCuratedFooter")), searchHasMore ? /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void loadMoreSearch(), disabled: searchLoadingMore }, searchLoadingMore ? t("loadingMore") : t("loadMore")) : null));
     }
     if (activePackId !== null) {
-      return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-detail-head" }, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-link-btn mp-pick-back", onClick: backToScenes }, "← ", t("pickerBackScenes")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-detail-title-row" }, /* @__PURE__ */ import_react11.default.createElement("h3", { className: "mp-pick-detail-title" }, packDetail?.name || activePackSummary?.name || t("loading")), packDetail ? /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-detail-count" }, t("pickerCount").replace("{n}", String(packTotal))) : null), activePackSummary?.description || packDetail?.description ? /* @__PURE__ */ import_react11.default.createElement("p", { className: "mp-pick-detail-desc" }, packDetail?.description || activePackSummary.description) : null, packDetail && packCategoryOptions.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-cats", "aria-label": t("packAllCategories") }, /* @__PURE__ */ import_react11.default.createElement(
+      return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-detail-head" }, /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-link-btn mp-pick-back", onClick: backToScenes }, "← ", t("pickerBackScenes")), /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-detail-title-row" }, /* @__PURE__ */ import_react12.default.createElement("h3", { className: "mp-pick-detail-title" }, packDetail?.name || activePackSummary?.name || t("loading")), packDetail ? /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-detail-count" }, t("pickerCount").replace("{n}", String(packTotal))) : null), activePackSummary?.description || packDetail?.description ? /* @__PURE__ */ import_react12.default.createElement("p", { className: "mp-pick-detail-desc" }, packDetail?.description || activePackSummary.description) : null, packDetail && packCategoryOptions.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-cats", "aria-label": t("packAllCategories") }, /* @__PURE__ */ import_react12.default.createElement(
         "button",
         {
           type: "button",
@@ -4146,7 +6459,7 @@ ${text}`);
           onClick: () => setPackCategory("")
         },
         t("packAllCategories")
-      ), packCategoryOptions.map((option) => /* @__PURE__ */ import_react11.default.createElement(
+      ), packCategoryOptions.map((option) => /* @__PURE__ */ import_react12.default.createElement(
         "button",
         {
           type: "button",
@@ -4158,9 +6471,9 @@ ${text}`);
         " (",
         option.count,
         ")"
-      ))) : null), packError !== "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react11.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react11.default.createElement("span", null, packError), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setPackReloadKey((key) => key + 1) }, t("retry"))) : null, packLoading && packDetail === null && packError === "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null, !packLoading && packError === "" && packDetail !== null && packDetail.total === 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerCuratedEmpty")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerCuratedEmptyHint"))) : null, packDetail && packDetail.items.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: `mp-pick-list${packLoading ? " is-refreshing" : ""}` }, renderCuratedItems(packDetail.items, false, null)) : null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-hint" }, t("pickerCuratedFooter")), packDetail?.hasMore ? /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void loadMorePack(), disabled: packLoadingMore }, packLoadingMore ? t("loadingMore") : t("loadMore")) : null));
+      ))) : null), packError !== "" ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react12.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react12.default.createElement("span", null, packError), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setPackReloadKey((key) => key + 1) }, t("retry"))) : null, packLoading && packDetail === null && packError === "" ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null, !packLoading && packError === "" && packDetail !== null && packDetail.total === 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerCuratedEmpty")), /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerCuratedEmptyHint"))) : null, packDetail && packDetail.items.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: `mp-pick-list${packLoading ? " is-refreshing" : ""}` }, renderCuratedItems(packDetail.items, false, null)) : null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-hint" }, t("pickerCuratedFooter")), packDetail?.hasMore ? /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void loadMorePack(), disabled: packLoadingMore }, packLoadingMore ? t("loadingMore") : t("loadMore")) : null));
     }
-    return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, packsError !== "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react11.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react11.default.createElement("span", null, packsError), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setPacksReloadKey((key) => key + 1) }, t("retry"))) : null, packsLoading && packs.length === 0 && packsError === "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null, !packsLoading && packsError === "" && packs.length === 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerCuratedEmpty")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerCuratedEmptyHint"))) : null, packs.length > 0 ? /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-section-head" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-section-title" }, t("pickerScenesTitle")), /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-section-hint" }, t("pickerScenesHint"))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-scenes" }, scenePacks.map((pack) => /* @__PURE__ */ import_react11.default.createElement(
+    return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, packsError !== "" ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react12.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react12.default.createElement("span", null, packsError), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setPacksReloadKey((key) => key + 1) }, t("retry"))) : null, packsLoading && packs.length === 0 && packsError === "" ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null, !packsLoading && packsError === "" && packs.length === 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerCuratedEmpty")), /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerCuratedEmptyHint"))) : null, packs.length > 0 ? /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-section-head" }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-section-title" }, t("pickerScenesTitle")), /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-section-hint" }, t("pickerScenesHint"))), /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-scenes" }, scenePacks.map((pack) => /* @__PURE__ */ import_react12.default.createElement(
       "button",
       {
         type: "button",
@@ -4169,9 +6482,9 @@ ${text}`);
         "data-pack-id": pack.id,
         onClick: () => openPack(pack.id)
       },
-      /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-scene-top" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-scene-name" }, pack.name), /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-scene-count" }, t("pickerSceneCount").replace("{n}", String(pack.itemCount)))),
-      /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-scene-desc" }, pack.description)
-    ))), morePacks.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-more" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-section-title" }, t("pickerMoreCollections")), morePacks.map((pack) => /* @__PURE__ */ import_react11.default.createElement(
+      /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-scene-top" }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-scene-name" }, pack.name), /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-scene-count" }, t("pickerSceneCount").replace("{n}", String(pack.itemCount)))),
+      /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-scene-desc" }, pack.description)
+    ))), morePacks.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-more" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-section-title" }, t("pickerMoreCollections")), morePacks.map((pack) => /* @__PURE__ */ import_react12.default.createElement(
       "button",
       {
         type: "button",
@@ -4180,11 +6493,11 @@ ${text}`);
         "data-pack-id": pack.id,
         onClick: () => openPack(pack.id)
       },
-      /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-collection-name" }, pack.name),
-      /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-collection-count" }, t("pickerSceneCount").replace("{n}", String(pack.itemCount)), " ›")
-    ))) : null) : null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-hint" }, t("pickerCuratedFooter"))));
+      /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-collection-name" }, pack.name),
+      /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-collection-count" }, t("pickerSceneCount").replace("{n}", String(pack.itemCount)), " ›")
+    ))) : null) : null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-hint" }, t("pickerCuratedFooter"))));
   }
-  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("style", null, CSS), /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-anchor" }, /* @__PURE__ */ import_react11.default.createElement(
+  return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("style", null, CSS), /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-anchor" }, /* @__PURE__ */ import_react12.default.createElement(
     "button",
     {
       ref: buttonRef,
@@ -4195,10 +6508,10 @@ ${text}`);
       "aria-expanded": open,
       title: t("pickerButtonTitle")
     },
-    /* @__PURE__ */ import_react11.default.createElement(LibraryIcon, { size: 15 }),
-    /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerButton"))
+    /* @__PURE__ */ import_react12.default.createElement(LibraryIcon, { size: 15 }),
+    /* @__PURE__ */ import_react12.default.createElement("span", null, t("pickerButton"))
   )), open ? (() => {
-    const popover = /* @__PURE__ */ import_react11.default.createElement(
+    const popover = /* @__PURE__ */ import_react12.default.createElement(
       "div",
       {
         ref: popoverRef,
@@ -4207,8 +6520,8 @@ ${text}`);
         "aria-label": t("pickerTitle"),
         style: anchor ? { right: anchor.right, bottom: anchor.bottom, maxHeight: anchor.maxHeight } : void 0
       },
-      /* @__PURE__ */ import_react11.default.createElement("header", { className: "mp-pick-head" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-heading" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react11.default.createElement(LibraryIcon, { size: 18 })), /* @__PURE__ */ import_react11.default.createElement("div", null, /* @__PURE__ */ import_react11.default.createElement("h2", { className: "mp-pick-title" }, t("pickerTitle")), /* @__PURE__ */ import_react11.default.createElement("p", { className: "mp-pick-sub" }, branch === "curated" ? t("pickerCuratedSubtitle") : t("pickerSubtitle")))), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-opt-close", onClick: () => setOpen(false), "aria-label": t("close"), title: t("close") }, /* @__PURE__ */ import_react11.default.createElement(XIcon, { size: 17 }))),
-      /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-branches", role: "tablist", "aria-label": t("pickerBranchAria") }, /* @__PURE__ */ import_react11.default.createElement(
+      /* @__PURE__ */ import_react12.default.createElement("header", { className: "mp-pick-head" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-heading" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react12.default.createElement(LibraryIcon, { size: 18 })), /* @__PURE__ */ import_react12.default.createElement("div", null, /* @__PURE__ */ import_react12.default.createElement("h2", { className: "mp-pick-title" }, t("pickerTitle")), /* @__PURE__ */ import_react12.default.createElement("p", { className: "mp-pick-sub" }, branch === "curated" ? t("pickerCuratedSubtitle") : t("pickerSubtitle")))), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-opt-close", onClick: () => setOpen(false), "aria-label": t("close"), title: t("close") }, /* @__PURE__ */ import_react12.default.createElement(XIcon, { size: 17 }))),
+      /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-branches", role: "tablist", "aria-label": t("pickerBranchAria") }, /* @__PURE__ */ import_react12.default.createElement(
         "button",
         {
           type: "button",
@@ -4218,9 +6531,9 @@ ${text}`);
           "data-branch": "curated",
           onClick: () => switchBranch("curated")
         },
-        /* @__PURE__ */ import_react11.default.createElement(SparkIcon, { size: 15 }),
-        /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerBranchCurated"))
-      ), /* @__PURE__ */ import_react11.default.createElement(
+        /* @__PURE__ */ import_react12.default.createElement(SparkIcon, { size: 15 }),
+        /* @__PURE__ */ import_react12.default.createElement("span", null, t("pickerBranchCurated"))
+      ), /* @__PURE__ */ import_react12.default.createElement(
         "button",
         {
           type: "button",
@@ -4230,10 +6543,10 @@ ${text}`);
           "data-branch": "saved",
           onClick: () => switchBranch("saved")
         },
-        /* @__PURE__ */ import_react11.default.createElement(StarIcon, { size: 15 }),
-        /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerBranchSaved"))
+        /* @__PURE__ */ import_react12.default.createElement(StarIcon, { size: 15 }),
+        /* @__PURE__ */ import_react12.default.createElement("span", null, t("pickerBranchSaved"))
       )),
-      branch === "saved" ? /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-search" }, /* @__PURE__ */ import_react11.default.createElement(SearchIcon, { size: 17, className: "mp-search-icon" }), /* @__PURE__ */ import_react11.default.createElement(
+      branch === "saved" ? /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-search" }, /* @__PURE__ */ import_react12.default.createElement(SearchIcon, { size: 17, className: "mp-search-icon" }), /* @__PURE__ */ import_react12.default.createElement(
         "input",
         {
           className: "mp-pick-search-input",
@@ -4245,7 +6558,7 @@ ${text}`);
           autoComplete: "off",
           spellCheck: "false"
         }
-      ), queryInput !== "" ? /* @__PURE__ */ import_react11.default.createElement(
+      ), queryInput !== "" ? /* @__PURE__ */ import_react12.default.createElement(
         "button",
         {
           type: "button",
@@ -4257,8 +6570,8 @@ ${text}`);
           "aria-label": t("clearSearch"),
           title: t("clearSearch")
         },
-        /* @__PURE__ */ import_react11.default.createElement(XIcon, { size: 15 })
-      ) : null), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-filters" }, /* @__PURE__ */ import_react11.default.createElement(
+        /* @__PURE__ */ import_react12.default.createElement(XIcon, { size: 15 })
+      ) : null), /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-filters" }, /* @__PURE__ */ import_react12.default.createElement(
         "select",
         {
           className: "mp-pick-select",
@@ -4266,9 +6579,9 @@ ${text}`);
           onChange: (event) => setCategory(event.target.value),
           "aria-label": t("libraryCategory")
         },
-        /* @__PURE__ */ import_react11.default.createElement("option", { value: "" }, t("pickerAllCategories")),
-        categories.map((option) => /* @__PURE__ */ import_react11.default.createElement("option", { key: option.name, value: option.name }, option.name, " (", option.count, ")"))
-      ), /* @__PURE__ */ import_react11.default.createElement(
+        /* @__PURE__ */ import_react12.default.createElement("option", { value: "" }, t("pickerAllCategories")),
+        categories.map((option) => /* @__PURE__ */ import_react12.default.createElement("option", { key: option.name, value: option.name }, option.name, " (", option.count, ")"))
+      ), /* @__PURE__ */ import_react12.default.createElement(
         "select",
         {
           className: "mp-pick-select",
@@ -4276,9 +6589,9 @@ ${text}`);
           onChange: (event) => setTag(event.target.value),
           "aria-label": t("pickerTagFilter")
         },
-        /* @__PURE__ */ import_react11.default.createElement("option", { value: "" }, t("pickerAllTags")),
-        tagCounts.map((option) => /* @__PURE__ */ import_react11.default.createElement("option", { key: option.tag, value: option.tag }, option.tag, " (", option.count, ")"))
-      ), /* @__PURE__ */ import_react11.default.createElement(
+        /* @__PURE__ */ import_react12.default.createElement("option", { value: "" }, t("pickerAllTags")),
+        tagCounts.map((option) => /* @__PURE__ */ import_react12.default.createElement("option", { key: option.tag, value: option.tag }, option.tag, " (", option.count, ")"))
+      ), /* @__PURE__ */ import_react12.default.createElement(
         "select",
         {
           className: "mp-pick-select mp-pick-sort",
@@ -4286,10 +6599,10 @@ ${text}`);
           onChange: (event) => setSort(event.target.value),
           "aria-label": t("pickerSort")
         },
-        /* @__PURE__ */ import_react11.default.createElement("option", { value: "newest" }, t("pickerSortNewest")),
-        /* @__PURE__ */ import_react11.default.createElement("option", { value: "oldest" }, t("pickerSortOldest")),
-        /* @__PURE__ */ import_react11.default.createElement("option", { value: "title" }, t("pickerSortTitle"))
-      ), /* @__PURE__ */ import_react11.default.createElement(
+        /* @__PURE__ */ import_react12.default.createElement("option", { value: "newest" }, t("pickerSortNewest")),
+        /* @__PURE__ */ import_react12.default.createElement("option", { value: "oldest" }, t("pickerSortOldest")),
+        /* @__PURE__ */ import_react12.default.createElement("option", { value: "title" }, t("pickerSortTitle"))
+      ), /* @__PURE__ */ import_react12.default.createElement(
         "select",
         {
           className: "mp-pick-select mp-pick-scope",
@@ -4298,11 +6611,11 @@ ${text}`);
           "aria-label": t("searchScope"),
           title: t("searchScopeHint")
         },
-        /* @__PURE__ */ import_react11.default.createElement("option", { value: "all" }, t("scopeAll")),
-        /* @__PURE__ */ import_react11.default.createElement("option", { value: "text" }, t("scopeText")),
-        /* @__PURE__ */ import_react11.default.createElement("option", { value: "note" }, t("scopeNote")),
-        /* @__PURE__ */ import_react11.default.createElement("option", { value: "tags" }, t("scopeTags"))
-      )), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-meta" }, /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerCount").replace("{n}", String(total))), items.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerShown").replace("{shown}", String(items.length)).replace("{total}", String(total))) : null, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-link-btn mp-pick-refresh", onClick: () => setReloadKey((key) => key + 1), title: t("refresh") }, /* @__PURE__ */ import_react11.default.createElement(RefreshIcon, { size: 14, className: loading ? "mp-spin" : "" }), /* @__PURE__ */ import_react11.default.createElement("span", null, t("refresh")))), error !== "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react11.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react11.default.createElement("span", null, error), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, loading && items.length === 0 && error === "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null, !loading && error === "" && items.length === 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerEmpty")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerEmptyHint"))) : null, items.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-list" }, items.map((item) => /* @__PURE__ */ import_react11.default.createElement("article", { key: item.id, className: "mp-pick-item" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-head" }, /* @__PURE__ */ import_react11.default.createElement("h3", { className: "mp-pick-item-title" }, item.title || t("pickerUntitled")), item.favorite === true ? /* @__PURE__ */ import_react11.default.createElement(StarIcon, { filled: true, size: 14, className: "mp-pick-star" }) : null), item.sourcePackName ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-source" }, t("packFromBadge"), " · ", item.sourcePackName) : null, /* @__PURE__ */ import_react11.default.createElement("p", { className: "mp-pick-item-excerpt" }, excerpt(item.text)), item.category || Array.isArray(item.tags) && item.tags.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-tags" }, item.category ? /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-tag" }, item.category) : null, Array.isArray(item.tags) ? item.tags.slice(0, 4).map((name) => /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-tag", key: name }, name)) : null) : null, item.note ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-note" }, t("pickerNote"), ": ", excerpt(item.note, 120)) : null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-actions" }, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => insert(item, false) }, t("pickerReplace")), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => insert(item, true) }, t("pickerAppend")))))) : null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-hint" }, t("pickerFooter")), hasMore ? /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void loadMoreSaved(), disabled: loadingMore }, loadingMore ? t("loadingMore") : t("loadMore")) : null)) : /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-search" }, /* @__PURE__ */ import_react11.default.createElement(SearchIcon, { size: 17, className: "mp-search-icon" }), /* @__PURE__ */ import_react11.default.createElement(
+        /* @__PURE__ */ import_react12.default.createElement("option", { value: "all" }, t("scopeAll")),
+        /* @__PURE__ */ import_react12.default.createElement("option", { value: "text" }, t("scopeText")),
+        /* @__PURE__ */ import_react12.default.createElement("option", { value: "note" }, t("scopeNote")),
+        /* @__PURE__ */ import_react12.default.createElement("option", { value: "tags" }, t("scopeTags"))
+      )), /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-meta" }, /* @__PURE__ */ import_react12.default.createElement("span", null, t("pickerCount").replace("{n}", String(total))), items.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("span", null, t("pickerShown").replace("{shown}", String(items.length)).replace("{total}", String(total))) : null, /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-link-btn mp-pick-refresh", onClick: () => setReloadKey((key) => key + 1), title: t("refresh") }, /* @__PURE__ */ import_react12.default.createElement(RefreshIcon, { size: 14, className: loading ? "mp-spin" : "" }), /* @__PURE__ */ import_react12.default.createElement("span", null, t("refresh")))), error !== "" ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react12.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react12.default.createElement("span", null, error), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, loading && items.length === 0 && error === "" ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null, !loading && error === "" && items.length === 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerEmpty")), /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerEmptyHint"))) : null, items.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-list" }, items.map((item) => /* @__PURE__ */ import_react12.default.createElement("article", { key: item.id, className: "mp-pick-item" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-head" }, /* @__PURE__ */ import_react12.default.createElement("h3", { className: "mp-pick-item-title" }, item.title || t("pickerUntitled")), item.favorite === true ? /* @__PURE__ */ import_react12.default.createElement(StarIcon, { filled: true, size: 14, className: "mp-pick-star" }) : null), item.sourcePackName ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-source" }, t("packFromBadge"), " · ", item.sourcePackName) : null, /* @__PURE__ */ import_react12.default.createElement("p", { className: "mp-pick-item-excerpt" }, excerpt(item.text)), item.category || Array.isArray(item.tags) && item.tags.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-tags" }, item.category ? /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-tag" }, item.category) : null, Array.isArray(item.tags) ? item.tags.slice(0, 4).map((name) => /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-tag", key: name }, name)) : null) : null, item.note ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-note" }, t("pickerNote"), ": ", excerpt(item.note, 120)) : null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-actions" }, /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => insert(item, false) }, t("pickerReplace")), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => insert(item, true) }, t("pickerAppend")))))) : null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-hint" }, t("pickerFooter")), hasMore ? /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void loadMoreSaved(), disabled: loadingMore }, loadingMore ? t("loadingMore") : t("loadMore")) : null)) : /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-search" }, /* @__PURE__ */ import_react12.default.createElement(SearchIcon, { size: 17, className: "mp-search-icon" }), /* @__PURE__ */ import_react12.default.createElement(
         "input",
         {
           className: "mp-pick-search-input",
@@ -4314,7 +6627,7 @@ ${text}`);
           autoComplete: "off",
           spellCheck: "false"
         }
-      ), curatedQueryInput !== "" ? /* @__PURE__ */ import_react11.default.createElement(
+      ), curatedQueryInput !== "" ? /* @__PURE__ */ import_react12.default.createElement(
         "button",
         {
           type: "button",
@@ -4326,10 +6639,10 @@ ${text}`);
           "aria-label": t("clearSearch"),
           title: t("clearSearch")
         },
-        /* @__PURE__ */ import_react11.default.createElement(XIcon, { size: 15 })
-      ) : null), hostOutdated ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-outdated", role: "alert" }, /* @__PURE__ */ import_react11.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react11.default.createElement("div", null, /* @__PURE__ */ import_react11.default.createElement("strong", null, t("pickerHostOutdatedTitle")), /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerHostOutdatedHint")))) : null, renderCuratedBranch())
+        /* @__PURE__ */ import_react12.default.createElement(XIcon, { size: 15 })
+      ) : null), hostOutdated ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-outdated", role: "alert" }, /* @__PURE__ */ import_react12.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react12.default.createElement("div", null, /* @__PURE__ */ import_react12.default.createElement("strong", null, t("pickerHostOutdatedTitle")), /* @__PURE__ */ import_react12.default.createElement("span", null, t("pickerHostOutdatedHint")))) : null, renderCuratedBranch())
     );
-    return DocumentPortal ? import_react11.default.createElement(DocumentPortal, null, popover) : popover;
+    return DocumentPortal ? import_react12.default.createElement(DocumentPortal, null, popover) : popover;
   })() : null);
 }
 
@@ -4683,7 +6996,132 @@ var zh = {
   packUpdateEdited: "这条已被你修改，保留当前内容，不覆盖",
   packAlreadyCurrent: "这条已经是最新版",
   packUpdateFailed: "更新失败，请稍后重试。",
-  packEditedNotice: "精选提示词已更新；你改过这条，当前内容不会被覆盖"
+  packEditedNotice: "精选提示词已更新；你改过这条，当前内容不会被覆盖",
+  brandTagline: "本地优先的提示词工作台",
+  railLocalTitle: "仅保存在本机",
+  railLocalHint: "无遥测、无外部请求；会话日志只读。",
+  libraryViewSubtitle: "收藏、整理并随时在对话框里调用你的提示词。",
+  systemTab: "系统提示词",
+  systemTabHint: "全局与项目指令",
+  systemKicker: "SYSTEM INSTRUCTIONS",
+  systemTitle: "系统级提示词管理",
+  systemSubtitle: "查看并编辑 DSH 实际加载的 AGENTS 指令文件。保存前会说明作用范围并要求确认。",
+  systemFooter: "这里只编辑工作区指令文件；核心系统提示由 DSH 装配，不在此处修改。修改通常在后续会话加载时生效。",
+  systemLoadError: "加载系统提示词失败",
+  systemLoadingHint: "正在读取用户全局与项目指令链…",
+  systemRulesSource: "规则依据：DSH dsh-agent-instructions 默认设置",
+  systemMechanismTitle: "先看清 DSH 如何装配指令，再动手改",
+  systemMechanismSubtitle: "你在这里编辑的是工作区指令文件，不是核心系统提示。",
+  systemLayerCore: "核心系统提示",
+  systemLayerCoreBadge: "只读",
+  systemLayerCoreDesc: "由 DSH 的 @deepseek-ai/dsh-system-prompt 与已挂载插件/配置按段装配，每个 step 按需更新。它不是一份可直接编辑的文件，本页只做说明。",
+  systemLayerGlobal: "用户全局指令",
+  systemLayerGlobalBadge: "可编辑",
+  systemLayerGlobalDesc: "对所有项目生效；只读取 AGENTS.md，不支持本地 overlay。",
+  systemLayerProject: "项目指令",
+  systemLayerProjectBadge: "可编辑",
+  systemLayerProjectDesc: "从 .git 项目根到当前工作目录逐级读取；没有 .git 时项目根回退为当前目录；越具体的文件越优先。",
+  systemMechanismInjectionLabel: "注入方式",
+  systemMechanismInjection: "作为一条持久的 user 角色 <system-reminder> 消息进入首次请求，不是 system prompt 段，也不会覆盖系统/开发者/直接用户指令。",
+  systemMechanismTimingLabel: "生效时机",
+  systemMechanismTiming: "首次请求加载；之后依赖成功的 read/write/edit 触达或恢复重载，没有实时 watcher。修改后建议新开会话或重新加载。",
+  systemMechanismDedupeLabel: "去重",
+  systemMechanismDedupe: "同一候选组内，去除首尾空白后内容相同的文件只渲染第一份。",
+  systemMechanismBudgetLabel: "预算",
+  systemMechanismBudget: "用户全局链与项目链各默认 65,536 字节；单文件默认上限 1 MiB。超出预算时先省略较宽泛文件（可由 profile 配置覆盖）。",
+  systemScopeSection: "项目与工作目录",
+  systemProjectLabel: "项目",
+  systemNoProjectOption: "未发现项目",
+  systemWorkingDirLabel: "工作目录（指令链终点）",
+  systemProjectRootLabel: "项目根",
+  systemSessionsCount: "{n} 个会话",
+  systemEffectiveFiles: "生效文件",
+  systemExistingFiles: "已存在",
+  systemDuplicateFiles: "重复不生效",
+  systemFileChainKicker: "LOAD ORDER",
+  systemFileChain: "指令文件链",
+  systemOrderLabel: "生效顺序",
+  systemBudgetGlobal: "用户全局链",
+  systemBudgetProject: "项目链",
+  systemBudgetNote: "按 DSH 默认预算估算；profile 可覆盖。超出预算时，较宽泛的文件会先被省略。",
+  systemBudgetOver: "超出默认预算，DSH 会优先省略较宽泛文件",
+  systemGlobalHint: "所有项目",
+  systemProjectHint: "项目根 → 当前目录",
+  systemNoProject: "还没有发现项目目录",
+  systemNoProjectHint: "发过提示词的会话会带着工作目录出现在这里；没有 .git 时，项目根回退为工作目录。",
+  systemRootBadge: "根",
+  systemCwdBadge: "当前",
+  systemFileMissing: "未创建",
+  systemFileExists: "已存在",
+  systemFileReadonly: "只读",
+  systemDuplicateBadge: "重复不生效",
+  systemOrder: "生效顺序",
+  systemScopeGlobal: "用户全局",
+  systemScopeProject: "项目",
+  systemEditorTitle: "编辑指令文件",
+  systemSelectFileTitle: "选择左侧的指令文件",
+  systemSelectFileHint: "从用户全局或项目指令链中选择要查看、编辑或创建的文件。",
+  systemEditorWarning: "编辑会直接改写本机文件；保存前会再次说明影响范围并要求确认。改动通常在后续会话或重新加载后生效。",
+  systemEditorAria: "编辑 {path}",
+  systemEditorPlaceholder: "在这里输入指令文件内容（Markdown）。",
+  systemEditorMissingHint: "该文件尚未创建。填写内容并保存后，会在 DSH 下一次加载指令链时生效。",
+  systemEditorDuplicateWarning: "当前内容与 {path} 相同，DSH 只会渲染前一份；你仍可编辑此文件，但只有内容不同后才会单独生效。",
+  systemEditorDisabledSymlink: "这是一个符号链接文件；为避免改写链接目标，插件内不提供编辑。",
+  systemEditorDisabledTooLarge: "文件超过 1 MiB 单文件上限，DSH 不会加载它，也不能在这里编辑。",
+  systemEditorDisabledNotFile: "目标不是普通文件（可能是目录），不能编辑。",
+  systemEditorDisabledBinary: "文件看起来是二进制内容，不能在这里编辑。",
+  systemEditorDisabledReadError: "无法读取该文件（权限或 I/O 错误）。",
+  systemEditorReadonly: "当前文件为只读，不能在这里编辑。",
+  systemEditorUnsaved: "有未保存的修改",
+  systemEditorSaved: "已保存",
+  systemEditorNew: "未创建，尚未保存",
+  systemEditorByteCount: "{bytes} / {limit}",
+  systemEditorLimitExceeded: "超过单文件上限 {limit}",
+  systemEditorBudgetWarning: "所在指令链可能超出默认预算；DSH 会优先省略较宽泛文件。",
+  systemEditorSave: "保存修改",
+  systemEditorCreate: "创建文件",
+  systemEditorReset: "还原",
+  systemEditorDelete: "删除文件",
+  systemSaving: "处理中…",
+  systemEditorErrorTitle: "保存或删除失败",
+  systemEditorConflictHint: "文件已被其他程序修改或删除，保存已取消。请点“重新加载文件”获取最新版本后再编辑。",
+  systemEditorReloadFile: "重新加载文件",
+  systemEmptyNewError: "新文件内容不能为空。",
+  systemNoticeSaved: "文件已保存。新会话或重新加载后会使用新内容。",
+  systemNoticeCreated: "文件已创建。新会话或重新加载后会使用新内容。",
+  systemNoticeDeleted: "文件已删除。相关指令将在之后加载时移除。",
+  systemConfirmSaveTitle: "保存对指令文件的修改？",
+  systemConfirmCreateTitle: "创建新的指令文件？",
+  systemConfirmDeleteTitle: "永久删除这个指令文件？",
+  systemConfirmDiscardTitle: "放弃未保存的修改？",
+  systemConfirmSaveIntro: "保存后会立即改写磁盘上的文件。请确认内容与影响范围符合预期。",
+  systemConfirmCreateIntro: "保存后会新建文件并写入内容。请确认位置与影响范围。",
+  systemConfirmDeleteIntro: "此操作会从磁盘删除文件，不会自动备份，也不会由本插件撤销。",
+  systemConfirmDiscardBody: "当前编辑内容尚未保存。",
+  systemConfirmDiscardHint: "继续切换会丢失这些修改。",
+  systemConfirmKeepEditing: "继续编辑",
+  systemConfirmDiscardButton: "放弃修改",
+  systemConfirmActionCreate: "新建文件",
+  systemConfirmActionOverwrite: "覆盖保存",
+  systemConfirmActionDelete: "删除文件",
+  systemConfirmScope: "影响范围",
+  systemConfirmImpactGlobalDsh: "用户全局（~/.dsh）：对之后所有使用此 DSH 主目录的项目/会话生效。",
+  systemConfirmImpactGlobalAgents: "共享用户全局（~/.agents）：对所有读取共享 agents 根目录的项目/会话生效。",
+  systemConfirmImpactProject: "仅项目 {dir} 及其下的目录：从该目录启动/打开的新会话在加载指令链时会看到它；更具体的文件优先级更高。",
+  systemConfirmRiskInstruction: "内容会被当作模型的工作区指令，可能改变后续回答、工具使用与执行方式。",
+  systemConfirmRiskTiming: "已加载指令的会话不保证立即更新；通常需要新会话、下一次触发文件变更或重新加载。",
+  systemConfirmRiskVcs: "文件可能被版本控制或其它工具读取；不要把密钥/敏感信息写入会提交的 AGENTS.md，个人覆盖优先用 .local 文件。",
+  systemConfirmRiskDelete: "依赖该文件的指令会立即从磁盘移除，之后的新加载将不再包含它；本插件不能撤销删除。",
+  systemConfirmRiskDeleteFiles: "如有需要，请确保它已保存在版本控制或其它备份中。",
+  systemConfirmRiskCreateDirectory: "目标父目录尚不存在，保存时会一并创建该目录。",
+  systemConfirmRiskEmpty: "你把内容保存为空文件，这相当于清空该位置的指令。",
+  systemConfirmRiskDuplicate: "当前内容与同组较早文件相同，DSH 只会渲染较早的那一份，直到内容不同。",
+  systemConfirmRiskBudget: "保存后的指令链可能超过默认预算，DSH 可能省略部分较宽泛文件。",
+  systemConfirmAckSave: "我已了解影响范围与后果，确认保存。",
+  systemConfirmAckDelete: "我确认删除该文件，并了解相关指令将不再加载、本插件无法撤销。",
+  systemConfirmSaveButton: "确认保存",
+  systemConfirmCreateButton: "确认创建",
+  systemConfirmDeleteButton: "确认删除"
 };
 var en = {
   optimizeButton: "Optimize",
@@ -5034,7 +7472,132 @@ var en = {
   packUpdateEdited: "You edited this copy; current content was kept",
   packAlreadyCurrent: "This copy is already up to date",
   packUpdateFailed: "Update failed. Please try again.",
-  packEditedNotice: "The curated prompt was updated; your edited copy was not overwritten"
+  packEditedNotice: "The curated prompt was updated; your edited copy was not overwritten",
+  brandTagline: "Local-first prompt workspace",
+  railLocalTitle: "Stays on this machine",
+  railLocalHint: "No telemetry or outbound requests; session logs stay read-only.",
+  libraryViewSubtitle: "Collect, organize, and call your prompts from the composer.",
+  systemTab: "System prompts",
+  systemTabHint: "Global & project AGENTS",
+  systemKicker: "SYSTEM INSTRUCTIONS",
+  systemTitle: "System prompt management",
+  systemSubtitle: "Inspect and edit the AGENTS instruction files DSH actually loads. Each save explains its scope and asks for confirmation.",
+  systemFooter: "Only workspace instruction files are editable here; the core system prompt is assembled by DSH and is not changed here. Edits normally apply when later sessions load.",
+  systemLoadError: "Could not load system instructions",
+  systemLoadingHint: "Reading the user-global and project instruction chains…",
+  systemRulesSource: "Rules: DSH dsh-agent-instructions defaults",
+  systemMechanismTitle: "Understand how DSH assembles instructions before editing",
+  systemMechanismSubtitle: "You are editing workspace instruction files here, not the core system prompt.",
+  systemLayerCore: "Core system prompt",
+  systemLayerCoreBadge: "Read-only",
+  systemLayerCoreDesc: "Assembled per step from @deepseek-ai/dsh-system-prompt and mounted plugins/config. It is not a single editable file; this page explains it only.",
+  systemLayerGlobal: "User-global instructions",
+  systemLayerGlobalBadge: "Editable",
+  systemLayerGlobalDesc: "Applies to every project; only AGENTS.md is read, with no local overlays.",
+  systemLayerProject: "Project instructions",
+  systemLayerProjectBadge: "Editable",
+  systemLayerProjectDesc: "Read at every directory from the .git project root down to the session working directory (falls back to cwd without .git); more specific files take precedence.",
+  systemMechanismInjectionLabel: "Injection",
+  systemMechanismInjection: "Delivered as one durable user-role <system-reminder> message on the first request — not a system-prompt section, and it does not override system, developer, or direct user instructions.",
+  systemMechanismTimingLabel: "When it loads",
+  systemMechanismTiming: "Loaded on the first request, then refreshed by successful read/write/edit touches or resume — there is no file watcher. Use a new session or reload after editing.",
+  systemMechanismDedupeLabel: "Dedupe",
+  systemMechanismDedupe: "Within a candidate group, files with identical trimmed content render only the first one.",
+  systemMechanismBudgetLabel: "Budget",
+  systemMechanismBudget: "The user-global and project chains each default to 65,536 bytes; one source file defaults to 1 MiB. When over budget, broader files are dropped first (profile config may override).",
+  systemScopeSection: "Project and working directory",
+  systemProjectLabel: "Project",
+  systemNoProjectOption: "No projects found",
+  systemWorkingDirLabel: "Working directory (end of chain)",
+  systemProjectRootLabel: "Project root",
+  systemSessionsCount: "{n} sessions",
+  systemEffectiveFiles: "effective files",
+  systemExistingFiles: "existing files",
+  systemDuplicateFiles: "duplicate / not rendered",
+  systemFileChainKicker: "LOAD ORDER",
+  systemFileChain: "Instruction file chain",
+  systemOrderLabel: "Order",
+  systemBudgetGlobal: "User-global chain",
+  systemBudgetProject: "Project chain",
+  systemBudgetNote: "Estimated against DSH default budgets; a profile may override them. Broader files are dropped first when over budget.",
+  systemBudgetOver: "Over the default budget; DSH will drop broader files first",
+  systemGlobalHint: "All projects",
+  systemProjectHint: "Root → cwd",
+  systemNoProject: "No project directories found yet",
+  systemNoProjectHint: "Sessions with a working directory appear here; without .git, the project root falls back to the working directory.",
+  systemRootBadge: "Root",
+  systemCwdBadge: "Current",
+  systemFileMissing: "Not created",
+  systemFileExists: "Exists",
+  systemFileReadonly: "Read-only",
+  systemDuplicateBadge: "Duplicate, not rendered",
+  systemOrder: "Order",
+  systemScopeGlobal: "User global",
+  systemScopeProject: "Project",
+  systemEditorTitle: "Edit instruction file",
+  systemSelectFileTitle: "Choose a file on the left",
+  systemSelectFileHint: "Select a user-global or project instruction file to inspect, edit, or create.",
+  systemEditorWarning: "Editing writes directly to disk. Before saving, the impact is explained and confirmation is required. Changes usually apply to later sessions or after reloading.",
+  systemEditorAria: "Edit {path}",
+  systemEditorPlaceholder: "Write the instruction file content here (Markdown).",
+  systemEditorMissingHint: "This file does not exist yet. Fill it in and save; it will apply the next time DSH loads its instruction chain.",
+  systemEditorDuplicateWarning: "This content is identical to {path}, so DSH renders only the earlier file. You can still edit this file; it takes effect on its own only once content differs.",
+  systemEditorDisabledSymlink: "This is a symlink; editing is disabled in the plugin to avoid rewriting its target.",
+  systemEditorDisabledTooLarge: "This file exceeds the 1 MiB per-file limit, so DSH will not load it and it cannot be edited here.",
+  systemEditorDisabledNotFile: "The target is not a regular file (it may be a directory) and cannot be edited.",
+  systemEditorDisabledBinary: "This file appears to be binary and cannot be edited here.",
+  systemEditorDisabledReadError: "This file could not be read (permission or I/O error).",
+  systemEditorReadonly: "This file is read-only here.",
+  systemEditorUnsaved: "Unsaved changes",
+  systemEditorSaved: "Saved",
+  systemEditorNew: "Not created yet",
+  systemEditorByteCount: "{bytes} / {limit}",
+  systemEditorLimitExceeded: "Exceeds the {limit} source-file limit",
+  systemEditorBudgetWarning: "This chain may exceed the default budget; DSH drops broader files first.",
+  systemEditorSave: "Save changes",
+  systemEditorCreate: "Create file",
+  systemEditorReset: "Reset",
+  systemEditorDelete: "Delete file",
+  systemSaving: "Working…",
+  systemEditorErrorTitle: "Save or delete failed",
+  systemEditorConflictHint: "The file was changed or removed by another program, so the save was canceled. Click Reload file to get the latest version before editing.",
+  systemEditorReloadFile: "Reload file",
+  systemEmptyNewError: "A new file cannot be empty.",
+  systemNoticeSaved: "File saved. New sessions or a reload will use the new content.",
+  systemNoticeCreated: "File created. New sessions or a reload will use the new content.",
+  systemNoticeDeleted: "File deleted. Its instructions will be removed on later loads.",
+  systemConfirmSaveTitle: "Save changes to this instruction file?",
+  systemConfirmCreateTitle: "Create this instruction file?",
+  systemConfirmDeleteTitle: "Delete this instruction file?",
+  systemConfirmDiscardTitle: "Discard unsaved changes?",
+  systemConfirmSaveIntro: "Saving rewrites the file on disk immediately. Confirm the content and impact are what you intend.",
+  systemConfirmCreateIntro: "Saving creates the file and writes its content. Confirm the path and impact.",
+  systemConfirmDeleteIntro: "This removes the file from disk with no automatic backup or undo from this plugin.",
+  systemConfirmDiscardBody: "Your current edits are not saved.",
+  systemConfirmDiscardHint: "Switching now will discard those edits.",
+  systemConfirmKeepEditing: "Keep editing",
+  systemConfirmDiscardButton: "Discard changes",
+  systemConfirmActionCreate: "Create file",
+  systemConfirmActionOverwrite: "Overwrite",
+  systemConfirmActionDelete: "Delete file",
+  systemConfirmScope: "Scope of impact",
+  systemConfirmImpactGlobalDsh: "User global (~/.dsh): affects all later projects/sessions that use this DSH home.",
+  systemConfirmImpactGlobalAgents: "Shared user global (~/.agents): affects every project/session that reads the shared agents home.",
+  systemConfirmImpactProject: "Only project {dir} and directories beneath it: new sessions starting/opening there will see it when loading their chain; more specific files take precedence.",
+  systemConfirmRiskInstruction: "The content is provided to the model as workspace instructions and may change later answers, tool use, and execution.",
+  systemConfirmRiskTiming: "Sessions that already loaded instructions may not update immediately; a new session, the next file touch, or a reload is usually needed.",
+  systemConfirmRiskVcs: "The file may be read by version control or other tools. Do not put secrets in a committed AGENTS.md; prefer .local files for personal overrides.",
+  systemConfirmRiskDelete: "Instructions from this file are removed from disk and absent from later loads; this plugin cannot undo the deletion.",
+  systemConfirmRiskDeleteFiles: "Make sure it is saved in version control or another backup if you may need it.",
+  systemConfirmRiskCreateDirectory: "The parent directory does not exist; saving will create it as well.",
+  systemConfirmRiskEmpty: "You are saving an empty file, which clears the instructions at this location.",
+  systemConfirmRiskDuplicate: "The content equals an earlier file in the same group; DSH will render only that earlier file until the content differs.",
+  systemConfirmRiskBudget: "After saving, the chain may exceed the default budget and DSH may omit some broader files.",
+  systemConfirmAckSave: "I understand the scope and consequences and want to save.",
+  systemConfirmAckDelete: "I confirm deletion and understand the instructions will no longer load and this plugin cannot undo it.",
+  systemConfirmSaveButton: "Save anyway",
+  systemConfirmCreateButton: "Create file",
+  systemConfirmDeleteButton: "Delete file"
 };
 
 // src/client/index.jsx

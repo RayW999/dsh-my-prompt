@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import http from 'node:http'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import test from 'node:test'
 import { apply, inject, name } from '../index.js'
 import { contentHash } from '../src/host/packs.js'
@@ -884,4 +887,165 @@ test('legacy archive favorites, tags and notes migrate into the unified saved co
   assert.equal(savedAlpha.savedItemId, 'existing')
   const library = await (await fetch(`${base}/library?pageSize=100`)).json()
   assert.equal(library.data.total, 2)
+})
+
+test('host instruction API: validate targets, persist edits, reject stale hashes and delete safely', async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'dsh-my-prompt-http-instr-'))
+  const home = path.join(root, 'home')
+  const dshHome = path.join(home, '.dsh')
+  const agentsHome = path.join(home, '.agents')
+  const project = path.join(root, 'project')
+  const app = path.join(project, 'packages', 'app')
+  await mkdir(path.join(project, '.git'), { recursive: true })
+  await mkdir(app, { recursive: true })
+  await mkdir(dshHome, { recursive: true })
+  await mkdir(agentsHome, { recursive: true })
+  await writeFile(path.join(dshHome, 'AGENTS.md'), '# Global\n')
+  await writeFile(path.join(project, 'AGENTS.md'), '# Root\n')
+  await writeFile(path.join(app, 'AGENTS.md'), '# App\n')
+
+  const previousDshHome = process.env.DSH_HOME
+  const previousAgentsHome = process.env.DSH_AGENTS_HOME
+  process.env.DSH_HOME = dshHome
+  process.env.DSH_AGENTS_HOME = agentsHome
+
+  const header = { id: 'instr-s1', createdAt: 100, cwd: app }
+  const record = { header, live: false, persisted: true }
+  const snapshot = {
+    session: header,
+    inheritedEventCount: 0,
+    events: [{ seq: 1, time: 1000, type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'hello instructions' }] } }],
+  }
+  const sessionQuery = {
+    listSessions: async () => [record],
+    readSession: async () => snapshot,
+  }
+  const storage = makeStorageDomain()
+  const cleanups = []
+  let routeHandler = null
+  const ctx = {
+    logger: { warn() {}, error() {} },
+    sessionQuery,
+    get(service) {
+      if (service === 'storageDomain') return storage.service
+      return undefined
+    },
+    effect(fn) {
+      const value = fn()
+      if (typeof value === 'function') cleanups.push(value)
+    },
+    on() {},
+    webServer: {
+      register(route) {
+        routeHandler = route.handler
+        return () => { routeHandler = null }
+      },
+    },
+  }
+  apply(ctx)
+  assert.ok(routeHandler)
+  const server = http.createServer((req, res) => routeHandler(req, res, { principal: { kind: 'owner' } }))
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve))
+    for (const cleanup of cleanups.reverse()) await cleanup()
+    if (previousDshHome === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = previousDshHome
+    if (previousAgentsHome === undefined) delete process.env.DSH_AGENTS_HOME
+    else process.env.DSH_AGENTS_HOME = previousAgentsHome
+    await rm(root, { recursive: true, force: true })
+  })
+  const base = `http://127.0.0.1:${server.address().port}/dsh-my-prompt/api`
+  async function request(method, pathname, body) {
+    const response = await fetch(`${base}${pathname}`, {
+      method,
+      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    return { status: response.status, body: await response.json() }
+  }
+
+  const state = await request('GET', '/instructions')
+  assert.equal(state.status, 200)
+  assert.equal(state.body.ok, true)
+  assert.equal(state.body.data.selected.root, project)
+  assert.equal(state.body.data.selected.cwd, app)
+  assert.equal(state.body.data.global.files.find(file => file.target.home === 'dsh').content, '# Global\n')
+  assert.equal(state.body.data.global.files.find(file => file.target.home === 'dsh').scope, 'global')
+  assert.equal(state.body.data.global.files.find(file => file.target.home === 'agents').exists, false)
+
+  const target = { scope: 'project', root: project, cwd: app, directory: 'packages/app', fileName: 'AGENTS.local.md' }
+  const created = await request('PUT', '/instructions/file', {
+    target,
+    content: '# App local\nLocal HTTP edit.\n',
+    baseHash: null,
+  })
+  assert.equal(created.status, 200)
+  assert.equal(created.body.data.created, true)
+  assert.equal(created.body.data.displayPath, 'packages/app/AGENTS.local.md')
+  assert.equal(await readFile(path.join(app, 'AGENTS.local.md'), 'utf8'), '# App local\nLocal HTTP edit.\n')
+
+  // The target now exists: creating with a null base hash and saving with a
+  // stale hash are both conflicts and must leave disk untouched.
+  const nullHashConflict = await request('PUT', '/instructions/file', {
+    target,
+    content: 'must not overwrite',
+    baseHash: null,
+  })
+  assert.equal(nullHashConflict.status, 409)
+  assert.equal(nullHashConflict.body.error.code, 'conflict')
+  const staleConflict = await request('PUT', '/instructions/file', {
+    target,
+    content: 'must not overwrite',
+    baseHash: '0'.repeat(64),
+  })
+  assert.equal(staleConflict.status, 409)
+  assert.equal(await readFile(path.join(app, 'AGENTS.local.md'), 'utf8'), '# App local\nLocal HTTP edit.\n')
+
+  const afterCreate = await request('GET', `/instructions?project=${encodeURIComponent(project)}&cwd=${encodeURIComponent(app)}`)
+  const appDir = afterCreate.body.data.selected.chain.find(entry => entry.isCwd)
+  const savedFile = appDir.files.find(file => file.fileName === 'AGENTS.local.md')
+  assert.equal(savedFile.exists, true)
+  assert.equal(savedFile.scope, 'project')
+  assert.equal(savedFile.editable, true)
+  assert.ok(savedFile.effectiveOrder > 0)
+
+  const saved = await request('PUT', '/instructions/file', {
+    target,
+    content: '# App local\nUpdated through the API.\n',
+    baseHash: savedFile.baseHash,
+  })
+  assert.equal(saved.status, 200)
+  assert.equal(saved.body.data.created, false)
+  assert.notEqual(saved.body.data.baseHash, savedFile.baseHash)
+  assert.equal(await readFile(path.join(app, 'AGENTS.local.md'), 'utf8'), '# App local\nUpdated through the API.\n')
+
+  // Only validated files and directories are writable.
+  const invalidFile = await request('PUT', '/instructions/file', {
+    target: { ...target, fileName: 'README.md' },
+    content: 'nope',
+    baseHash: null,
+  })
+  assert.equal(invalidFile.status, 400)
+  assert.equal(invalidFile.body.error.code, 'invalid_file')
+  const invalidDirectory = await request('PUT', '/instructions/file', {
+    target: { ...target, directory: 'packages/elsewhere', fileName: 'AGENTS.md' },
+    content: 'nope',
+    baseHash: null,
+  })
+  assert.equal(invalidDirectory.status, 400)
+  assert.equal(invalidDirectory.body.error.code, 'invalid_target')
+  const wrongMethod = await request('POST', '/instructions/file', { target, content: 'x', baseHash: null })
+  assert.equal(wrongMethod.status, 405)
+
+  const badDelete = await request('DELETE', '/instructions/file', { target, baseHash: '0'.repeat(64) })
+  assert.equal(badDelete.status, 409)
+  assert.equal(await readFile(path.join(app, 'AGENTS.local.md'), 'utf8'), '# App local\nUpdated through the API.\n')
+  const deleted = await request('DELETE', '/instructions/file', { target, baseHash: saved.body.data.baseHash })
+  assert.equal(deleted.status, 200)
+  assert.equal(deleted.body.data.deleted, true)
+  await assert.rejects(() => readFile(path.join(app, 'AGENTS.local.md'), 'utf8'))
+  const missingDelete = await request('DELETE', '/instructions/file', { target, baseHash: saved.body.data.baseHash })
+  assert.equal(missingDelete.status, 404)
+  assert.equal(missingDelete.body.error.code, 'not_found')
 })

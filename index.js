@@ -46,6 +46,12 @@ import {
   pickPackItems,
   sourcePackRef,
 } from './src/host/packs.js'
+import {
+  InstructionError,
+  deleteInstructionFile,
+  getInstructionsState,
+  saveInstructionFile,
+} from './src/host/instructions.js'
 import { OPTIMIZE_MAX_INPUT_CHARS, optimizeDraft } from './src/host/optimize.js'
 
 /** Bundle row id. */
@@ -59,6 +65,7 @@ const API_PREFIX = '/api'
 const MAX_BODY_BYTES = 64 * 1024
 const LIBRARY_MAX_BODY_BYTES = 256 * 1024
 const OPTIMIZE_MAX_BODY_BYTES = 160 * 1024
+const INSTRUCTIONS_MAX_BODY_BYTES = 2 * 1024 * 1024
 const PAGE_SIZE_DEFAULT = 40
 const PAGE_SIZE_MAX = 100
 
@@ -964,6 +971,33 @@ export function apply(ctx) {
         page: url.searchParams.get('page') ?? undefined,
         pageSize: url.searchParams.get('pageSize') ?? undefined,
       }))
+      return
+    }
+    if (sub === '/instructions') {
+      if (method !== 'GET') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      await initPromise
+      const project = (url.searchParams.get('project') ?? '').trim()
+      const cwd = (url.searchParams.get('cwd') ?? '').trim()
+      sendData(res, await getInstructionsState(archive, { project, cwd }))
+      return
+    }
+    if (sub === '/instructions/file') {
+      if (method !== 'PUT' && method !== 'DELETE') {
+        throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      }
+      await initPromise
+      const body = await readJson(req, INSTRUCTIONS_MAX_BODY_BYTES)
+      try {
+        const result = method === 'PUT'
+          ? await saveInstructionFile(body, { archive })
+          : await deleteInstructionFile(body, { archive })
+        sendData(res, result)
+      } catch (error) {
+        if (error instanceof InstructionError) {
+          throw new ApiError(error.code, error.message, error.status)
+        }
+        throw error
+      }
       return
     }
     if (sub.startsWith('/packs/')) {

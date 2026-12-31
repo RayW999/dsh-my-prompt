@@ -2,6 +2,30 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased] — 0.6.0 in development (not published)
+
+> Source in `main` includes the work below, but the version is still `0.5.2`; npm `latest` remains `0.5.2` until an explicitly authorized 0.6.0 release.
+
+### Added
+
+- **System instruction manager (fourth primary tab).** The new **System instructions** tab shows and edits the AGENTS instruction files DSH actually loads. The core system prompt layer is explanation-only: `@deepseek-ai/dsh-system-prompt` assembles sections contributed by DSH packages/plugins, runtime context and config, so it is not offered as a Markdown editor. User-global checks only `$DSH_HOME/AGENTS.md` then `$DSH_AGENTS_HOME/AGENTS.md` (defaults `~/.dsh/AGENTS.md` and `~/.agents/AGENTS.md`). Projects find the nearest ancestor `.git` marker (falling back to cwd) and walk root→cwd checking, per directory, `AGENTS.md` → `CLAUDE.md` → `AGENTS.local.md` → `CLAUDE.local.md`. The page explains the three layers and four facts: injection as one persistent user-role `<system-reminder>` baseline (not a system-prompt section), timing (first request; later successful read/write/edit touches or resume reconciliation; no watcher), trimmed-content dedupe within a candidate group (empty files included; different groups never collapse), and DSH default budgets (65,536 bytes per chain, 1 MiB per source file; profile-overridable).
+- **Editable instruction chain with safe writes.** Users can edit an existing file, create a missing global or project candidate (including creating a missing parent directory), or delete a file; projects and working directories are derived from the current profile archive and can be switched. Each file view includes its absolute/display path, source scope, existence, editability, content, bytes, SHA-256 `baseHash`, duplicate relation, effective order and read-only reason. New host APIs: `GET /instructions?project=&cwd=`, `PUT /instructions/file` (`{ target, content, baseHash }`) and `DELETE /instructions/file` (`{ target, baseHash }`), owner-only on `/dsh-my-prompt/api`.
+- **Explicit risk confirmation for every mutation.** Saving, creating and deleting each open a confirmation dialog that states the target path, scope (global dsh / global agents / specific project directory), consequence list (future answers, tools and execution behavior; timing; version control/other readers; directory creation, empty content, duplicate or budget risk) and requires ticking an acknowledgement checkbox before the submit button enables. Delete uses a stronger danger style and irreversible-action copy. Dirty drafts trigger a keep-editing / discard confirmation before switching file, project, cwd or refreshing. A hash conflict keeps the editor error visible and offers a **Reload file** action that reloads that same file from disk without overwriting it.
+- **Symlink and file-kind safety.** Symlinked instruction files are loaded for read-only display (matching DSH's loader, which follows them) and counted in ordering/dedupe, but host writes and deletes reject them with `not_editable` (409). Directories and other non-regular files, binary files (NUL), unreadable files and files over the source limit are shown as read-only with a reason. New files must have non-empty content; saves and creates are capped at 1 MiB.
+- **Full interface redesign with light/dark theme adaptation.** Replaced the top hero + three-tab card row with a sticky left navigation rail (brand mark, tagline, four icon/description/count entries, local-first card) beside a content stage. New hierarchy for view kicker/title/subtitle, action alignment, buttons (filled primary, secondary, ghost, danger, danger-solid; consistent icon sizes and focus rings), KPI stat cards, frosted sticky search/filter toolbar, cards and pack tiles with hover elevation, empty states, banners, dialogs, toasts and composer popovers. The **System instructions** view adds a three-layer mechanism panel, project/cwd selectors, budget meters, a directory/file tree with duplicate/read-only/missing/order states, and a split editor with persistent warning. All colors derive from DSH `--dsw-alias-*` tokens (plus `color-mix`) for both themes; `prefers-reduced-motion` is respected.
+- **Responsive navigation and motion.** At ≤980px the rail becomes a top horizontal scrollable bar and the system workbench stacks; at ≤620px navigation becomes a 2×2 grid so all four entries remain visible without horizontal overflow; content collapses to one column on narrow screens.
+
+### Changed
+
+- Added third- and fourth-tab labels/descriptions (`System instructions` / `系统提示词`) and ~125 bilingual system-manager strings; `locale` key sets stay in sync in `src/client/locales.js` (check gate now 474 keys / 444 referenced strings).
+- README/README.zh-CN/DETAIL/ROADMAP/AGENTS now document four primary tabs, the system instruction contract, its safety boundaries and the UI/theme constraints. Screenshots and `screenshots.json` updated with the redesigned light/dark UI, the system page and its confirmation dialog.
+
+### Tests
+
+- New `tests/instructions.test.mjs` covers home/env resolution, `.git` root discovery and cwd fallback, project/cwd aggregation, ordering/dedupe/effective order, safe create/update/delete, stale/missing hash conflicts, invalid target rejection, size limits, symlink read-only display plus non-editable/non-deletable behavior, and empty-file dedupe.
+- New host HTTP integration coverage verifies `/instructions`, create/update/delete persistence, 409 conflicts without disk overwrite, invalid file/directory rejection, wrong method handling and 404 after deletion.
+- Local browser harness (gitignored) gained an isolated instruction fixture, `/instructions` + `/instructions/file` test routes, wide/narrow and dark theme previews, and an end-to-end smoke covering the built-in duplicate state, edit/save confirmation gating, dirty discard, create/delete, concurrent-edit conflict + reload, project/cwd switching, reload persistence and 390px overflow checks. All existing browser smokes were updated for four tabs and pass.
+
 ## [0.5.2] - 2026-12-31
 
 ### Added

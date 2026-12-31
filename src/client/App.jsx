@@ -6,16 +6,19 @@ import {
   EyeOffIcon,
   FolderIcon,
   InboxIcon,
+  LayersIcon,
   LibraryIcon,
   MergeIcon,
   RefreshIcon,
   SearchIcon,
+  ShieldIcon,
   SparkIcon,
   XIcon,
 } from './Icons.jsx'
 import { HiddenManager } from './HiddenManager.jsx'
 import { LibraryApp } from './LibraryApp.jsx'
 import { PromptCard } from './PromptCard.jsx'
+import { SystemPrompts } from './SystemPrompts.jsx'
 import { apiExport, apiGetState, apiHiddenSession, apiLibraryFromPrompt, apiRefresh, apiUpdateAnnotation } from './api.js'
 import { CSS } from './styles.js'
 import {
@@ -87,6 +90,7 @@ export function App({ t, openSession, initialView = 'library' }) {
   const [view, setView] = useState(initialView)
   const [libraryCount, setLibraryCount] = useState(null)
   const [packCount, setPackCount] = useState(null)
+  const [systemCount, setSystemCount] = useState(null)
 
   const searchRef = useRef(null)
   const requestSeq = useRef(0)
@@ -370,104 +374,136 @@ export function App({ t, openSession, initialView = 'library' }) {
     <div className="mp-page">
       <style>{CSS}</style>
       <div className="mp-shell">
-        <header className="mp-hero">
-          <div className="mp-hero-main">
-            <div className="mp-hero-icon" aria-hidden="true"><SparkIcon size={26} /></div>
-            <div className="mp-hero-copy">
-              <h1 className="mp-title">{t('title')}</h1>
-              <p className="mp-subtitle">{t('workspaceSubtitle')}</p>
-            </div>
-          </div>
-          {view === 'archive' ? (
-          <div className="mp-hero-actions">
-            <button
-              type="button"
-              className="mp-btn mp-btn-ghost"
-              onClick={handleRefresh}
-              disabled={refreshing}
-              title={t('refresh')}
-            >
-              <RefreshIcon size={17} className={refreshing ? 'mp-spin' : ''} />
-              <span>{refreshing ? t('refreshing') : t('refresh')}</span>
-            </button>
-            <details className="mp-export">
-              <summary className="mp-btn mp-btn-ghost">
-                <DownloadIcon size={17} />
-                <span>{t('export')}</span>
-              </summary>
-              <div className="mp-export-menu">
-                <button
-                  type="button"
-                  className="mp-export-item"
-                  onClick={event => {
-                    const details = event.currentTarget.closest('details')
-                    if (details) details.open = false
-                    void handleExport('md')
-                  }}
-                >
-                  {t('exportMd')}
-                </button>
-                <button
-                  type="button"
-                  className="mp-export-item"
-                  onClick={event => {
-                    const details = event.currentTarget.closest('details')
-                    if (details) details.open = false
-                    void handleExport('json')
-                  }}
-                >
-                  {t('exportJson')}
-                </button>
+        <div className="mp-app">
+          <aside className="mp-rail">
+            <div className="mp-brand">
+              <div className="mp-brand-mark" aria-hidden="true"><SparkIcon size={25} /></div>
+              <div className="mp-brand-copy">
+                <div className="mp-brand-name">{t('title')}</div>
+                <div className="mp-brand-tag">{t('brandTagline')}</div>
               </div>
-            </details>
-          </div>
-          ) : null}
-        </header>
+            </div>
 
-        <div className="mp-tabs" role="tablist" aria-label={t('workspaceTabsAria')}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'library'}
-            className={`mp-tab${view === 'library' ? ' is-active' : ''}`}
-            onClick={() => setView('library')}
-          >
-            <span className="mp-tab-icon" aria-hidden="true"><LibraryIcon size={21} /></span>
-            <span className="mp-tab-copy">
-              <span className="mp-tab-label">{t('libraryTabMine')}</span>
-              <span className="mp-tab-desc">{t('libraryTabMineHint')}</span>
-            </span>
-            {libraryCount !== null ? <span className="mp-tab-count">{libraryCount}</span> : null}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'archive'}
-            className={`mp-tab${view === 'archive' ? ' is-active' : ''}`}
-            onClick={() => setView('archive')}
-          >
-            <span className="mp-tab-icon" aria-hidden="true"><InboxIcon size={21} /></span>
-            <span className="mp-tab-copy">
-              <span className="mp-tab-label">{t('archiveTab')}</span>
-              <span className="mp-tab-desc">{t('archiveTabHint')}</span>
-            </span>
-            {data ? <span className="mp-tab-count">{data.stats.totalPrompts}</span> : null}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'packs'}
-            className={`mp-tab${view === 'packs' ? ' is-active' : ''}`}
-            onClick={() => setView('packs')}
-          >
-            <span className="mp-tab-icon" aria-hidden="true"><SparkIcon size={21} /></span>
-            <span className="mp-tab-copy">
-              <span className="mp-tab-label">{t('libraryTabPacks')}</span>
-              <span className="mp-tab-desc">{t('libraryTabPacksHint')}</span>
-            </span>
-            {packCount !== null ? <span className="mp-tab-count">{packCount}</span> : null}
-          </button>
-        </div>
+            <nav className="mp-tabs" role="tablist" aria-label={t('workspaceTabsAria')}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'library'}
+                className={`mp-tab${view === 'library' ? ' is-active' : ''}`}
+                onClick={() => setView('library')}
+              >
+                <span className="mp-tab-icon" aria-hidden="true"><LibraryIcon size={19} /></span>
+                <span className="mp-tab-copy">
+                  <span className="mp-tab-label">{t('libraryTabMine')}</span>
+                  <span className="mp-tab-desc">{t('libraryTabMineHint')}</span>
+                </span>
+                {libraryCount !== null ? <span className="mp-tab-count">{libraryCount}</span> : null}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'archive'}
+                className={`mp-tab${view === 'archive' ? ' is-active' : ''}`}
+                onClick={() => setView('archive')}
+              >
+                <span className="mp-tab-icon" aria-hidden="true"><InboxIcon size={19} /></span>
+                <span className="mp-tab-copy">
+                  <span className="mp-tab-label">{t('archiveTab')}</span>
+                  <span className="mp-tab-desc">{t('archiveTabHint')}</span>
+                </span>
+                {data ? <span className="mp-tab-count">{data.stats.totalPrompts}</span> : null}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'packs'}
+                className={`mp-tab${view === 'packs' ? ' is-active' : ''}`}
+                onClick={() => setView('packs')}
+              >
+                <span className="mp-tab-icon" aria-hidden="true"><SparkIcon size={19} /></span>
+                <span className="mp-tab-copy">
+                  <span className="mp-tab-label">{t('libraryTabPacks')}</span>
+                  <span className="mp-tab-desc">{t('libraryTabPacksHint')}</span>
+                </span>
+                {packCount !== null ? <span className="mp-tab-count">{packCount}</span> : null}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'system'}
+                className={`mp-tab mp-tab-system${view === 'system' ? ' is-active' : ''}`}
+                onClick={() => setView('system')}
+              >
+                <span className="mp-tab-icon" aria-hidden="true"><LayersIcon size={19} /></span>
+                <span className="mp-tab-copy">
+                  <span className="mp-tab-label">{t('systemTab')}</span>
+                  <span className="mp-tab-desc">{t('systemTabHint')}</span>
+                </span>
+                {systemCount !== null ? <span className="mp-tab-count">{systemCount}</span> : null}
+              </button>
+            </nav>
+
+            <div className="mp-rail-foot">
+              <div className="mp-rail-foot-icon" aria-hidden="true"><ShieldIcon size={17} /></div>
+              <div>
+                <strong>{t('railLocalTitle')}</strong>
+                <span>{t('railLocalHint')}</span>
+              </div>
+            </div>
+          </aside>
+
+          <div className="mp-stage">
+            {view === 'archive' ? (
+              <div className="mp-view-head">
+                <div className="mp-view-title">
+                  <div className="mp-kicker">{t('archiveKicker')}</div>
+                  <h2 className="mp-view-title-main">{t('archiveTab')}</h2>
+                  <p className="mp-view-sub">{t('archiveTabHint')}</p>
+                </div>
+                <div className="mp-hero-actions">
+                  <button
+                    type="button"
+                    className="mp-btn mp-btn-ghost"
+                    onClick={handleRefresh}
+                    disabled={refreshing}
+                    title={t('refresh')}
+                  >
+                    <RefreshIcon size={17} className={refreshing ? 'mp-spin' : ''} />
+                    <span>{refreshing ? t('refreshing') : t('refresh')}</span>
+                  </button>
+                  <details className="mp-export">
+                    <summary className="mp-btn mp-btn-ghost">
+                      <DownloadIcon size={17} />
+                      <span>{t('export')}</span>
+                    </summary>
+                    <div className="mp-export-menu">
+                      <button
+                        type="button"
+                        className="mp-export-item"
+                        onClick={event => {
+                          const details = event.currentTarget.closest('details')
+                          if (details) details.open = false
+                          void handleExport('md')
+                        }}
+                      >
+                        {t('exportMd')}
+                      </button>
+                      <button
+                        type="button"
+                        className="mp-export-item"
+                        onClick={event => {
+                          const details = event.currentTarget.closest('details')
+                          if (details) details.open = false
+                          void handleExport('json')
+                        }}
+                      >
+                        {t('exportJson')}
+                      </button>
+                    </div>
+                  </details>
+                </div>
+              </div>
+            ) : null}
 
         {view === 'archive' ? (
           <>
@@ -738,6 +774,8 @@ export function App({ t, openSession, initialView = 'library' }) {
           </main>
         </div>
           </>
+        ) : view === 'system' ? (
+          <SystemPrompts t={t} onCountChange={setSystemCount} />
         ) : (
           <LibraryApp
             t={t}
@@ -750,8 +788,16 @@ export function App({ t, openSession, initialView = 'library' }) {
         )}
 
         <footer className="mp-footer">
-          {view === 'archive' ? t('archiveFooter') : view === 'packs' ? t('packsFooter') : t('libraryFooter')}
+          {view === 'archive'
+            ? t('archiveFooter')
+            : view === 'packs'
+              ? t('packsFooter')
+              : view === 'system'
+                ? t('systemFooter')
+                : t('libraryFooter')}
         </footer>
+          </div>
+        </div>
       </div>
 
       {toast ? (

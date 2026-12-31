@@ -227,6 +227,35 @@ export function UploadIcon(props) {
   )
 }
 
+export function LayersIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="m12 3.5 8.5 4.4L12 12.3 3.5 7.9 12 3.5Z" />
+      <path d="m4.5 12 7.5 3.9 7.5-3.9" />
+      <path d="m4.5 16.1 7.5 3.9 7.5-3.9" />
+    </Svg>
+  )
+}
+
+export function FileTextIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M6 3.5h7l4.5 4.5v12.5H6a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 6 3.5Z" />
+      <path d="M13 3.5V8h4.5" />
+      <path d="M8.5 12h7M8.5 15.5h7M8.5 19h4" />
+    </Svg>
+  )
+}
+
+export function ShieldIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M12 3.2 19 6v5.7c0 4.2-2.7 7.4-7 9.1-4.3-1.7-7-4.9-7-9.1V6l7-2.8Z" />
+      <path d="m8.6 12.2 2.2 2.2 4.6-4.8" />
+    </Svg>
+  )
+}
+
 /** Sidebar icon: a small notebook with a bookmark-like spine. */
 export function LibraryIcon({ size = 22 }) {
   return (

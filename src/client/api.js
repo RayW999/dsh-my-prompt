@@ -155,6 +155,30 @@ export async function apiSearchPacks(q, page = 1, pageSize = 30, signal) {
   return requestJson(`${API}/packs/search?${params.toString()}`, { signal })
 }
 
+export async function apiGetInstructions(filters = {}, signal) {
+  const params = new URLSearchParams()
+  if (filters.project) params.set('project', filters.project)
+  if (filters.cwd) params.set('cwd', filters.cwd)
+  const query = params.toString()
+  return requestJson(`${API}/instructions${query ? `?${query}` : ''}`, { signal })
+}
+
+export async function apiSaveInstruction(payload) {
+  return requestJson(`${API}/instructions/file`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function apiDeleteInstruction(payload) {
+  return requestJson(`${API}/instructions/file`, {
+    method: 'DELETE',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
 export async function apiGetPack(id, filters = {}) {
   const params = new URLSearchParams()
   if (filters.q) params.set('q', filters.q)

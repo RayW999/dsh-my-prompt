@@ -334,7 +334,13 @@ export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession, onC
     <div className="mp-library-view">
       {view === 'library' ? (
         <>
-          <div className="mp-library-actions">
+          <div className="mp-view-head mp-library-head">
+            <div className="mp-view-title">
+              <div className="mp-kicker">{t('libraryKicker')}</div>
+              <h2 className="mp-view-title-main">{t('libraryTabMine')}</h2>
+              <p className="mp-view-sub">{t('libraryViewSubtitle')}</p>
+            </div>
+            <div className="mp-library-actions">
             <button
               type="button"
               className="mp-btn mp-btn-ghost"
@@ -402,6 +408,7 @@ export function LibraryApp({ t, view = 'library', onNavigate, onOpenSession, onC
               aria-label={t('libraryImport')}
               onChange={handleImportFile}
             />
+            </div>
           </div>
         <section className="mp-stats mp-stats-4" aria-label={t('libraryTitle')}>
           <div className="mp-stat">
