@@ -1,6 +1,6 @@
 # 发布与社区收录检查清单
 
-最近更新：2026-12-31 11:46 +08:00。版本 `0.5.1`（待发布，待推送后补登 npm 与各渠道状态），DSH `0.3.0-rc.4`，Node 24 / npm 11。
+最近更新：2026-12-31 11:51 +08:00。版本 `0.5.1`（npm `latest`；DSH 市场目录仍为 `0.5.0`，等待上游每日 npm 探测），DSH `0.3.0-rc.4`，Node 24 / npm 11。
 功能边界见 [AGENTS.md](../AGENTS.md)，路线见 [ROADMAP.md](../ROADMAP.md)。
 每次发版的渠道责任、时序与验收门禁见 [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)；发布后用 `npm run release:status` 核对，全渠道更新完成以 `npm run release:status -- --strict` 退出 0 为准。
 
@@ -10,9 +10,13 @@
 - **优化器实质升级**：改写提示词从“提示词整理师”变为“提示词整理师 + 升级师”，默认不能只做同义改写、换词或调格式；要把草稿升级为可直接执行的提示词，按任务需要补全目标/交付物、输入与上下文、步骤或方法、约束优先级、输出格式、歧义或信息不足时的处理、验收与自检；同时保留原语言、事实、意图与范围，禁止编造具体事实/数据/来源/文件/API/版本号。审稿提示词改为“升级式审稿”：若第一版只是润色则必须补足执行要素，若已完整则只做必要修改，不把内容压回原稿。改写说明、自审修订、验收各上限为 4 条。保留“更精简 / 更具体 / 强化验收”三个方向的首轮引导。
 - **结果优先面板**：输入区原位面板最前直接显示完整“优化后的提示词”（显示 +新增/−删除行数）；逐轮差异、优化说明（改写说明、自审修订、验收标准）和原始草稿默认折叠，点击摘要才展开；副标题同步改为升级为可执行提示词的叙述。
 - **自动门禁**（2026-12-31 本地）：`npm run build`（client.js 278,889 bytes）、`npm run check`（26 files / 325 keys / 302 refs）、`node --test --test-isolation=none tests/*.test.mjs`（68/68），10 个合成数据 UI 烟测通过（含优化器结果优先/默认折叠、第二轮方向、替换草稿、保存到我的提示词，以及搜索/范围/合并重复/收藏/选择器/屏蔽/提示词包回归）；`assets/screenshots/optimize-preview.png` 与 `optimize-rounds.png` 已用新面板重新生成。
-- **npm 自动发布**：待推送发布提交后补登 CI run、发布时间、tarball 与解包验证结果。
-- **GitHub Release**：待 npm 发布成功后创建 `v0.5.1` 并补登目标提交与链接。
-- **市场**：待发布后用 `npm run release:status` 核对 npm 镜像、awesome 目录、`dsh-plugin-catalog`、本机缓存与 GitHub 三项；如上游每日 npm 探测尚未刷新到 0.5.1，按实际状态记录等待项，不以 npm 成功替代市场状态。
+- **npm 自动发布**：提交 `1db8143 release: 0.5.1 optimizer upgrade and result-first panel` 推送到 `main` 后，[Release run #16](https://github.com/RayW999/dsh-my-prompt/actions/runs/52896313741) 通过 OIDC trusted publishing 自动发布并 success（Rebuild / Ensure bundle / Check / Test / Publish to npm / Wait for registry / Verify market directory presence 全部 success）；`latest=0.5.1` 于 **2026-12-31T03:49:36.675Z**（北京时间 2026-12-31 11:49:36）生效，带 SLSA provenance attestation。
+  - Tarball：`https://registry.npmjs.org/dsh-my-prompt/-/dsh-my-prompt-0.5.1.tgz`（74 files；pack 5,484,795 bytes；unpacked 9,914,908 bytes；shasum `1d9e6a11788b0be2211ff1d16e5b06a9ce78ffc7`；integrity `sha512-kYSuDzYVcsDjHTn3kCFDL1nlqfmGsCsk8U7hQ95TSkmXDWJFaMcHic2PSQcPGYkC5o0GmomCDQ7x5T9ASKZ/SQ==`）。
+  - 下载解包验证：包内 `package.json` 为 `0.5.1`；`node scripts/check.mjs` 通过（26 files / 325 locale keys / 302 refs / client 278,889 bytes）；`node --test --test-isolation=none tests/*.test.mjs` **68/68 通过**。
+- **GitHub 版本与功能叙述**：创建 [GitHub Release v0.5.1](https://github.com/RayW999/dsh-my-prompt/releases/tag/v0.5.1)（2026-12-31T03:50:29Z 发布并成为最新版；tag `v0.5.1` 指向发布提交 `1db8143a762a1e164de418adbf72d41a220d2108`，notes 写优化器实质升级、结果优先面板、显式安装命令与验证链接）。GitHub main 上两份 README 已切到 `0.5.1` 并新增 0.5.1 状态条目；优化器功能叙述、使用速览、截图与 `screenshots.json` 已在发布前的 `5aa1cd7` 更新，并包含在本次发布中。仓库 About description/topics 已覆盖当前功能（0.5.0 期间更新，本次核对仍匹配，无需改动）。`release:status` 的 `githubRepository` / `githubReadmes` / `githubRelease` 均为 OK。
+- **市场（发布后核对 2026-12-31T03:50:35Z）**：`npm run release:status` 退出 0（npm 发布门禁），`npmRegistry` 0.5.1 OK、`npmMirror` 0.5.1 OK、`awesomeListing` 已收录 OK；GitHub 三项 OK。
+  - `awesomeCatalog` 目录条目仍为 `0.5.0`（catalog updated 2026-12-30）；`npmCatalog` `dsh-plugin-catalog@2026.1230.43595` 也仍为 `0.5.0`；本机缓存为 `0.5.0`（fetched 2026-12-30T18:47:32.535Z，仅供参考，不手改）。0.5.0 已被上游每日 npm 探测收录（此前 issue #27083 的 0.4.2 滞后已解决）；本次 0.5.1 于 03:49:36Z 发布，晚于当前探测缓存，upstream 普通 push 构建不会重新探测 npm，需等下一次每日探测（每日约 02:23 UTC 起，北京时间约 10:23；预计 2027-01-01 起可更新，实际以上游运行为准）。因此**当前不可宣称 DSH 内置市场已更新到 0.5.1**，`--strict` 尚未通过；不手改目录/缓存，也不重复开 issue 或要求 dispatch。
+  - SkillPie：`skillpie.cn/api/plugins/index.json` 仍不含本插件（PR #8 已关闭未合并），属 inactive channel，N/A。
 
 ## 0.5.0（2026-12-27，检索与整理增强前三段）
 
