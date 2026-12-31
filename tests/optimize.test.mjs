@@ -42,6 +42,23 @@ test('parses our JSON reply, code fences and review notes', () => {
   assert.match(CRITIQUE_SYSTEM_PROMPT, /提示词审稿人/)
 })
 
+test('optimizer prompts require a substantive upgrade and cap explanatory notes', () => {
+  assert.match(OPTIMIZE_SYSTEM_PROMPT, /提示词升级师/)
+  assert.match(OPTIMIZE_SYSTEM_PROMPT, /默认不能只做同义改写、换词或调格式/)
+  assert.match(OPTIMIZE_SYSTEM_PROMPT, /可执行/)
+  assert.match(OPTIMIZE_SYSTEM_PROMPT, /最多 4 条/)
+  assert.match(CRITIQUE_SYSTEM_PROMPT, /升级式审稿/)
+  assert.match(CRITIQUE_SYSTEM_PROMPT, /明显强于原稿/)
+  assert.match(CRITIQUE_SYSTEM_PROMPT, /最多 4 条/)
+  const parsed = parseOptimizeResponse(JSON.stringify({
+    prompt: '完整提示词',
+    rewrite_notes: ['1', '2', '3', '4', '5', '6'],
+    acceptance: ['a', 'b', 'c', 'd', 'e'],
+  }))
+  assert.deepEqual(parsed.changes, ['1', '2', '3', '4'])
+  assert.equal(parsed.acceptance.length, 4)
+})
+
 test('resolves the composer model, session route and default route in order', () => {
   const session = { requestHeader: () => ({ config: { provider: 'session-p', model: 'session-m' } }) }
   const ctx = {

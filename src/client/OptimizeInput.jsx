@@ -174,6 +174,7 @@ export function OptimizeComposerPanel({ matched, inputActions, closePanel, t: tr
   const activeChanges = Array.isArray(active?.changes) ? active.changes : []
   const activeCritique = Array.isArray(active?.critique) ? active.critique : []
   const activeAcceptance = Array.isArray(active?.acceptance) ? active.acceptance : []
+  const totalNotes = activeChanges.length + activeCritique.length + activeAcceptance.length
 
   return (
     <div className="mp-opt-inline" role="region" aria-label={t('optimizeTitle')}>
@@ -255,71 +256,83 @@ export function OptimizeComposerPanel({ matched, inputActions, closePanel, t: tr
 
           {active ? (
             <>
-              <details className="mp-opt-original">
-                <summary>{t('optimizeOriginal')}</summary>
-                <pre className="mp-opt-text">{state.source}</pre>
-              </details>
-
-              <section className="mp-opt-diff" aria-label={t('optimizeDiffAria')}>
-                <div className="mp-opt-diff-head">
-                  <h3 className="mp-opt-label">
-                    {activeIndex === 0 ? t('optimizeDiffOriginal') : t('optimizeDiffPrevious')}
-                  </h3>
+              <section className="mp-opt-result-panel" aria-label={t('optimizeResult')}>
+                <div className="mp-opt-result-head">
+                  <h3 className="mp-opt-label">{t('optimizeResult')}</h3>
                   <span className="mp-opt-diff-stats">+{added} −{removed}</span>
                 </div>
-                {hasDiff ? (
-                  <div className="mp-opt-diff-body">
-                    {diff.map((line, index) => (
-                      <div key={`${index}-${line.type}`} className={`mp-opt-diff-line is-${line.type}`}>
-                        <span className="mp-opt-diff-sign" aria-hidden="true">{line.type === 'add' ? '+' : line.type === 'del' ? '−' : ' '}</span>
-                        <span>{line.text === '' ? ' ' : line.text}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : <div className="mp-opt-no-diff">{t('optimizeNoDiff')}</div>}
+                <pre className="mp-opt-text mp-opt-result-text">{active.optimizedText}</pre>
               </section>
 
-              <details className="mp-opt-result-details">
-                <summary>{t('optimizeResult')}</summary>
-                <pre className="mp-opt-text">{active.optimizedText}</pre>
+              <details className="mp-opt-more mp-opt-diff-details">
+                <summary>
+                  {t('optimizeShowDiff').replace('{added}', String(added)).replace('{removed}', String(removed))}
+                </summary>
+                <section className="mp-opt-diff" aria-label={t('optimizeDiffAria')}>
+                  <div className="mp-opt-diff-head">
+                    <h3 className="mp-opt-label">
+                      {activeIndex === 0 ? t('optimizeDiffOriginal') : t('optimizeDiffPrevious')}
+                    </h3>
+                    <span className="mp-opt-diff-stats">+{added} −{removed}</span>
+                  </div>
+                  {hasDiff ? (
+                    <div className="mp-opt-diff-body">
+                      {diff.map((line, index) => (
+                        <div key={`${index}-${line.type}`} className={`mp-opt-diff-line is-${line.type}`}>
+                          <span className="mp-opt-diff-sign" aria-hidden="true">{line.type === 'add' ? '+' : line.type === 'del' ? '−' : ' '}</span>
+                          <span>{line.text === '' ? ' ' : line.text}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <div className="mp-opt-no-diff">{t('optimizeNoDiff')}</div>}
+                </section>
+              </details>
+
+              {totalNotes > 0 ? (
+                <details className="mp-opt-more mp-opt-notes-details">
+                  <summary>{t('optimizeNotesDetails').replace('{n}', String(totalNotes))}</summary>
+                  <div className="mp-opt-notes-grid">
+                    {activeChanges.length > 0 ? (
+                      <section className="mp-opt-notes">
+                        <h3 className="mp-opt-label">{t('optimizeRewriteChanges')}</h3>
+                        <ul className="mp-opt-list">
+                          {activeChanges.map((change, index) => <li key={`${index}-${change}`}>{change}</li>)}
+                        </ul>
+                      </section>
+                    ) : null}
+                    {activeCritique.length > 0 ? (
+                      <section className="mp-opt-notes">
+                        <h3 className="mp-opt-label">{t('optimizeSelfReview')}</h3>
+                        <ul className="mp-opt-list">
+                          {activeCritique.map((change, index) => <li key={`${index}-${change}`}>{change}</li>)}
+                        </ul>
+                      </section>
+                    ) : null}
+                  </div>
+                  {activeAcceptance.length > 0 ? (
+                    <section className="mp-opt-notes">
+                      <h3 className="mp-opt-label">{t('optimizeAcceptance')}</h3>
+                      <ul className="mp-opt-list">
+                        {activeAcceptance.map((criterion, index) => (
+                          <li key={`${index}-${criterion.text}`}>
+                            {criterion.text}
+                            {criterion.command ? <code className="mp-opt-command">{criterion.command}</code> : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null}
+                </details>
+              ) : null}
+
+              <details className="mp-opt-more mp-opt-original">
+                <summary>{t('optimizeOriginal')}</summary>
+                <pre className="mp-opt-text">{state.source}</pre>
               </details>
 
               <div className="mp-opt-meta">
                 <span>{t('optimizeModel')}: {active.provider}/{active.model}</span>
               </div>
-
-              <div className="mp-opt-notes-grid">
-                {activeChanges.length > 0 ? (
-                  <section className="mp-opt-notes">
-                    <h3 className="mp-opt-label">{t('optimizeRewriteChanges')}</h3>
-                    <ul className="mp-opt-list">
-                      {activeChanges.map((change, index) => <li key={`${index}-${change}`}>{change}</li>)}
-                    </ul>
-                  </section>
-                ) : null}
-                {activeCritique.length > 0 ? (
-                  <section className="mp-opt-notes">
-                    <h3 className="mp-opt-label">{t('optimizeSelfReview')}</h3>
-                    <ul className="mp-opt-list">
-                      {activeCritique.map((change, index) => <li key={`${index}-${change}`}>{change}</li>)}
-                    </ul>
-                  </section>
-                ) : null}
-              </div>
-
-              {activeAcceptance.length > 0 ? (
-                <section className="mp-opt-notes">
-                  <h3 className="mp-opt-label">{t('optimizeAcceptance')}</h3>
-                  <ul className="mp-opt-list">
-                    {activeAcceptance.map((criterion, index) => (
-                      <li key={`${index}-${criterion.text}`}>
-                        {criterion.text}
-                        {criterion.command ? <code className="mp-opt-command">{criterion.command}</code> : null}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
 
             </>
           ) : null}

@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+### Changed
+
+- **Prompt optimizer now targets a substantive, executable upgrade instead of light copyediting.** Both model prompts explicitly reject synonym swaps or format-only edits: the rewrite must make the goal/deliverable, inputs, steps or method, constraints, output format, ambiguity handling and acceptance/self-checks explicit as relevant, while preserving the draft's language, facts, intent and scope and never inventing concrete facts, data, sources, files/APIs or numbers. The reviewer must upgrade a merely polished first draft rather than pulling it back toward the original, and only keep edits that add real execution value. Explanations are capped at 4 rewrite notes, 4 self-review notes and 4 acceptance items.
+- **Result-first optimizer panel.** The composer panel now shows the complete optimized prompt prominently first. The line-level diff, optimization notes (rewrite notes, self-review notes, acceptance criteria) and the original draft are moved into collapsed details (diff summary shows +added/−removed counts), so the usable prompt is no longer hidden behind a list of explanations.
+
 ## [0.5.0] - 2026-12-27
 
 ### Added
