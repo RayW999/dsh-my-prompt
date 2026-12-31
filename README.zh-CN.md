@@ -55,7 +55,7 @@
 
 ## 安装
 
-> 当前版本 `0.5.0`（已发布到 npm，最新为 `0.5.0`），在 Windows 上针对 DSH `0.3.0-rc.4` 开发和验证。代码仓库：[RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt)。已发布到 npm：[`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt)（0.5.0）。
+> 当前版本 `0.5.1`（已发布到 npm，最新为 `0.5.1`），在 Windows 上针对 DSH `0.3.0-rc.4` 开发和验证。代码仓库：[RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt)。已发布到 npm：[`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt)（0.5.1）。
 
 ### 从 npm 安装
 
@@ -68,7 +68,7 @@ dsh plugin --profile desktop add dsh-my-prompt
 也可以在 DSH 的插件管理器里安装。如果刚发布的版本还没被选到（pnpm 会忽略发布未满 24 小时的版本），请指定版本号：
 
 ```sh
-dsh plugin --profile desktop add dsh-my-prompt@0.5.0
+dsh plugin --profile desktop add dsh-my-prompt@0.5.1
 ```
 
 ### 从本地目录安装
@@ -149,6 +149,7 @@ tests/                       node:test 单元测试和 HTTP 集成测试
 
 ## 状态和后续计划
 
+- `0.5.1`：提示词优化器升级与结果优先面板——改写与审稿提示词要求实质升级为可执行提示词（目标/交付物、输入、步骤或方法、约束、输出格式、歧义处理、验收与自检），不能只做同义改写或换格式，同时保留事实、意图与范围；改写说明、自审修订和验收各最多 4 条；输入区面板首先展示完整的优化后提示词，逐轮差异、优化说明和原始草稿默认折叠。已发布到 npm，并从发布 tarball 解包验证。
 - `0.5.0`：检索与整理升级——完整查询语法（排除词、引号短语、标签/会话/本地日期范围）、我的提示词与输入框选择器的搜索范围（全部 / 原文 / 备注 / 标签）、历史“合并重复”视图（跨会话折叠规范化相同正文，保留全部出现位置和逐处精确复制/打开会话）。已附带 provenance 发布到 npm，并从发布 tarball 解包验证。
 - `0.4.2`：优化器每阶段输出预算 8192 tokens、HTTP 超时 180 秒，修复长草稿截断。
 - `0.4.1`：推理模型以 `max-tokens` 结束但完整返回 JSON 时也能接受优化结果。
