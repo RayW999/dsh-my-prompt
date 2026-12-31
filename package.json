@@ -1,7 +1,7 @@
 {
   "name": "dsh-my-prompt",
   "version": "0.5.1",
-  "description": "A local prompt workspace for DeepSeek Harness: query-syntax history search with search scopes, duplicate-prompt merging, one saved collection for history and open-source Chinese prompt packs, exact copy, export and composer prompt optimization.",
+  "description": "A local prompt workspace for DeepSeek Harness: query-syntax history search with search scopes, duplicate-prompt merging, one saved collection, a scenario-organized Chinese prompt library with composer picker, exact copy, export and prompt optimization.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -21,6 +21,8 @@
     "prompts",
     "prompt-library",
     "prompt-packs",
+    "prompt-library",
+    "prompt-scenarios",
     "prompt-optimizer",
     "search",
     "prompt-deduplication"
@@ -71,6 +73,7 @@
     "build": "node scripts/build-client.mjs",
     "test": "node --test tests/*.test.mjs",
     "check": "node scripts/check.mjs",
+    "check:packs": "node scripts/audit-packs.mjs",
     "release:status": "node scripts/release-status.mjs"
   },
   "devDependencies": {

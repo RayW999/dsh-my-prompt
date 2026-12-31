@@ -40,6 +40,7 @@ import {
   decorateLibraryItem,
   loadPacksFromDirectory,
   packDetail,
+  packSearch,
   packSummaries,
   pickPackItems,
   sourcePackRef,
@@ -951,6 +952,17 @@ export function apply(ctx) {
       if (method !== 'GET') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
       await initPromise
       sendData(res, { packs: packSummaries(packs) })
+      return
+    }
+    if (sub === '/packs/search') {
+      if (method !== 'GET') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
+      await initPromise
+      const q = (url.searchParams.get('q') ?? '').slice(0, 1000)
+      sendData(res, packSearch(packs, {
+        q,
+        page: url.searchParams.get('page') ?? undefined,
+        pageSize: url.searchParams.get('pageSize') ?? undefined,
+      }))
       return
     }
     if (sub.startsWith('/packs/')) {

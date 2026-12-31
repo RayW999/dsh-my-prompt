@@ -144,6 +144,14 @@ export async function apiGetPacks() {
   return requestJson(`${API}/packs`)
 }
 
+export async function apiSearchPacks(q, page = 1, pageSize = 30, signal) {
+  const params = new URLSearchParams()
+  if (q) params.set('q', q)
+  params.set('page', String(page))
+  params.set('pageSize', String(pageSize))
+  return requestJson(`${API}/packs/search?${params.toString()}`, { signal })
+}
+
 export async function apiGetPack(id, filters = {}) {
   const params = new URLSearchParams()
   if (filters.q) params.set('q', filters.q)

@@ -173,6 +173,29 @@ export function contentHash(item) {
   return createHash('sha256').update(JSON.stringify(payload)).digest('hex')
 }
 
+/** Canonical prompt text for duplicate detection: Unicode, case, spacing and punctuation insensitive. */
+export function promptFingerprint(text) {
+  return String(text ?? '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '')
+}
+
+/**
+ * Exact duplicate prompt texts across a set of packs. Returns every group with
+ * more than one entry; callers decide whether duplicates are a release failure.
+ */
+export function duplicatePromptGroups(packs) {
+  const list = packs instanceof Map ? [...packs.values()] : [...(packs ?? [])]
+  const groups = new Map()
+  for (const pack of list) {
+    for (const item of pack.items) {
+      const fingerprint = promptFingerprint(item.text)
+      if (fingerprint === '') continue
+      if (!groups.has(fingerprint)) groups.set(fingerprint, [])
+      groups.get(fingerprint).push({ packId: pack.id, packName: pack.name, itemId: item.id, title: item.title })
+    }
+  }
+  return [...groups.values()].filter(group => group.length > 1)
+}
+
 export function sourcePackRef(pack, item) {
   return {
     id: pack.id,
@@ -264,6 +287,78 @@ export function packDetail(pack, filters = {}) {
     pageSize,
     hasMore: start + items.length < matched.length,
     ...packFacets(pack),
+  }
+}
+
+function packMatchScore(pack, item, lowerTerms) {
+  const title = item.title.toLowerCase()
+  const tags = item.tags.map(tag => tag.toLowerCase())
+  const category = item.category.toLowerCase()
+  const note = item.note.toLowerCase()
+  const text = item.text.toLowerCase()
+  const packTerms = [pack.name, pack.category, ...pack.tags].join('\n').toLowerCase()
+  let score = 0
+  for (const term of lowerTerms) {
+    let termScore = 0
+    // A query that names a scenario pack should surface that scene first,
+    // ahead of unrelated archive entries that merely mention the phrase.
+    if (packTerms.includes(term)) termScore += 20
+    if (title.includes(term)) termScore += 12
+    if (category.includes(term) || tags.some(tag => tag.includes(term))) termScore += 6
+    if (note.includes(term)) termScore += 2
+    if (text.includes(term)) termScore += 1
+    if (termScore === 0) return 0
+    score += termScore
+  }
+  return score
+}
+
+/**
+ * Search every bundled pack at once for the composer picker. Results prefer
+ * better field matches, then earlier (scene) packs, and collapse identical
+ * prompt texts across packs.
+ */
+export function packSearch(packs, filters = {}) {
+  const terms = parseLiteralTerms(typeof filters.q === 'string' ? filters.q : '')
+  const lowerTerms = terms.map(term => term.toLowerCase())
+  const requestedSize = Number(filters.pageSize)
+  const pageSize = Number.isFinite(requestedSize) && requestedSize > 0
+    ? Math.min(60, Math.floor(requestedSize))
+    : 30
+  const requestedPage = Number(filters.page)
+  const page = Number.isFinite(requestedPage) && requestedPage > 0 ? Math.floor(requestedPage) : 1
+  if (lowerTerms.length === 0) {
+    return { query: '', items: [], total: 0, page, pageSize, hasMore: false }
+  }
+  const sortedPacks = [...packs.values()]
+    .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
+  const matched = []
+  const seen = new Set()
+  let order = 0
+  for (const pack of sortedPacks) {
+    for (const item of pack.items) {
+      const score = packMatchScore(pack, item, lowerTerms)
+      if (score === 0) continue
+      const fingerprint = promptFingerprint(item.text)
+      if (seen.has(fingerprint)) continue
+      seen.add(fingerprint)
+      matched.push({ score, packOrder: pack.order, order: order++, pack, item })
+    }
+  }
+  matched.sort((a, b) => b.score - a.score || a.packOrder - b.packOrder || a.order - b.order)
+  const start = (page - 1) * pageSize
+  const items = matched.slice(start, start + pageSize).map(({ pack, item }) => ({
+    ...packItemView(item),
+    packId: pack.id,
+    packName: pack.name,
+  }))
+  return {
+    query: terms.join(' '),
+    items,
+    total: matched.length,
+    page,
+    pageSize,
+    hasMore: start + items.length < matched.length,
   }
 }
 

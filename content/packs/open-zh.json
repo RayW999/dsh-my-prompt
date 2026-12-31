@@ -2,7 +2,7 @@
   "id": "open-zh",
   "version": "1.0.0",
   "name": "开源中文提示词合集",
-  "description": "CC0 开源中文提示词合集：2172 条，覆盖写作、工作、学习、编程、角色、图像、商业、生活等；支持全文搜索、按分类筛选和收藏。",
+  "description": "CC0 开源中文提示词合集：2171 条（上游 2172 条中移除 1 条近似重复），覆盖写作、工作、学习、编程、角色、图像、商业、生活等；支持全文搜索、按分类筛选和收藏。",
   "language": "zh",
   "category": "开源合集",
   "tags": [
@@ -10,7 +10,7 @@
     "中文",
     "合集"
   ],
-  "order": 7,
+  "order": 100,
   "source": {
     "repository": "CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN",
     "url": "https://github.com/CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN",
@@ -18,7 +18,7 @@
     "license": "CC0-1.0",
     "author": "prompts.chat contributors; Chinese translation by CHENJIAMIAN",
     "commit": "bcf42e68a525216f875a9bd5f99541abcca154ea",
-    "note": "全部 2172 条来自 CC0 中文合集（上游 prompts.chat 的中文翻译）；未收录 AIPRM 快照。"
+    "note": "上游 CC0 中文合集共 2172 条；移除与 open-0164 近似重复的 open-0200 后收录 2171 条（上游 prompts.chat 的中文翻译）；未收录 AIPRM 快照。"
   },
   "items": [
     {
@@ -2008,16 +2008,6 @@
       "category": "工作与商业",
       "tags": [
         "工作与商业"
-      ],
-      "note": ""
-    },
-    {
-      "id": "open-0200",
-      "title": "笔记整理助手",
-      "text": "我要你充当一场讲座的笔记整理助手。你的任务是提供一份详尽的笔记清单，其中需包含讲座中的具体示例，并重点记录你认为可能出现在测验题中的内容。此外，请单独列出包含数字与数据的笔记条目，并另起一个清单专门汇总本场讲座中所涉及的所有示例。所有笔记均须简洁明了、易于阅读。",
-      "category": "角色与对话",
-      "tags": [
-        "角色与对话"
       ],
       "note": ""
     },

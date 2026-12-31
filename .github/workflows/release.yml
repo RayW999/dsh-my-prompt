@@ -37,6 +37,9 @@ jobs:
       - name: Check
         run: npm run check
 
+      - name: Pack dedupe audit
+        run: npm run check:packs
+
       - name: Test
         run: npm test
 

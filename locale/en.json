@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "My prompts",
-		"description": "A local prompt workspace for DSH: search history with exclusions, phrases, session/date filters and text/notes/tags scopes, merge duplicate prompts while keeping every occurrence, organize one saved collection from history and curated packs, copy exactly, hide noise, export, and optimize drafts in the composer. Everything stays on this machine.",
+		"description": "A local prompt workspace for DSH: search history with query syntax, scopes and merged duplicates; organize one saved collection; pick a Chinese prompt by scenario (requirements, brainstorming/grill-me, analysis, code review and more) in the composer or optimize drafts; copy exactly, hide noise and export. Everything stays on this machine.",
     "detail": "docs/DETAIL.md"
   }
 }

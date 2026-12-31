@@ -1,64 +1,93 @@
-# 内置精选提示词（开源中文合集）
+# 内置精选提示词（场景包 + 开源合集）
 
-这里的 8 个中文提示词包随插件发布，只读、离线可用。可以浏览、搜索、复制，或收藏到“我的提示词”成为可编辑副本。
+这里的 12 个中文提示词包随插件发布，只读、离线可用。可以浏览、搜索、复制，或收藏到“我的提示词”成为可编辑副本。对话输入框的“提示词”按钮默认打开“精选提示词”分支：先选场景，再选一条提示词，通常 3 次点击内完成“替换草稿”或“追加到草稿”。
 
-## 内容来源
+## 活跃包
 
-| 包 | 条目 | 来源 | 许可证 |
-| --- | ---: | --- | --- |
-| 写作与表达 / 工作与效率 / 学习与思考 / 编程与技术 / 角色与对话 / 结构化模板 | 6 × 10 = 60 | [`CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN`](https://github.com/CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN)（上游 [`f/prompts.chat`](https://github.com/f/prompts.chat)） | CC0-1.0 |
-| 开源中文提示词合集 | 2172 | 同上（完整上游中文合集，commit `bcf42e68a525216f875a9bd5f99541abcca154ea`） | CC0-1.0 |
-| LangGPT 角色提示词 | 11 | [`langgptai/LangGPT`](https://github.com/langgptai/LangGPT) 的 `Prompts/`（commit `c8864d748e7cb8437427721eed756f6e578e6c9b`） | Apache-2.0 |
+| 顺序 | 包 id | 名称 | 条目 | 文件 | 来源 / 许可证 |
+| ---: | --- | --- | ---: | --- | --- |
+| 1 | `requirements-zh` | 写需求 · 从想法到可执行需求 | 30 | `requirements-zh.json` | 本项目原创，MIT |
+| 2 | `brainstorm-zh` | 头脑风暴 · 挖掘灵感与压力测试 | 30 | `brainstorm-zh.json` | 本项目原创，MIT |
+| 3 | `analysis-zh` | 分析决策 · 拆问题、看证据、做选择 | 30 | `analysis-zh.json` | 本项目原创，MIT |
+| 4 | `code-zh` | 代码审查 · 工程质检与排障 | 32 | `code-zh.json` | 本项目原创，MIT |
+| 5 | `writing-zh` | 写作表达 · 改写、结构与文档 | 28 | `writing-zh.json` | 本项目原创，MIT |
+| 6 | `work-zh` | 工作沟通 · 职场协作与表达 | 26 | `work-zh.json` | 本项目原创，MIT |
+| 7 | `learning-zh` | 学习理解 · 把知识真正学会 | 24 | `learning-zh.json` | 本项目原创，MIT |
+| 8 | `research-zh` | 调研核实 · 找资料、辨真伪、成结论 | 24 | `research-zh.json` | 本项目原创，MIT |
+| 9 | `role-zh` | 角色模拟 · 换个视角对话 | 20 | `role-zh.json` | 本项目原创，MIT |
+| 10 | `template-zh` | 提示词工程 · 设计、诊断与评估 | 24 | `template-zh.json` | 本项目原创，MIT |
+| 100 | `open-zh` | 开源中文提示词合集 | 2171 | `open-zh.json` | [`CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN`](https://github.com/CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN)（上游 [`f/prompts.chat`](https://github.com/f/prompts.chat)），CC0-1.0 |
+| 110 | `langgpt-zh` | LangGPT 角色提示词 | 11 | `langgpt-zh.json` | [`langgptai/LangGPT`](https://github.com/langgptai/LangGPT)，Apache-2.0 |
 
-共 2243 条包内条目，去重后 2183 条提示词（6 个精选包是从完整合集里再次选出的 60 条）。完整合集使用 `chatgpt_prompts-zh-CN.json`；没有使用 AIPRM 快照，没有收录商业 AI 产品的系统提示词，也没有抓取付费提示词市场的内容。
+共 **2450 条**包内条目，**2450 条唯一正文**（精确去重与近似去重后均无重复）。其中 10 个场景包是 268 条本项目原创中文提示词，`open-zh` 是去重后的 2171 条 CC0 中文合集（上游 2172 条中移除 1 条近似重复），`langgpt-zh` 是 11 条 Apache-2.0 中文角色提示词。
 
-每个包的 `source` 字段记录仓库、原始链接、上游、许可证、作者和 commit；包卡片、包详情和收藏副本都会显示来源。
+旧版的 6 个 10 条小包（`writing-zh`、`work-zh`、`learning-zh`、`code-zh`、`role-zh`、`template-zh` 的旧内容）已由场景包取代并移出活跃列表；它们原本有 59 条与 `open-zh` 重复，移除后既消除了这些重复，也保留了 CC0 合集。`open-zh` 内部还有一对仅差“另起一份清单 / 另起一个清单”的近似重复（`open-0164` 与 `open-0200`），已移除后一条，活跃合集为 2171 条。已收藏到“我的提示词”的旧副本仍是普通可编辑条目，不会丢失。
 
-## 分类
+## 场景分类
 
-- **写作与表达**：写作导师、技术写作、研究增强、改写润色、学术写作、提案、短篇小说、标题、校对。
-- **工作与效率**：邮件、会议摘要、笔记整理、产品经理、简历、面试、职业教练、演讲、日报。
-- **学习与思考**：苏格拉底导师、类比讲解、阅读分析、数学与机器学习、编程引导、测验、学习计划。
-- **编程与技术**：代码审查、Bug 排查、单元测试、SPA 调试、正则、SQL、GitHub、代码翻译、Linux 终端。
-- **角色与对话**：面试官、编剧、影评、角色扮演、社交媒体、SEO、翻译、评论。
-- **结构化模板**：C.R.A.F.T. 提示词生成、增强与迭代优化、主提示词架构、Lyra 顾问、PRD、产品头脑风暴、5 Why 根因分析。
-- **开源中文提示词合集**：完整 2172 条，按标题关键词粗分为编程与技术、写作与表达、学习与教育、工作与商业、角色与对话、创意与图像、提示词与模板、生活与健康、工具与模拟、更多。
-- **LangGPT 角色提示词**：11 条中文角色提示词（巴菲特、曾国藩、段永平、梵高、马斯克、权力结构诊断、小红书等）。
+- **写需求**：需求澄清（含 grill-me 式需求访谈）、PRD、验收标准、任务拆解、需求评审、变更控制。
+- **头脑风暴**：深度访谈（含 `grill-me` 设计树逐轮盘问、单问题追问、目标挖掘、反面质询）、发散创意、收敛评估、定位命名、方案构思。
+- **分析决策**：问题诊断（5 Whys、鱼骨图、假设树）、数据分析（口径、SQL 草案、A/B、漏斗）、商业分析、决策评估、复盘。
+- **代码审查**：PR 审查（阻塞/建议/可选）、安全与性能、测试验收、调试排障、架构与数据。
+- **写作表达**：改写润色、结构大纲、技术文档、商务文案、学术科普、校对。
+- **工作沟通**：邮件消息、会议协作、汇报表达、反馈面谈、求职面试、职业规划。
+- **学习理解**：概念讲解、深度学习、阅读研究、练习测验、学习计划、元认知。
+- **调研核实**：研究设计、信息检索、来源核验、问卷访谈、证据综合、写作引用。
+- **角色模拟**：顾问教练、对话模拟、创作角色、评审角色、日常帮手。
+- **提示词工程**：提示词设计、提示词诊断、评估测试、系统提示、结构化输出、Agent 与工具。
+
+场景包的顺序由 `order` 决定：场景包为 `1–10`，两个开源合集为 `100/110`。输入框的选择器以 `order < 100` 区分场景卡片与“更多合集”。
+
+## 原创与来源说明
+
+10 个场景包是**原创中文场景提示词**：由本项目对公开提示词库的场景、方法和常见模式做调研后重新编写，不是对第三方文案的逐字复制或批量翻译。参与调研的来源包括：
+
+- [`f/prompts.chat`](https://github.com/f/prompts.chat)：提示词内容以 CC0-1.0 发布；其中文合集（上游 2172 条）经去重后收录在 `open-zh`（通过 [`CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN`](https://github.com/CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN)，commit `bcf42e68a525216f875a9bd5f99541abcca154ea`）。
+- [`github/awesome-copilot`](https://github.com/github/awesome-copilot)（MIT）：代码审查、规格、任务拆解、重构、测试与工程评审工作流。
+- [`mattpocock/skills`](https://github.com/mattpocock/skills)（MIT）：`grill-me` / `grilling` 的设计树、逐轮前沿问题、推荐答案与等待确认方法；场景包中的 `req-grill-me`、`brain-grill-me` 是中文原创改写。
+- [`langgptai/LangGPT`](https://github.com/langgptai/LangGPT)（Apache-2.0）：结构化角色/模板方法；其 11 条中文提示词原样收录在 `langgpt-zh`。
+- [`dair-ai/Prompt-Engineering-Guide`](https://github.com/dair-ai/Prompt-Engineering-Guide)（MIT）：提示词模式、评估与边界设计。
+- PromptBase、FlowGPT、AIPRM 等商业/社区提示词市场：仅用于观察场景命名与用户任务分类，**没有复制其内容**；不收录付费内容、商业 AI 产品系统提示词或未明确授权的第三方提示词。
+
+每个场景包在 `source.note` 中声明原创与调研来源，`repository` 指向本项目；`open-zh` 与 `langgpt-zh` 保留原始仓库、作者、commit 与许可证。
+
+## 去重与校验
+
+- **精确去重**：`promptFingerprint` 对正文做 Unicode NFKC、转小写并去掉空白、标点和符号后比较。`npm run check` 会对全部活跃包做精确重复检查；任何跨包重复都会使检查失败。
+- **近似去重**：`npm run check:packs` 运行 `scripts/audit-packs.mjs`。它先做精确重复检查，再用字符 5-gram 的 Jaccard ≥ 0.72（或较短文本包含度 ≥ 0.90 且共享 80 个以上 shingle）检查**全部活跃包**的近似重复对并通过退出码强制门禁；当前为 0 对。
+- **数据约束**：`version` 形如 `1.0.0`；`id` 只用小写字母、数字和连字符；`name` ≤ 80 字符，`description` ≤ 300 字符，`category` ≤ 40 字符；每条 `text` ≤ 100,000 字符；同一包内 item id 唯一。
+- **使用入口**：`GET /packs` 只返回摘要；`GET /packs/:id?q=&category=&page=&pageSize=` 返回包内详情；`GET /packs/search?q=&page=&pageSize=` 跨全部活跃包搜索，按标题/标签/分类/正文/备注的匹配分排序，包名、分类和标签命中额外加权，因此搜索“代码审查”会先出现 `code-zh` 场景包，再出现旧的合集命中；相同正文跨包去重。`POST /library/from-pack` 收藏单条 / 全部 / 当前筛选结果。
 
 ## 包格式
 
 ```json
 {
-  "id": "writing-zh",
-  "version": "2.0.0",
-  "name": "写作与表达",
-  "description": "一句话简介",
+  "id": "requirements-zh",
+  "version": "1.0.0",
+  "name": "写需求 · 从想法到可执行需求",
+  "description": "30 条中文场景提示词：需求澄清、PRD、验收标准、任务拆解、需求评审与变更控制。",
   "language": "zh",
-  "category": "写作",
-  "tags": ["写作", "编辑"],
+  "category": "产品与需求",
+  "tags": ["写需求", "PRD", "验收标准", "任务拆解", "需求评审"],
   "order": 1,
   "source": {
-    "repository": "CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN",
-    "url": "https://github.com/CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN",
-    "upstream": "https://github.com/f/prompts.chat",
-    "license": "CC0-1.0",
-    "author": "prompts.chat contributors; Chinese translation by CHENJIAMIAN",
-    "commit": "bcf42e68a525216f875a9bd5f99541abcca154ea",
-    "note": "从 CC0 中文提示词合集精选；使用前请补全占位符。"
+    "repository": "RayW999/dsh-my-prompt",
+    "url": "https://github.com/RayW999/dsh-my-prompt",
+    "license": "MIT",
+    "author": "dsh-my-prompt contributors",
+    "note": "原创中文场景提示词：基于公开提示词库与方法的场景研究重新编写，非逐字复制第三方内容。"
   },
   "items": [
     {
-      "id": "ai-writing-tutor",
-      "title": "AI 写作导师",
+      "id": "req-grill-me",
+      "title": "grill-me：逐轮盘问我的需求",
       "text": "正文",
-      "category": "反馈",
-      "tags": ["写作", "导师", "反馈"],
-      "note": ""
+      "category": "需求澄清",
+      "tags": ["grill-me", "需求澄清", "访谈"],
+      "note": "先粘贴一段粗略想法；让模型一次只问一组问题，等回答后再继续。"
     }
   ]
 }
 ```
 
-`id` 只能使用小写字母、数字和连字符；`version` 形如 `2.0.0`；`language` 目前只接受 `zh`。条目字段与收藏集合共用同一套长度上限（正文 100,000 字符）。`source` 不参与内容 hash；内容 hash 只覆盖标题、正文、分类、标签和备注，用于检测包更新与用户修改。
-
-`GET /packs/:id` 支持 `page` / `pageSize`（默认 40，最大 100），返回 `total`（筛选后的总数）、`matchedItemIds`、`page`、`pageSize` 和 `hasMore`。`matchedItemIds` 用于“收藏当前筛选结果”，不受当前已加载页限制。
+条目字段与收藏集合共用同一套长度上限，仅接受 `id/title/text/category/tags/note`；`source` 不参与内容 hash。内容 hash 只覆盖标题、正文、分类、标签和备注，用于检测包更新与用户修改。

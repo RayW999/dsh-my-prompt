@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+### Added
+
+- **Scenario-first curated prompt library.** Ten original Chinese scene packs add 268 prompts: write requirements (`requirements-zh`, 30), brainstorming/stress-testing (`brainstorm-zh`, 30, including `brain-grill-me` and `req-grill-me` based on the grill-me design-tree interview method), analysis and decisions (`analysis-zh`, 30), code review and engineering quality (`code-zh`, 32), writing (`writing-zh`, 28), workplace communication (`work-zh`, 26), learning (`learning-zh`, 24), research and verification (`research-zh`, 24), role-play (`role-zh`, 20) and prompt engineering (`template-zh`, 24). Scene text is original Chinese prompt writing (project MIT) distilled from public libraries and methods — prompts.chat, `github/awesome-copilot`, `mattpocock/skills` (grill-me/grilling), LangGPT and the Prompt Engineering Guide; commercial/community prompt marketplaces were used only to study scenario names, not copied. Each pack has item-level tags, sub-category, usage note and pack-level source attribution.
+- **Two-branch composer Prompts picker.** The composer **Prompts** popover now has **Curated** (default) and **My prompts** tabs. In Curated, a user picks a scenario tile, optionally narrows by sub-category, previews the full prompt and chooses **Replace draft** or **Append to draft** — three clicks from the button on the common path. Search searches every curated pack at once and ranks scene-pack/field matches first; every result shows its source pack. The saved-prompt branch keeps query syntax, search scopes, filters, sorting, pagination and replace/append unchanged. Both branches use stale-request guards and reset their state when reopened.
+- **Cross-pack curated search API.** `GET /packs/search?q=&page=&pageSize=` searches all bundled packs with literal AND/phrase terms, scores matches across pack name/category/tags, title, item category/tags, note and text, ranks scene packs first, returns each item with `packId`/`packName`, collapses identical prompt text and paginates (default 30, max 60).
+- **Prompt dedupe gates.** `npm run check` now fails on exact normalized prompt-text duplicates across bundled packs. `npm run check:packs` runs `scripts/audit-packs.mjs` for exact plus near-duplicates (character 5-gram Jaccard or containment) across all bundled packs; CI runs it before tests.
+
+### Changed
+
+- **Curated pack set reorganized to 12 packs / 2,450 unique entries.** The ten 24–32-item scene packs replace the six old 10-prompt packs; the CC0 collection (`open-zh`, now 2,171 after removing one near-duplicate from its 2,172 upstream entries) and 11-prompt LangGPT pack (`langgpt-zh`) remain, moved after the scene packs. The old small packs had 59 entries duplicated in the CC0 archive, and the CC0 collection itself contained one near-duplicate pair (`open-0164`/`open-0200`, “另起一份清单 / 一个清单”); active packs now have zero exact duplicates and zero near-duplicates across all packs. Saved copies from the replaced packs and removed archive entries remain ordinary saved prompts. README/DETAIL/ROADMAP, locale descriptions, content pack documentation, screenshots and `screenshots.json` were updated; release version stays 0.5.1 until the next authorized release.
+
 ## [0.5.1] - 2026-12-31
 
 ### Changed

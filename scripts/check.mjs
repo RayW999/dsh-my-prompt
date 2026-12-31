@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import { en, zh } from '../src/client/locales.js'
-import { loadPacksFromDirectory } from '../src/host/packs.js'
+import { duplicatePromptGroups, loadPacksFromDirectory } from '../src/host/packs.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const required = [
@@ -129,6 +129,13 @@ for (const pack of loadedPacks.packs.values()) {
   if (!pack.source || !pack.source.repository || !pack.source.license) {
     throw new Error(`pack ${pack.id} must include source attribution`)
   }
+}
+const duplicateGroups = duplicatePromptGroups(loadedPacks.packs)
+if (duplicateGroups.length > 0) {
+  throw new Error(`duplicate prompt texts across packs: ${duplicateGroups
+    .slice(0, 5)
+    .map(group => group.map(entry => `${entry.packId}/${entry.itemId}`).join(' | '))
+    .join('; ')}`)
 }
 
 process.stdout.write(`Checks passed: ${required.length} required files, ${zhKeys.length} locale keys, ${used.size} referenced strings, client bundle ${Buffer.byteLength(bundle, 'utf8')} bytes.\n`)

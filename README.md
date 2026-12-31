@@ -2,7 +2,7 @@
 
 <img src="assets/icon.png" width="96" alt="dsh-my-prompt icon">
 
-**A local prompt workspace for DeepSeek Harness.** Save and organize the prompts you reuse, search every prompt you have sent across your DSH sessions with query syntax and field scopes, fold repeated prompts into one view without losing any occurrence, and browse bundled Chinese prompt packs — all in one place, all on this machine.
+**A local prompt workspace for DeepSeek Harness.** Save and organize the prompts you reuse, search every prompt you have sent across your DSH sessions with query syntax and field scopes, fold repeated prompts into one view without losing any occurrence, and pick from a scenario-organized Chinese prompt library — all in one place, all on this machine.
 
 [中文说明](README.zh-CN.md) · [Roadmap](ROADMAP.md) · [Details](docs/DETAIL.md)
 
@@ -18,11 +18,11 @@ Synthetic demo data, rendered from the real plugin UI in an isolated local harne
 
 ![Search results with highlighted matches](assets/screenshots/search-results.png)
 
-![Curated prompt packs](assets/screenshots/packs-overview.png)
+![Curated prompt packs — ten scenario packs plus open-source collections](assets/screenshots/packs-overview.png)
 
-![Curated pack detail](assets/screenshots/pack-detail.png)
+![Scenario pack detail — requirements pack with task categories and prompt cards](assets/screenshots/pack-detail.png)
 
-![Open-source Chinese prompt collection — full 2,172-prompt pack](assets/screenshots/open-pack-detail.png)
+![Open-source Chinese prompt collection — 2,171 unique prompts](assets/screenshots/open-pack-detail.png)
 
 ![Optimize button in the conversation composer](assets/screenshots/optimize-input.png)
 
@@ -30,7 +30,7 @@ Synthetic demo data, rendered from the real plugin UI in an isolated local harne
 
 ![Multi-round optimization: round 2 with the Tighten direction and a per-round diff](assets/screenshots/optimize-rounds.png)
 
-![The composer Prompts menu: search, category/tag filters, sort, replace or append](assets/screenshots/prompt-picker.png)
+![The composer Prompts menu: My prompts / Curated branches, scenario tiles, preview, replace or append](assets/screenshots/prompt-picker.png)
 
 ![Hidden items manager](assets/screenshots/hidden-manager.png)
 
@@ -48,9 +48,9 @@ Synthetic demo data, rendered from the real plugin UI in an isolated local harne
 - **Hides noise without touching sessions** — hide a single prompt or a whole session; hidden items stay out of lists, search, stats and exports until restored from the Hidden panel. Hidden sessions keep new prompts hidden too.
 - **Three prominent tabs** — **My prompts** (saved collection, the default home), **History** (read-only archive) and **Curated prompts** — as large icon cards with descriptions, count badges and a strong active state. History cards have one **Save** action; tags, notes, categories and edits live on the saved copy, not on history.
 - **Dense responsive layout** — saved prompts use a 3-column masonry grid, history uses a 2-column card wall beside the session rail, pack lists use 3 columns and pack details 2; narrow screens collapse to one column.
-- **Ships 8 open-source Chinese prompt packs (2,243 entries)** — six curated 10-prompt packs, the full **2,172-prompt** CC0-1.0 [`CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN`](https://github.com/CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN) collection (upstream [`f/prompts.chat`](https://github.com/f/prompts.chat)), and an 11-prompt [`langgptai/LangGPT`](https://github.com/langgptai/LangGPT) role pack (Apache-2.0), bundled offline under `content/packs/`. Pack cards, details and saved copies show the repository, license and upstream link. Large packs paginate 40 prompts at a time; search and category filtering run over the whole pack. Untouched copies can be updated when a pack changes; edited copies are kept.
+- **Ships a scenario-first Chinese prompt library** — 10 original scenario packs with **268 prompts**: **Write requirements**, **Brainstorm / stress-test ideas** (including a `grill-me` design-tree interview), **Analysis & decisions**, **Code review & engineering quality**, **Writing**, **Workplace communication**, **Learning**, **Research & verification**, **Role-play** and **Prompt engineering**. They sit alongside the deduped **2,171-prompt** CC0-1.0 [`CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN`](https://github.com/CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN) collection (2,172 upstream entries, one near-duplicate removed; upstream [`f/prompts.chat`](https://github.com/f/prompts.chat)) and the 11-prompt [`langgptai/LangGPT`](https://github.com/langgptai/LangGPT) role pack (Apache-2.0) — **2,450 entries, all unique**, bundled offline under `content/packs/`. Scene packs are original Chinese prompt text (project MIT) distilled from public libraries and methods: prompts.chat, `github/awesome-copilot`, `mattpocock/skills` (`grill-me`/`grilling`), LangGPT and the Prompt Engineering Guide; commercial prompt marketplaces were used only to study scenario names, and none of their content was copied. Pack cards, details and saved copies show the repository and license. Large packs paginate; search and category filtering cover the whole pack. Untouched saved copies can be updated when a pack changes; edited copies are kept.
 - **Multi-round prompt optimization in the composer** — the **Optimize** button runs our own two-stage flow: a prompt-organizer upgrade, then a prompt-reviewer self-review, using our JSON protocol. The goal is a substantially more executable prompt, not light copyediting: it makes the goal/deliverable, inputs, steps or method, constraints, output format, ambiguity handling and acceptance/self-checks explicit, while keeping the draft's language, facts, intent and scope and never inventing concrete facts. Results appear inline in the composer seat (no full-screen overlay) with the optimized prompt shown first; line diff, optimization notes (up to 4 rewrite + 4 review points), acceptance criteria and the original draft sit in collapsed details. Rejected rounds automatically become `previousAttempts`; three non-overlapping rerun directions are available: **tighten, make concrete, verify**. You can replace the draft, copy, retry, or save to **My prompts** (saved copies record round and direction). It does not depend on `dsh-prompt-optimizer`; the original draft changes only when you click **Replace draft**.
-- **Invoke saved prompts from the composer** — the **Prompts** button opens a popover menu (not a page-blocking modal) with the same query syntax and search scopes (All fields / Original text / Notes / Tags) over title/text/notes/tags/category, category and tag filters, newest/oldest/title sort, and incremental loading. Each row shows an excerpt, tags, source pack and note, with **Replace draft** and **Append to draft** actions. It reads the saved **My prompts** collection.
+- **Prompts button with two branches** — the composer **Prompts** button opens a popover (not a page-blocking modal) with **Curated** (default) and **My prompts** tabs. In **Curated**, pick a scenario tile (write requirements, brainstorm/grill-me, analysis, code review, etc.), optionally narrow by sub-category, preview the full prompt and click **Replace draft** or **Append to draft** — 3 clicks from the button for the common path. Typing search searches every curated pack at once (scene-pack matches rank first); results show their source pack and can be expanded before insertion. **My prompts** keeps the full saved-prompt experience: query syntax and scopes (All fields / Original text / Notes / Tags), category/tag filters, newest/oldest/title sort, pagination and per-row **Replace draft** / **Append to draft**.
 - **Exports** the current filtered archive or saved-collection result as Markdown or JSON.
 - **Local-first by default**: no telemetry and no external network requests from the plugin itself. Only when you click **Optimize** does the current draft go to DSH's configured model service. Session logs are read-only; saved prompts, hidden state and annotations live in the plugin's own DSH storage domain.
 
@@ -87,8 +87,8 @@ After reloading, open **My prompts** (我的提示词) from the sidebar — it i
 
 | Action | How |
 | --- | --- |
-| Search | Spaces mean AND, quotes keep a phrase together, and `-word` excludes. In **History** and **My prompts**, `session:name` and `after:YYYY-MM-DD` / `before:YYYY-MM-DD` filter by session and day; **My prompts** also accepts `tag:name` and has a search-scope selector (All fields / Original text / Notes / Tags; the composer prompts picker has the same selector). Curated pack search keeps literal AND/phrase terms. `Ctrl/Cmd+K` or `/` focuses search; `Esc` clears it. |
-| Search scope | In **My prompts** and the composer picker, choose **All fields** (default: title, text, notes, tags, category), **Original text** (prompt body only), **Notes**, or **Tags** (tag text). Scope limits free-text terms and highlights only. Clear filters restores All fields. |
+| Search | Spaces mean AND, quotes keep a phrase together, and `-word` excludes. In **History** and **My prompts**, `session:name` and `after:YYYY-MM-DD` / `before:YYYY-MM-DD` filter by session and day; **My prompts** also accepts `tag:name` and has a search-scope selector (All fields / Original text / Notes / Tags; the composer saved-prompts branch has the same selector). Curated pack search keeps literal AND/phrase terms. `Ctrl/Cmd+K` or `/` focuses search; `Esc` clears it. |
+| Search scope | In **My prompts** and the composer picker's **My prompts** branch, choose **All fields** (default: title, text, notes, tags, category), **Original text** (prompt body only), **Notes**, or **Tags** (tag text). Scope limits free-text terms and highlights only. Clear filters restores All fields. |
 | Filter | In **History**, use workspace and time selectors. In **My prompts**, filter by category, tag or starred, and sort by newest, oldest or title. |
 | Merge duplicates | In **History**, turn on **Merge duplicates** to fold prompts whose body is identical after line-ending (CRLF/CR→LF) and leading/trailing whitespace normalization. Expand a folded card to see every occurrence with its own exact-text **Copy** and **Open session** actions; clearing filters does not turn merging off. Stats and exports keep all raw prompts. |
 | Copy one prompt | Click **Copy** on its card. The button changes to **Copied** and a toast confirms success. |
@@ -98,7 +98,8 @@ After reloading, open **My prompts** (我的提示词) from the sidebar — it i
 | Build your collection | The default **My prompts** tab is the saved collection. Use **New prompt** to write one, save from **History**, or save from **Curated**. |
 | Organize saved prompts | Edit title, text, category, tags, note and star; search covers all of those fields; filter by category, tag or starred and sort by newest, oldest or title. |
 | Back up or restore saved prompts | Use **Export** → Markdown or JSON on the My prompts tab. Import a JSON export; when an item ID already exists, choose **Skip existing** or **Overwrite existing**. |
-| Browse curated prompts | Open **Curated**. Eight packs ship with the plugin: six curated 10-prompt packs, the full 2,172-prompt CC0 collection, and an 11-prompt LangGPT pack (2,243 entries; 2,183 unique prompts). Open a pack to search the whole pack, copy prompts, or save one prompt / all / current results into **My prompts**. Large packs show 40 prompts at a time with **Load more**. Pack cards and details show the source repository and license. |
+| Browse curated prompts | Open **Curated**. Twelve packs ship with the plugin: ten scenario packs (requirements, brainstorming/grill-me, analysis, code review, writing, workplace, learning, research, role-play, prompt engineering; 30/30/30/32/28/26/24/24/20/24 prompts), the deduped 2,171-prompt CC0 collection, and an 11-prompt LangGPT pack — **2,450 entries, all unique**. Open a pack to search the whole pack, copy prompts, or save one prompt / all / current results into **My prompts**. Large packs show 40 prompts at a time with **Load more**. Pack cards and details show the source repository and license. |
+| Use a prompt in the composer | Click **Prompts** → **Curated** (default) → click a scenario tile → optionally pick a sub-category → **Replace draft** or **Append to draft**. Use the search field to search all curated packs at once; **My prompts** is one tab away for saved prompts. |
 | Update a saved curated prompt | When a pack changes, untouched copies show **Update to latest**; edited copies show a notice and are kept as-is. |
 | Export history | In **History**, use **Export** → Markdown or JSON for the currently filtered archive set. |
 | Open the source chat | History cards have **Open session**; saved prompts from history have **Source chat**. DSH opens the conversation. Jumping to the exact message is planned for a future DSH API and not guaranteed yet. |
@@ -112,7 +113,7 @@ After reloading, open **My prompts** (我的提示词) from the sidebar — it i
 - Only the current DSH profile is covered. Cross-profile merging is intentionally out of scope for now.
 - Hiding only affects the plugin's view: session logs are never changed. A hidden session stays hidden for prompts sent later until you unhide it; prompt-level and session-level hiding are separate layers.
 - **One saved collection.** Saving a history prompt copies its text and source metadata into an independent saved prompt. Tags, notes, categories, stars and edits live only on saved copies. Legacy archive favorites/tags/notes are migrated into saved prompts at startup; archive annotations then keep only hidden state.
-- Curated prompts are Chinese-only, read-only and offline. Sources: the CC0-1.0 `CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN` collection (upstream `f/prompts.chat`) and the Apache-2.0 `langgptai/LangGPT` prompts. Each pack records repository, URL, license and commit metadata (LangGPT has no upstream field). Saved copies are ordinary editable prompts; an untouched copy can follow pack updates, while an edited copy is never overwritten.
+- Curated prompts are Chinese-only, read-only and offline. The 10 scenario packs are original Chinese prompt text (project MIT) distilled from open libraries and methods; archives are the CC0-1.0 `CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN` collection (upstream `f/prompts.chat`) and Apache-2.0 `langgptai/LangGPT` prompts. Each pack records repository, URL and license (with commit metadata where applicable). All active packs are deduped by normalized prompt text and the 10 scene packs also pass a near-duplicate audit (`npm run check:packs`). Saved copies are ordinary editable prompts; an untouched copy can follow pack updates, while an edited copy is never overwritten. Older saved copies from the replaced 10-prompt packs remain usable as ordinary saved prompts.
 - Prompt history may contain sensitive content. Everything stays local, but review exported files or screenshots before sharing them.
 
 ## Privacy and storage
@@ -121,7 +122,7 @@ After reloading, open **My prompts** (我的提示词) from the sidebar — it i
 - **Derived index:** held in memory and rebuilt on start or Refresh.
 - **Annotations:** stored in DSH storage domain `dsh_my_prompt`, table `annotations` (normally under `~/.dsh/storages/dsh_my_prompt.json`). After the 0.4 migration they hold prompt-level hidden flags; hidden sessions live in `hidden_sessions`.
 - **Saved prompts:** stored in the same domain, table `library_items`; entries keep `category`, `tags`, `favorite` (now shown as **star**), `note` and optional `source`/`sourcePack` metadata. This is the single saved collection and is separate from session logs. Legacy archive favorites/tags/notes migrate here at startup; source snapshots include the prompt's session sequence (`seq`) for future deep links.
-- **Curated prompts:** static JSON files under `content/packs/`, shipped with the plugin; no network fetch. Each pack records its open-source repository, URL, upstream, license and commit; `sourcePack` on a saved copy stores the pack id, version, item id and content hash.
+- **Curated prompts:** static JSON files under `content/packs/`, shipped with the plugin; no network fetch. Each pack records its repository, URL, license and (for open-source archives) upstream/commit; scene packs record original MIT text and research notes. `sourcePack` on a saved copy stores the pack id, version, item id and content hash.
 - **Network:** the API is same-origin under `/dsh-my-prompt/api`, owner-authenticated, and performs no outbound requests.
 
 ## Development
@@ -131,6 +132,7 @@ npm install          # installs esbuild, the only dev dependency
 npm run build        # rebuilds client.js from src/client/*.jsx
 npm test             # Host unit + integration tests
 npm run check        # manifest, locale, bundle and registration checks
+npm run check:packs  # exact + near-duplicate audit for the bundled prompt packs
 ```
 
 The generated `client.js` is committed, so installing or updating the plugin never runs a build step. Host code is plain ESM; the browser half is JSX compiled to a single `window.__ModuleLoader__` factory with React supplied by DSH.
@@ -152,6 +154,7 @@ No runtime dependencies are loaded besides React from DSH's own module table. Th
 
 ## Status and roadmap
 
+- **Unreleased** — scenario-first curated library: 10 original scene packs (268 prompts) covering requirements, brainstorming/grill-me, analysis, code review, writing, workplace, learning, research, role-play and prompt engineering; archives retained, active packs fully deduped (2,450 unique entries); the composer **Prompts** menu now has **My prompts / Curated** branches with scene tiles, cross-pack search, preview and 3-click replace/append.
 - `0.5.1` — prompt optimizer quality and result-first panel: the rewrite and review prompts now require a substantive, executable upgrade (goal/deliverable, inputs, steps or method, constraints, output format, ambiguity handling and acceptance/self-checks) instead of light copyediting, while preserving facts, intent and scope; notes are capped at four items each, and the composer panel shows the complete optimized prompt first with the diff, optimization notes and original draft collapsed. Shipped to npm and verified from the published tarball.
 - `0.5.0` — search and organization upgrade: full query syntax (exclusions, quoted phrases, tags, sessions, inclusive local-date filters), search scopes for saved prompts and the composer picker (All fields / Original text / Notes / Tags), and a **Merge duplicates** history view that folds normalized duplicate text across sessions while keeping every occurrence's exact copy and open-session actions. Shipped to npm with provenance and verified from the published tarball.
 - `0.4.2` — optimizer output budget raised to 8192 tokens per stage and HTTP timeout to 180 s for long drafts.

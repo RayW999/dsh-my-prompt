@@ -278,6 +278,13 @@ async function apiImportLibrary(payload, onConflict) {
 async function apiGetPacks() {
   return requestJson(`${API}/packs`);
 }
+async function apiSearchPacks(q, page = 1, pageSize = 30, signal) {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  params.set("page", String(page));
+  params.set("pageSize", String(pageSize));
+  return requestJson(`${API}/packs/search?${params.toString()}`, { signal });
+}
 async function apiGetPack(id, filters = {}) {
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
@@ -2644,7 +2651,7 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 .mp-pick-anchor { display: inline-flex; align-items: center; }
 .mp-pick-popover {
   position: fixed; z-index: 10000; box-sizing: border-box;
-  width: min(580px, calc(100vw - 24px)); overflow: auto;
+  width: min(640px, calc(100vw - 24px)); overflow: auto;
   display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 12px;
   border: 1px solid var(--dsw-alias-border-l1); border-radius: 16px;
   background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
@@ -2661,6 +2668,21 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 }
 .mp-pick-title { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 680; }
 .mp-pick-sub { margin: 3px 0 0; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.mp-pick-branches {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; padding: 4px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; background: var(--dsw-alias-bg-base);
+}
+.mp-pick-branch {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 4px 8px;
+  border: 1px solid transparent; border-radius: 9px; background: transparent;
+  color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer;
+}
+.mp-pick-branch:hover { color: var(--dsw-alias-label-primary); }
+.mp-pick-branch.is-active {
+  border-color: var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, var(--dsw-alias-bg-base));
+  color: var(--dsw-alias-brand-primary);
+}
 .mp-pick-search {
   display: flex; align-items: center; gap: 8px; padding: 7px 10px;
   border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; background: var(--dsw-alias-bg-base);
@@ -2691,11 +2713,62 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   margin: 5px 0 0; font-size: 12px; line-height: 1.55; color: var(--dsw-alias-label-secondary);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
+.mp-pick-item-excerpt.is-curated { -webkit-line-clamp: 3; margin-top: 4px; }
+.mp-pick-item-full {
+  margin: 6px 0 0; padding: 8px 10px; max-height: 220px; overflow: auto; white-space: pre-wrap;
+  overflow-wrap: anywhere; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px;
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+  font-family: inherit; font-size: 11.5px; line-height: 1.6;
+}
 .mp-pick-item-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .mp-pick-item-tags .mp-tag { padding: 1px 6px; font-size: 10px; cursor: default; }
 .mp-pick-item-note { margin-top: 5px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
-.mp-pick-item-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+.mp-pick-item-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+.mp-pick-preview-toggle { margin-right: auto; font-size: 11px; }
 .mp-pick-item-actions .mp-btn { min-height: 28px; padding: 4px 8px; font-size: 11.5px; }
+.mp-pick-list.is-refreshing { opacity: .65; }
+.mp-pick-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.mp-pick-section-title { font-size: 11.5px; font-weight: 650; color: var(--dsw-alias-label-secondary); letter-spacing: .02em; }
+.mp-pick-section-hint { font-size: 10.5px; color: var(--dsw-alias-label-secondary); }
+.mp-pick-scenes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mp-pick-scene {
+  display: flex; flex-direction: column; gap: 4px; min-height: 72px; padding: 9px 11px; text-align: left;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 11px;
+  background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; cursor: pointer;
+}
+.mp-pick-scene:hover { border-color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-bg-layer-2); }
+.mp-pick-scene-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.mp-pick-scene-name { font-size: 12.5px; font-weight: 680; line-height: 1.4; }
+.mp-pick-scene-count { flex: none; padding-top: 1px; font-size: 10.5px; color: var(--dsw-alias-label-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mp-pick-scene-desc {
+  font-size: 11px; line-height: 1.45; color: var(--dsw-alias-label-secondary);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.mp-pick-more { display: flex; flex-direction: column; gap: 5px; }
+.mp-pick-collection {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px; background: transparent;
+  color: var(--dsw-alias-label-primary); font: inherit; font-size: 11.5px; cursor: pointer; text-align: left;
+}
+.mp-pick-collection:hover { border-color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-bg-base); }
+.mp-pick-collection-name { font-weight: 600; }
+.mp-pick-collection-count { flex: none; color: var(--dsw-alias-label-secondary); font-size: 10.5px; }
+.mp-pick-detail-head { display: flex; flex-direction: column; gap: 4px; }
+.mp-pick-back { align-self: flex-start; font-size: 11.5px; }
+.mp-pick-detail-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.mp-pick-detail-title { margin: 0; font-size: 14px; line-height: 1.4; font-weight: 680; }
+.mp-pick-detail-count { flex: none; font-size: 11px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
+.mp-pick-detail-desc { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary); }
+.mp-pick-cats { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.mp-pick-cat {
+  padding: 3px 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px;
+  background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 10.5px; cursor: pointer;
+}
+.mp-pick-cat:hover { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-brand-primary); }
+.mp-pick-cat.is-active {
+  border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); font-weight: 650;
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
+}
 .mp-pick-footer { display: flex; align-items: center; gap: 8px; justify-content: space-between; font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .mp-pick-hint { flex: 1; min-width: 0; }
 .mp-pick-state, .mp-pick-empty { padding: 18px 10px; text-align: center; font-size: 12px; color: var(--dsw-alias-label-secondary); }
@@ -2707,6 +2780,10 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   color: var(--dsw-alias-state-error-primary); font-size: 12px;
 }
 .mp-pick-error .mp-btn { flex: none; margin-left: auto; }
+@media (max-width: 460px) {
+  .mp-pick-scenes { grid-template-columns: 1fr; }
+  .mp-pick-popover { padding: 12px 12px 10px; }
+}
 .mp-opt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
 .mp-opt-heading { display: flex; align-items: flex-start; gap: 11px; min-width: 0; }
 .mp-opt-icon {
@@ -3562,9 +3639,28 @@ function OptimizeComposerPanel({ matched, inputActions, closePanel, t: translate
 // src/client/PromptPicker.jsx
 var import_react11 = __toESM(require("react"), 1);
 var PAGE_SIZE3 = 60;
+var CURATED_PAGE_SIZE = 30;
 function excerpt(text, max = 180) {
   const clean = String(text ?? "").replace(/\s+/g, " ").trim();
   return clean.length > max ? `${clean.slice(0, max).trimEnd()}…` : clean;
+}
+function promptKey(item) {
+  return `${item.packId ?? "saved"}:${item.id}`;
+}
+function CuratedPromptCard({ item, t, expanded, showSource, onToggle, onInsert }) {
+  const text = typeof item.text === "string" ? item.text : "";
+  const isLong = text.length > 280 || text.split("\n").length > 5;
+  const tags = Array.isArray(item.tags) ? item.tags : [];
+  return /* @__PURE__ */ import_react11.default.createElement("article", { className: "mp-pick-item mp-pick-item-curated" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-head" }, /* @__PURE__ */ import_react11.default.createElement("h3", { className: "mp-pick-item-title" }, item.title || t("pickerUntitled"))), showSource && item.packName ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-source" }, t("packFromBadge"), " · ", item.packName) : null, expanded ? /* @__PURE__ */ import_react11.default.createElement("pre", { className: "mp-pick-item-full" }, text) : /* @__PURE__ */ import_react11.default.createElement("p", { className: "mp-pick-item-excerpt is-curated" }, excerpt(text, 250)), item.category || tags.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-tags" }, item.category ? /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-tag" }, item.category) : null, tags.slice(0, 4).map((name) => /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-tag", key: name }, name))) : null, item.note ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-note" }, t("pickerNote"), ": ", excerpt(item.note, 140)) : null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-actions" }, isLong ? /* @__PURE__ */ import_react11.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "mp-link-btn mp-pick-preview-toggle",
+      onClick: onToggle,
+      "aria-expanded": expanded
+    },
+    expanded ? t("collapse") : t("expand")
+  ) : null, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => onInsert(item, true) }, t("pickerAppend")), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => onInsert(item, false) }, t("pickerReplace"))));
 }
 function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate }) {
   const t = typeof translate === "function" ? translate : (key) => key;
@@ -3573,8 +3669,13 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
   const DocumentPortal = typeof useDocumentPortal === "function" ? useDocumentPortal() : null;
   const buttonRef = (0, import_react11.useRef)(null);
   const popoverRef = (0, import_react11.useRef)(null);
-  const requestSeq = (0, import_react11.useRef)(0);
+  const savedSeq = (0, import_react11.useRef)(0);
+  const searchSeq = (0, import_react11.useRef)(0);
+  const packSeq = (0, import_react11.useRef)(0);
   const [open, setOpen] = (0, import_react11.useState)(false);
+  const [branch, setBranch] = (0, import_react11.useState)("curated");
+  const [anchor, setAnchor] = (0, import_react11.useState)(null);
+  const [expandedKeys, setExpandedKeys] = (0, import_react11.useState)(() => /* @__PURE__ */ new Set());
   const [queryInput, setQueryInput] = (0, import_react11.useState)("");
   const [query, setQuery] = (0, import_react11.useState)("");
   const [category, setCategory] = (0, import_react11.useState)("");
@@ -3591,21 +3692,45 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
   const [loadingMore, setLoadingMore] = (0, import_react11.useState)(false);
   const [error, setError] = (0, import_react11.useState)("");
   const [reloadKey, setReloadKey] = (0, import_react11.useState)(0);
-  const [anchor, setAnchor] = (0, import_react11.useState)(null);
+  const [packs, setPacks] = (0, import_react11.useState)([]);
+  const [packsLoading, setPacksLoading] = (0, import_react11.useState)(false);
+  const [packsError, setPacksError] = (0, import_react11.useState)("");
+  const [packsReloadKey, setPacksReloadKey] = (0, import_react11.useState)(0);
+  const [activePackId, setActivePackId] = (0, import_react11.useState)(null);
+  const [packDetail, setPackDetail] = (0, import_react11.useState)(null);
+  const [packCategory, setPackCategory] = (0, import_react11.useState)("");
+  const [packLoading, setPackLoading] = (0, import_react11.useState)(false);
+  const [packLoadingMore, setPackLoadingMore] = (0, import_react11.useState)(false);
+  const [packError, setPackError] = (0, import_react11.useState)("");
+  const [packReloadKey, setPackReloadKey] = (0, import_react11.useState)(0);
+  const [curatedQueryInput, setCuratedQueryInput] = (0, import_react11.useState)("");
+  const [curatedQuery, setCuratedQuery] = (0, import_react11.useState)("");
+  const [searchItems, setSearchItems] = (0, import_react11.useState)([]);
+  const [searchTotal, setSearchTotal] = (0, import_react11.useState)(0);
+  const [searchPage, setSearchPage] = (0, import_react11.useState)(1);
+  const [searchHasMore, setSearchHasMore] = (0, import_react11.useState)(false);
+  const [searchLoading, setSearchLoading] = (0, import_react11.useState)(false);
+  const [searchLoadingMore, setSearchLoadingMore] = (0, import_react11.useState)(false);
+  const [searchError, setSearchError] = (0, import_react11.useState)("");
+  const [searchReloadKey, setSearchReloadKey] = (0, import_react11.useState)(0);
   (0, import_react11.useEffect)(() => {
     const timer = setTimeout(() => setQuery(queryInput.trim()), 220);
     return () => clearTimeout(timer);
   }, [queryInput]);
   (0, import_react11.useEffect)(() => {
-    if (!open) return void 0;
+    const timer = setTimeout(() => setCuratedQuery(curatedQueryInput.trim()), 220);
+    return () => clearTimeout(timer);
+  }, [curatedQueryInput]);
+  (0, import_react11.useEffect)(() => {
+    if (!open || branch !== "saved") return void 0;
     let active = true;
     const controller = new AbortController();
-    const seq = ++requestSeq.current;
+    const seq = ++savedSeq.current;
     setLoading(true);
     setError("");
     setLoadingMore(false);
     apiGetLibrary({ q: query, category, tag, scope, sort }, 1, PAGE_SIZE3, controller.signal).then((result) => {
-      if (!active || seq !== requestSeq.current) return;
+      if (!active || seq !== savedSeq.current) return;
       setItems(result.items || []);
       setTotal(result.total || 0);
       setHasMore(result.hasMore === true);
@@ -3613,27 +3738,95 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
       setCategories(result.categories || []);
       setTagCounts(result.tagCounts || []);
     }).catch((failure) => {
-      if (!active || controller.signal.aborted || seq !== requestSeq.current) return;
+      if (!active || controller.signal.aborted || seq !== savedSeq.current) return;
       setError(failure?.message || t("pickerError"));
     }).finally(() => {
-      if (active && seq === requestSeq.current) setLoading(false);
+      if (active && seq === savedSeq.current) setLoading(false);
     });
     return () => {
       active = false;
       controller.abort();
     };
-  }, [open, query, category, tag, scope, sort, reloadKey, t]);
+  }, [open, branch, query, category, tag, scope, sort, reloadKey, t]);
+  (0, import_react11.useEffect)(() => {
+    if (!open || branch !== "curated") return void 0;
+    let active = true;
+    setPacksLoading(true);
+    setPacksError("");
+    apiGetPacks().then((result) => {
+      if (active) setPacks(result.packs || []);
+    }).catch((failure) => {
+      if (active) setPacksError(failure?.message || t("pickerCuratedError"));
+    }).finally(() => {
+      if (active) setPacksLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [open, branch, packsReloadKey, t]);
+  (0, import_react11.useEffect)(() => {
+    if (!open || branch !== "curated" || curatedQuery === "") {
+      setSearchItems([]);
+      setSearchTotal(0);
+      setSearchPage(1);
+      setSearchHasMore(false);
+      setSearchLoading(false);
+      setSearchLoadingMore(false);
+      setSearchError("");
+      return void 0;
+    }
+    let active = true;
+    const controller = new AbortController();
+    const seq = ++searchSeq.current;
+    setSearchLoading(true);
+    setSearchError("");
+    setSearchLoadingMore(false);
+    apiSearchPacks(curatedQuery, 1, CURATED_PAGE_SIZE, controller.signal).then((result) => {
+      if (!active || seq !== searchSeq.current) return;
+      setSearchItems(result.items || []);
+      setSearchTotal(result.total || 0);
+      setSearchPage(result.page || 1);
+      setSearchHasMore(result.hasMore === true);
+    }).catch((failure) => {
+      if (!active || controller.signal.aborted || seq !== searchSeq.current) return;
+      setSearchError(failure?.message || t("pickerCuratedError"));
+    }).finally(() => {
+      if (active && seq === searchSeq.current) setSearchLoading(false);
+    });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [open, branch, curatedQuery, searchReloadKey, t]);
+  (0, import_react11.useEffect)(() => {
+    if (!open || branch !== "curated" || activePackId === null || curatedQuery !== "") return void 0;
+    let active = true;
+    const seq = ++packSeq.current;
+    setPackLoading(true);
+    setPackLoadingMore(false);
+    setPackError("");
+    apiGetPack(activePackId, { category: packCategory, page: 1, pageSize: CURATED_PAGE_SIZE }).then((result) => {
+      if (active && seq === packSeq.current) setPackDetail(result);
+    }).catch((failure) => {
+      if (active && seq === packSeq.current) setPackError(failure?.message || t("pickerCuratedError"));
+    }).finally(() => {
+      if (active && seq === packSeq.current) setPackLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [open, branch, activePackId, packCategory, curatedQuery, packReloadKey, t]);
   (0, import_react11.useEffect)(() => {
     if (!open) return void 0;
     function place() {
       const rect = buttonRef.current?.getBoundingClientRect();
       if (!rect) return;
-      const width = popoverRef.current?.offsetWidth || Math.min(580, Math.max(0, window.innerWidth - 24));
+      const width = popoverRef.current?.offsetWidth || Math.min(640, Math.max(0, window.innerWidth - 24));
       const right = Math.min(Math.max(12, window.innerWidth - rect.right), Math.max(12, window.innerWidth - width - 12));
       setAnchor({
         right,
         bottom: Math.max(12, window.innerHeight - rect.top + 8),
-        maxHeight: Math.max(240, Math.min(560, rect.top - 24))
+        maxHeight: Math.max(240, Math.min(600, rect.top - 24))
       });
     }
     place();
@@ -3660,11 +3853,31 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
+  function resetCuratedView() {
+    setExpandedKeys(/* @__PURE__ */ new Set());
+    setActivePackId(null);
+    setPackDetail(null);
+    setPackCategory("");
+    setPackError("");
+    setPackLoadingMore(false);
+    setCuratedQueryInput("");
+    setCuratedQuery("");
+    setSearchItems([]);
+    setSearchTotal(0);
+    setSearchPage(1);
+    setSearchHasMore(false);
+    setSearchError("");
+    setSearchLoadingMore(false);
+  }
   function toggle() {
     if (open) {
       setOpen(false);
       return;
     }
+    setBranch("curated");
+    setExpandedKeys(/* @__PURE__ */ new Set());
+    setPacksError("");
+    resetCuratedView();
     setQueryInput("");
     setQuery("");
     setCategory("");
@@ -3672,26 +3885,48 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
     setScope("all");
     setSort("newest");
     setError("");
+    setItems([]);
+    setTotal(0);
+    setHasMore(false);
+    setPage(1);
     setOpen(true);
   }
-  async function loadMore() {
-    if (loadingMore || !hasMore) return;
-    const seq = requestSeq.current;
-    setLoadingMore(true);
-    try {
-      const result = await apiGetLibrary({ q: query, category, tag, scope, sort }, page + 1, PAGE_SIZE3);
-      if (seq !== requestSeq.current) return;
-      setItems((current) => [...current, ...result.items || []]);
-      setTotal(result.total || 0);
-      setHasMore(result.hasMore === true);
-      setPage(result.page || page + 1);
-      setCategories(result.categories || []);
-      setTagCounts(result.tagCounts || []);
-    } catch (failure) {
-      if (seq === requestSeq.current) setError(failure?.message || t("pickerError"));
-    } finally {
-      setLoadingMore(false);
-    }
+  function switchBranch(next) {
+    if (next === branch) return;
+    setBranch(next);
+    setExpandedKeys(/* @__PURE__ */ new Set());
+    setError("");
+    setQueryInput("");
+    setQuery("");
+    setCategory("");
+    setTag("");
+    setScope("all");
+    setSort("newest");
+    resetCuratedView();
+  }
+  function openPack(packId) {
+    setExpandedKeys(/* @__PURE__ */ new Set());
+    setActivePackId(packId);
+    setPackDetail(null);
+    setPackCategory("");
+    setPackError("");
+    setPackLoadingMore(false);
+  }
+  function backToScenes() {
+    setExpandedKeys(/* @__PURE__ */ new Set());
+    setActivePackId(null);
+    setPackDetail(null);
+    setPackCategory("");
+    setPackError("");
+    setPackLoadingMore(false);
+  }
+  function toggleExpanded(key) {
+    setExpandedKeys((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   }
   function insert(item, append) {
     const text = typeof item.text === "string" ? item.text : "";
@@ -3706,7 +3941,146 @@ ${text}`);
     }
     setOpen(false);
   }
+  async function loadMoreSaved() {
+    if (loadingMore || !hasMore) return;
+    const seq = savedSeq.current;
+    setLoadingMore(true);
+    try {
+      const result = await apiGetLibrary({ q: query, category, tag, scope, sort }, page + 1, PAGE_SIZE3);
+      if (seq !== savedSeq.current) return;
+      setItems((current) => [...current, ...result.items || []]);
+      setTotal(result.total || 0);
+      setHasMore(result.hasMore === true);
+      setPage(result.page || page + 1);
+      setCategories(result.categories || []);
+      setTagCounts(result.tagCounts || []);
+    } catch (failure) {
+      if (seq === savedSeq.current) setError(failure?.message || t("pickerError"));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+  async function loadMoreSearch() {
+    if (searchLoadingMore || !searchHasMore) return;
+    const seq = searchSeq.current;
+    setSearchLoadingMore(true);
+    try {
+      const result = await apiSearchPacks(curatedQuery, searchPage + 1, CURATED_PAGE_SIZE);
+      if (seq !== searchSeq.current) return;
+      setSearchItems((current) => [...current, ...result.items || []]);
+      setSearchTotal(result.total || 0);
+      setSearchPage(result.page || searchPage + 1);
+      setSearchHasMore(result.hasMore === true);
+    } catch (failure) {
+      if (seq === searchSeq.current) setSearchError(failure?.message || t("pickerCuratedError"));
+    } finally {
+      setSearchLoadingMore(false);
+    }
+  }
+  async function loadMorePack() {
+    if (!activePackId || packLoadingMore || !packDetail?.hasMore) return;
+    const seq = packSeq.current;
+    const currentDetail = packDetail;
+    setPackLoadingMore(true);
+    try {
+      const next = await apiGetPack(activePackId, {
+        category: packCategory,
+        page: currentDetail.page + 1,
+        pageSize: CURATED_PAGE_SIZE
+      });
+      if (seq !== packSeq.current) return;
+      setPackDetail((current) => current && current.page === currentDetail.page ? { ...next, items: [...current.items, ...next.items || []] } : current);
+    } catch (failure) {
+      if (seq === packSeq.current) setPackError(failure?.message || t("pickerCuratedError"));
+    } finally {
+      setPackLoadingMore(false);
+    }
+  }
   const placeholder = scope === "text" ? t("searchScopeTextPlaceholder") : scope === "note" ? t("searchScopeNotePlaceholder") : scope === "tags" ? t("searchScopeTagsPlaceholder") : t("pickerSearch");
+  const scenePacks = packs.filter((pack) => pack.order < 100);
+  const morePacks = packs.filter((pack) => pack.order >= 100);
+  const activePackSummary = packs.find((pack) => pack.id === activePackId) || null;
+  const curatedSearchActive = curatedQuery !== "";
+  const packCategoryOptions = packDetail?.categories || [];
+  const packTotal = packDetail?.total || 0;
+  function renderCuratedItems(list, showSource, footer) {
+    return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, list.map((item) => {
+      const key = promptKey(item);
+      return /* @__PURE__ */ import_react11.default.createElement(
+        CuratedPromptCard,
+        {
+          key,
+          item,
+          t,
+          expanded: expandedKeys.has(key),
+          showSource,
+          onToggle: () => toggleExpanded(key),
+          onInsert: insert
+        }
+      );
+    }), footer);
+  }
+  function renderCuratedBranch() {
+    if (curatedSearchActive) {
+      return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-meta" }, /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerCount").replace("{n}", String(searchTotal))), searchItems.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerShown").replace("{shown}", String(searchItems.length)).replace("{total}", String(searchTotal))) : null, /* @__PURE__ */ import_react11.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "mp-link-btn mp-pick-refresh",
+          onClick: () => setSearchReloadKey((key) => key + 1),
+          title: t("refresh")
+        },
+        /* @__PURE__ */ import_react11.default.createElement(RefreshIcon, { size: 14, className: searchLoading ? "mp-spin" : "" }),
+        /* @__PURE__ */ import_react11.default.createElement("span", null, t("refresh"))
+      )), searchError !== "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react11.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react11.default.createElement("span", null, searchError), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setSearchReloadKey((key) => key + 1) }, t("retry"))) : null, searchLoading && searchItems.length === 0 && searchError === "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null, !searchLoading && searchError === "" && searchItems.length === 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerCuratedEmpty")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerCuratedEmptyHint"))) : null, searchItems.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-list" }, renderCuratedItems(searchItems, true, null)) : null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-hint" }, t("pickerCuratedFooter")), searchHasMore ? /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void loadMoreSearch(), disabled: searchLoadingMore }, searchLoadingMore ? t("loadingMore") : t("loadMore")) : null));
+    }
+    if (activePackId !== null) {
+      return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-detail-head" }, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-link-btn mp-pick-back", onClick: backToScenes }, "← ", t("pickerBackScenes")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-detail-title-row" }, /* @__PURE__ */ import_react11.default.createElement("h3", { className: "mp-pick-detail-title" }, packDetail?.name || activePackSummary?.name || t("loading")), packDetail ? /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-detail-count" }, t("pickerCount").replace("{n}", String(packTotal))) : null), activePackSummary?.description || packDetail?.description ? /* @__PURE__ */ import_react11.default.createElement("p", { className: "mp-pick-detail-desc" }, packDetail?.description || activePackSummary.description) : null, packDetail && packCategoryOptions.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-cats", "aria-label": t("packAllCategories") }, /* @__PURE__ */ import_react11.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: `mp-pick-cat${packCategory === "" ? " is-active" : ""}`,
+          onClick: () => setPackCategory("")
+        },
+        t("packAllCategories")
+      ), packCategoryOptions.map((option) => /* @__PURE__ */ import_react11.default.createElement(
+        "button",
+        {
+          type: "button",
+          key: option.name,
+          className: `mp-pick-cat${packCategory === option.name ? " is-active" : ""}`,
+          onClick: () => setPackCategory((current) => current === option.name ? "" : option.name)
+        },
+        option.name,
+        " (",
+        option.count,
+        ")"
+      ))) : null), packError !== "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react11.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react11.default.createElement("span", null, packError), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setPackReloadKey((key) => key + 1) }, t("retry"))) : null, packLoading && packDetail === null && packError === "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null, !packLoading && packError === "" && packDetail !== null && packDetail.total === 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerCuratedEmpty")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerCuratedEmptyHint"))) : null, packDetail && packDetail.items.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: `mp-pick-list${packLoading ? " is-refreshing" : ""}` }, renderCuratedItems(packDetail.items, false, null)) : null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-hint" }, t("pickerCuratedFooter")), packDetail?.hasMore ? /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void loadMorePack(), disabled: packLoadingMore }, packLoadingMore ? t("loadingMore") : t("loadMore")) : null));
+    }
+    return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, packsError !== "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react11.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react11.default.createElement("span", null, packsError), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setPacksReloadKey((key) => key + 1) }, t("retry"))) : null, packsLoading && packs.length === 0 && packsError === "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null, !packsLoading && packsError === "" && packs.length === 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerCuratedEmpty")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerCuratedEmptyHint"))) : null, packs.length > 0 ? /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-section-head" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-section-title" }, t("pickerScenesTitle")), /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-section-hint" }, t("pickerScenesHint"))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-scenes" }, scenePacks.map((pack) => /* @__PURE__ */ import_react11.default.createElement(
+      "button",
+      {
+        type: "button",
+        key: pack.id,
+        className: "mp-pick-scene",
+        "data-pack-id": pack.id,
+        onClick: () => openPack(pack.id)
+      },
+      /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-scene-top" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-scene-name" }, pack.name), /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-scene-count" }, t("pickerSceneCount").replace("{n}", String(pack.itemCount)))),
+      /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-scene-desc" }, pack.description)
+    ))), morePacks.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-more" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-section-title" }, t("pickerMoreCollections")), morePacks.map((pack) => /* @__PURE__ */ import_react11.default.createElement(
+      "button",
+      {
+        type: "button",
+        key: pack.id,
+        className: "mp-pick-collection",
+        "data-pack-id": pack.id,
+        onClick: () => openPack(pack.id)
+      },
+      /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-collection-name" }, pack.name),
+      /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-collection-count" }, t("pickerSceneCount").replace("{n}", String(pack.itemCount)), " ›")
+    ))) : null) : null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-hint" }, t("pickerCuratedFooter"))));
+  }
   return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("style", null, CSS), /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-anchor" }, /* @__PURE__ */ import_react11.default.createElement(
     "button",
     {
@@ -3730,8 +4104,33 @@ ${text}`);
         "aria-label": t("pickerTitle"),
         style: anchor ? { right: anchor.right, bottom: anchor.bottom, maxHeight: anchor.maxHeight } : void 0
       },
-      /* @__PURE__ */ import_react11.default.createElement("header", { className: "mp-pick-head" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-heading" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react11.default.createElement(LibraryIcon, { size: 18 })), /* @__PURE__ */ import_react11.default.createElement("div", null, /* @__PURE__ */ import_react11.default.createElement("h2", { className: "mp-pick-title" }, t("pickerTitle")), /* @__PURE__ */ import_react11.default.createElement("p", { className: "mp-pick-sub" }, t("pickerSubtitle")))), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-opt-close", onClick: () => setOpen(false), "aria-label": t("close"), title: t("close") }, /* @__PURE__ */ import_react11.default.createElement(XIcon, { size: 17 }))),
-      /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-search" }, /* @__PURE__ */ import_react11.default.createElement(SearchIcon, { size: 17, className: "mp-search-icon" }), /* @__PURE__ */ import_react11.default.createElement(
+      /* @__PURE__ */ import_react11.default.createElement("header", { className: "mp-pick-head" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-heading" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react11.default.createElement(LibraryIcon, { size: 18 })), /* @__PURE__ */ import_react11.default.createElement("div", null, /* @__PURE__ */ import_react11.default.createElement("h2", { className: "mp-pick-title" }, t("pickerTitle")), /* @__PURE__ */ import_react11.default.createElement("p", { className: "mp-pick-sub" }, branch === "curated" ? t("pickerCuratedSubtitle") : t("pickerSubtitle")))), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-opt-close", onClick: () => setOpen(false), "aria-label": t("close"), title: t("close") }, /* @__PURE__ */ import_react11.default.createElement(XIcon, { size: 17 }))),
+      /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-branches", role: "tablist", "aria-label": t("pickerBranchAria") }, /* @__PURE__ */ import_react11.default.createElement(
+        "button",
+        {
+          type: "button",
+          role: "tab",
+          "aria-selected": branch === "curated",
+          className: `mp-pick-branch${branch === "curated" ? " is-active" : ""}`,
+          "data-branch": "curated",
+          onClick: () => switchBranch("curated")
+        },
+        /* @__PURE__ */ import_react11.default.createElement(SparkIcon, { size: 15 }),
+        /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerBranchCurated"))
+      ), /* @__PURE__ */ import_react11.default.createElement(
+        "button",
+        {
+          type: "button",
+          role: "tab",
+          "aria-selected": branch === "saved",
+          className: `mp-pick-branch${branch === "saved" ? " is-active" : ""}`,
+          "data-branch": "saved",
+          onClick: () => switchBranch("saved")
+        },
+        /* @__PURE__ */ import_react11.default.createElement(StarIcon, { size: 15 }),
+        /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerBranchSaved"))
+      )),
+      branch === "saved" ? /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-search" }, /* @__PURE__ */ import_react11.default.createElement(SearchIcon, { size: 17, className: "mp-search-icon" }), /* @__PURE__ */ import_react11.default.createElement(
         "input",
         {
           className: "mp-pick-search-input",
@@ -3756,8 +4155,7 @@ ${text}`);
           title: t("clearSearch")
         },
         /* @__PURE__ */ import_react11.default.createElement(XIcon, { size: 15 })
-      ) : null),
-      /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-filters" }, /* @__PURE__ */ import_react11.default.createElement(
+      ) : null), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-filters" }, /* @__PURE__ */ import_react11.default.createElement(
         "select",
         {
           className: "mp-pick-select",
@@ -3801,13 +4199,32 @@ ${text}`);
         /* @__PURE__ */ import_react11.default.createElement("option", { value: "text" }, t("scopeText")),
         /* @__PURE__ */ import_react11.default.createElement("option", { value: "note" }, t("scopeNote")),
         /* @__PURE__ */ import_react11.default.createElement("option", { value: "tags" }, t("scopeTags"))
-      )),
-      /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-meta" }, /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerCount").replace("{n}", String(total))), items.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerShown").replace("{shown}", String(items.length)).replace("{total}", String(total))) : null, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-link-btn mp-pick-refresh", onClick: () => setReloadKey((key) => key + 1), title: t("refresh") }, /* @__PURE__ */ import_react11.default.createElement(RefreshIcon, { size: 14, className: loading ? "mp-spin" : "" }), /* @__PURE__ */ import_react11.default.createElement("span", null, t("refresh")))),
-      error !== "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react11.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react11.default.createElement("span", null, error), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null,
-      loading && items.length === 0 && error === "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null,
-      !loading && error === "" && items.length === 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerEmpty")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerEmptyHint"))) : null,
-      items.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-list" }, items.map((item) => /* @__PURE__ */ import_react11.default.createElement("article", { key: item.id, className: "mp-pick-item" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-head" }, /* @__PURE__ */ import_react11.default.createElement("h3", { className: "mp-pick-item-title" }, item.title || t("pickerUntitled")), item.favorite === true ? /* @__PURE__ */ import_react11.default.createElement(StarIcon, { filled: true, size: 14, className: "mp-pick-star" }) : null), item.sourcePackName ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-source" }, t("packFromBadge"), " · ", item.sourcePackName) : null, /* @__PURE__ */ import_react11.default.createElement("p", { className: "mp-pick-item-excerpt" }, excerpt(item.text)), item.category || Array.isArray(item.tags) && item.tags.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-tags" }, item.category ? /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-tag" }, item.category) : null, Array.isArray(item.tags) ? item.tags.slice(0, 4).map((name) => /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-tag", key: name }, name)) : null) : null, item.note ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-note" }, t("pickerNote"), ": ", excerpt(item.note, 120)) : null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-actions" }, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => insert(item, false) }, t("pickerReplace")), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => insert(item, true) }, t("pickerAppend")))))) : null,
-      /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-hint" }, t("pickerFooter")), hasMore ? /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void loadMore(), disabled: loadingMore }, loadingMore ? t("loadingMore") : t("loadMore")) : null)
+      )), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-meta" }, /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerCount").replace("{n}", String(total))), items.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerShown").replace("{shown}", String(items.length)).replace("{total}", String(total))) : null, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-link-btn mp-pick-refresh", onClick: () => setReloadKey((key) => key + 1), title: t("refresh") }, /* @__PURE__ */ import_react11.default.createElement(RefreshIcon, { size: 14, className: loading ? "mp-spin" : "" }), /* @__PURE__ */ import_react11.default.createElement("span", null, t("refresh")))), error !== "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react11.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react11.default.createElement("span", null, error), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, loading && items.length === 0 && error === "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null, !loading && error === "" && items.length === 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerEmpty")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerEmptyHint"))) : null, items.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-list" }, items.map((item) => /* @__PURE__ */ import_react11.default.createElement("article", { key: item.id, className: "mp-pick-item" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-head" }, /* @__PURE__ */ import_react11.default.createElement("h3", { className: "mp-pick-item-title" }, item.title || t("pickerUntitled")), item.favorite === true ? /* @__PURE__ */ import_react11.default.createElement(StarIcon, { filled: true, size: 14, className: "mp-pick-star" }) : null), item.sourcePackName ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-source" }, t("packFromBadge"), " · ", item.sourcePackName) : null, /* @__PURE__ */ import_react11.default.createElement("p", { className: "mp-pick-item-excerpt" }, excerpt(item.text)), item.category || Array.isArray(item.tags) && item.tags.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-tags" }, item.category ? /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-tag" }, item.category) : null, Array.isArray(item.tags) ? item.tags.slice(0, 4).map((name) => /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-tag", key: name }, name)) : null) : null, item.note ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-note" }, t("pickerNote"), ": ", excerpt(item.note, 120)) : null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-item-actions" }, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => insert(item, false) }, t("pickerReplace")), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => insert(item, true) }, t("pickerAppend")))))) : null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-hint" }, t("pickerFooter")), hasMore ? /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void loadMoreSaved(), disabled: loadingMore }, loadingMore ? t("loadingMore") : t("loadMore")) : null)) : /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-search" }, /* @__PURE__ */ import_react11.default.createElement(SearchIcon, { size: 17, className: "mp-search-icon" }), /* @__PURE__ */ import_react11.default.createElement(
+        "input",
+        {
+          className: "mp-pick-search-input",
+          type: "search",
+          value: curatedQueryInput,
+          onChange: (event) => setCuratedQueryInput(event.target.value),
+          placeholder: t("pickerCuratedSearch"),
+          "aria-label": t("pickerCuratedSearch"),
+          autoComplete: "off",
+          spellCheck: "false"
+        }
+      ), curatedQueryInput !== "" ? /* @__PURE__ */ import_react11.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "mp-search-clear",
+          onClick: () => {
+            setCuratedQueryInput("");
+            setCuratedQuery("");
+          },
+          "aria-label": t("clearSearch"),
+          title: t("clearSearch")
+        },
+        /* @__PURE__ */ import_react11.default.createElement(XIcon, { size: 15 })
+      ) : null), renderCuratedBranch())
     );
     return DocumentPortal ? import_react11.default.createElement(DocumentPortal, null, popover) : popover;
   })() : null);
@@ -3833,9 +4250,23 @@ var zh = {
   optimizeDirectionConcrete: "更具体",
   optimizeDirectionVerify: "强化验收",
   pickerButton: "提示词",
-  pickerButtonTitle: "从已收藏的提示词里选一条",
-  pickerTitle: "我的提示词",
-  pickerSubtitle: "从已收藏的提示词里选一条，直接放进输入框。",
+  pickerButtonTitle: "从我的收藏或精选场景中选一条提示词",
+  pickerTitle: "选择提示词",
+  pickerSubtitle: "从你收藏的提示词中搜索、筛选并填入输入框。",
+  pickerCuratedSubtitle: "按场景找，2–3 次点击就能填入；也可以直接搜索全部精选。",
+  pickerBranchAria: "提示词来源",
+  pickerBranchCurated: "精选提示词",
+  pickerBranchSaved: "我的收藏",
+  pickerCuratedSearch: "搜索场景、标题、正文或标签…（如 grill-me、PRD、代码审查）",
+  pickerScenesTitle: "常用场景",
+  pickerScenesHint: "先选场景，再选提示词",
+  pickerMoreCollections: "更多合集",
+  pickerBackScenes: "返回场景",
+  pickerSceneCount: "{n} 条",
+  pickerCuratedEmpty: "没有匹配的精选提示词",
+  pickerCuratedEmptyHint: "换个关键词，或清空搜索后按场景浏览。",
+  pickerCuratedError: "加载精选提示词失败",
+  pickerCuratedFooter: "精选提示词随插件内置、只读、离线可用；收藏后可在「我的提示词」里编辑。",
   pickerSearch: "搜索标题、正文、备注、标签或分类…（支持 -词、tag:标签）",
   pickerAllCategories: "全部类别",
   pickerAllTags: "全部标签",
@@ -4160,9 +4591,23 @@ var en = {
   optimizeDirectionConcrete: "Make concrete",
   optimizeDirectionVerify: "Verify",
   pickerButton: "Prompts",
-  pickerButtonTitle: "Pick a saved prompt",
-  pickerTitle: "My prompts",
-  pickerSubtitle: "Pick a saved prompt and put it directly into the composer.",
+  pickerButtonTitle: "Pick a saved prompt or a curated scenario prompt",
+  pickerTitle: "Choose a prompt",
+  pickerSubtitle: "Search and filter your saved prompts, then put one into the composer.",
+  pickerCuratedSubtitle: "Find by scenario in 2–3 clicks, or search all curated prompts directly.",
+  pickerBranchAria: "Prompt source",
+  pickerBranchCurated: "Curated",
+  pickerBranchSaved: "My prompts",
+  pickerCuratedSearch: "Search scenario, title, text or tags… (e.g. grill-me, PRD, code review)",
+  pickerScenesTitle: "Scenarios",
+  pickerScenesHint: "Pick a scenario, then a prompt",
+  pickerMoreCollections: "More collections",
+  pickerBackScenes: "Back to scenarios",
+  pickerSceneCount: "{n} prompts",
+  pickerCuratedEmpty: "No curated prompts match",
+  pickerCuratedEmptyHint: "Try another keyword, or clear the search to browse by scenario.",
+  pickerCuratedError: "Could not load curated prompts",
+  pickerCuratedFooter: "Curated prompts are bundled, read-only and offline; save a copy to edit it in My prompts.",
   pickerSearch: "Search title, text, notes, tags or category… (supports -word, tag:name)",
   pickerAllCategories: "All categories",
   pickerAllTags: "All tags",

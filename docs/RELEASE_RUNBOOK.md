@@ -62,8 +62,10 @@
    - `docs/DETAIL.md` 的“当前”版本、`ROADMAP.md` 对应进度；
    - `docs/RELEASE_CHECKLIST.md`：新增该版本一节（范围、验证、发布后补登发布结果）；
    - `AGENTS.md` / `docs/NIGHTLY_WORKFLOW.md` 中“当前已发布版本”的夜间禁发基准改成新版本。
-3. 跑门禁：`npm run build`、`npm run check`、`node --test --test-isolation=none tests/*.test.mjs`
-   （Windows 沙箱用 in-process 等价命令；CI 的 `Test` 也会跑正式 `npm test`）。
+3. 跑门禁：`npm run build`、`npm run check`、`npm run check:packs`、
+   `node --test --test-isolation=none tests/*.test.mjs`
+   （Windows 沙箱用 in-process 等价命令；CI 的 `Pack dedupe audit` 跑精确/近似去重审计，
+   `Test` 跑正式 `npm test`）。
    若含 UI 改动，另跑 `local/screenshot-harness` 相关烟测。
 4. 确认 diff 只包含版本/文档与本轮代码，没有 `local/`、凭证、真实提示词。
 

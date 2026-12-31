@@ -11,7 +11,7 @@
     "提示词",
     "中文"
   ],
-  "order": 8,
+  "order": 110,
   "source": {
     "repository": "langgptai/LangGPT",
     "url": "https://github.com/langgptai/LangGPT",
