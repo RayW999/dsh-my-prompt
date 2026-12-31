@@ -1,6 +1,6 @@
 # 发布与社区收录检查清单
 
-最近更新：2026-12-31 22:55 +08:00。版本 `0.5.2`（待发布，推送后补登 npm 与各渠道状态），DSH `0.3.0-rc.4`，Node 24 / npm 11。
+最近更新：2026-12-31 23:14 +08:00。版本 `0.5.2`（npm `latest`；DSH 市场目录仍为 `0.5.0`，介绍更新 PR 待审核，等待上游每日 npm 探测），DSH `0.3.0-rc.4`，Node 24 / npm 11。
 功能边界见 [AGENTS.md](../AGENTS.md)，路线见 [ROADMAP.md](../ROADMAP.md)。
 每次发版的渠道责任、时序与验收门禁见 [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)；发布后用 `npm run release:status` 核对，全渠道更新完成以 `npm run release:status -- --strict` 退出 0 为准。
 
@@ -11,11 +11,16 @@
 - **分类与意图搜索**：场景包新增只用于检索的 `aliases`（中文同义入口 + 常见英文，≤40 项）；`GET /packs/search` 改为 `terms` 候选词拆分（`、 , ; /`、空格、“或/还是”）、口语填充词清洗、场景短名/分类/别名识别、OR 召回与相关度排序；多场景查询按场景轮询混排第一页，场景命中时过滤纯正文噪音；响应新增 `terms`、`scenes`（相关场景）。真实回归：`设计、计划、头脑风暴、规划` 得 221 条，第一页 30 条覆盖设计/计划与规划/头脑风暴三个场景；`设计`/`做设计`/`设计一个系统` 首选设计；`计划`/`规划`/`做计划`/`怎么规划` 首选举措；`设计评审` 关联设计/角色模拟/代码审查；`grill-me` 关联头脑风暴/写需求。
 - **输入框入口**：精选分支 12 个场景卡片（含设计、计划与规划），可搜关键词/自然说法，结果上方显示可点击的“相关场景”按钮，每条可展开全文并替换/追加；空结果提供快捷搜索词。我的收藏分支保持原有查询语法、搜索范围、筛选、排序、分页与操作。
 - **宿主版本检测**：`GET /packs` 返回 `searchVersion: 2`。本地软链场景下新 `client.js` 遇到仍运行旧 `index.js` 的 DSH 宿主时，旧宿主会把 `/packs/search` 误当 `/packs/:id`（id=`search`）返回 404；新界面现在识别后隐藏旧场景、跳过错误搜索并提示“完全退出并重新打开 DSH”，不再显示 0 条或“找不到这个精选提示词包”；搜索 catch 也识别 `404 + not_found`。
-- **市场介绍**：`package.json`、`locale/en.json`、`locale/zh.json` 的描述改为用户确认的 6 点编号式简介（归档搜索 / 我的提示词 / 12 场景·328 条 + 2171 条合集 + 11 条 LangGPT / 对话框提示词双分支 / 对话框优化 / 本地优先与权限说明）。`awesome-dsh-plugin` 上游条目 `description.zh`/`description.en` 在发布成功后提交 PR 更新（保留单行、句号结尾的格式）。
+- **市场介绍**：`package.json`、`locale/en.json`、`locale/zh.json` 的描述改为用户确认的 6 点编号式简介（归档搜索 / 我的提示词 / 12 场景·328 条 + 2171 条合集 + 11 条 LangGPT / 对话框提示词双分支 / 对话框优化 / 本地优先与权限说明）。`awesome-dsh-plugin` 上游条目 `description.zh`/`description.en` 已在发布后提交 PR：[awesome-dsh-plugin PR #28667](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/28667)（branch `RayW999:update-dsh-my-prompt-description-052` → `main`；只改 `data/plugins/RayW999__dsh-my-prompt.yml`，+2/-2；当前 open，待维护者审核合并）。提交内容保留单行、句号结尾。
 - **自动门禁（本地，2026-12-31）**：`npm run build`（client.js 316,524 bytes）、`npm run check`（26 files / 349 locale keys / 320 referenced strings）、`npm run check:packs`（14 packs / 2,510 items / 0 exact / 0 near-duplicate）、`node --test --test-isolation=none tests/*.test.mjs`（70/70）；11 个浏览器烟测通过（含 `设计、计划、头脑风暴、规划` 相关场景与混排、场景跳转、旧宿主提示重启、搜索/范围/合并重复/优化器/收藏/屏蔽/提示词包回归）；截图 `packs-overview.png`、`prompt-picker.png` 已更新。
-- **npm 自动发布**：待推送发布提交后补登 CI run、发布时间、tarball 与解包验证结果。
-- **GitHub Release**：待 npm 发布成功后创建 `v0.5.2` 并补登目标提交与链接；仓库 About/topics 同步新功能叙述。
-- **市场**：待发布后用 `npm run release:status` 核对 npm 镜像、awesome 目录、`dsh-plugin-catalog`、本机缓存与 GitHub 三项；如上游每日探测尚未刷新到 0.5.2，按实际状态记录等待项，不以 npm 成功替代市场状态。上游介绍 PR 状态另行记录链接。
+- **npm 自动发布**：提交 `0eafde4 release: 0.5.2 scenario prompt library and intent search` 推送到 `main` 后，[Release run #21](https://github.com/RayW999/dsh-my-prompt/actions/runs/52985884837) 通过 OIDC trusted publishing 自动发布并 success（`Publish to npm` / `Wait for registry` / `Verify market directory presence` 全部 success）；`latest=0.5.2` 于 **2026-12-31T14:59:33.654Z**（北京时间 2026-12-31 22:59:33）生效，带 SLSA provenance attestation。
+  - Tarball：`https://registry.npmjs.org/dsh-my-prompt/-/dsh-my-prompt-0.5.2.tgz`（81 files；pack 5,802,477 bytes；unpacked 10,599,213 bytes；shasum `58d73572ef127ac63468380e5c3590b288704ffe`；integrity `sha512-Uw6lNJJopPahx6pWLCpIYp+VPZSGHPK2NInmaoCUljToe4vQa2v6ObXwwgyJ100vOKqQZX4anlCKExNM2kgJTw==`）。
+  - 下载解包验证：包内 `package.json` 为 `0.5.2`、中文 locale 描述以新编号介绍开头；`node scripts/check.mjs` 通过（26 files / 349 locale keys / 320 referenced strings / client 316,524 bytes）；`node scripts/audit-packs.mjs` 通过（14 packs / 2,510 items / 0 exact duplicates / 0 near-duplicates）；`node --test --test-isolation=none tests/*.test.mjs` **70/70 通过**。
+- **GitHub 版本与功能叙述**：创建 [GitHub Release v0.5.2](https://github.com/RayW999/dsh-my-prompt/releases/tag/v0.5.2)（2026-12-31T15:01:25Z 发布并成为最新版；tag `v0.5.2` 指向发布提交 `0eafde42713d6881cd6041d44d7aa69135a5f6ca`，notes 写场景精选库、意图搜索、宿主版本检测与安装/验证说明）。GitHub main 上两份 README 已切到 `0.5.2` 并新增 0.5.2 状态条目；仓库 About 更新为 `Local-first prompt workspace for DeepSeek Harness: search history, merge duplicates, keep one saved collection, pick from 12 scenario-based curated prompt packs (design, planning, code review and more), and optimize prompts in the composer.`，topics 补充 `prompt-scenarios` / `prompt-engineering` / `prompt-deduplication`。`release:status` 的 `githubRepository` / `githubReadmes` / `githubRelease` 均为 OK。
+- **市场（发布后核对 2026-12-31T15:02:37Z）**：`npm run release:status` 退出 0（npm 发布门禁），`npmRegistry` 0.5.2 OK、`npmMirror` 0.5.2 OK、`awesomeListing` 已收录 OK；GitHub 三项 OK。
+  - `npmCatalog` `dsh-plugin-catalog@2026.1231.44187` 当前仍携带 `0.5.0`；本机市场缓存为 `0.5.0`（fetched 2026-12-31T11:19:03.638Z，仅供参考，不手改）。实时目录 `awesomeCatalog` 本次核对下载超时（`release:status` 内部超时；另用 fetch 180s 与 curl compressed 120s 重试均超时，只收到 212,992 / 6,580,279 bytes），无法确认该行最新状态；按可见的 npm 目录证据与上一轮目录状态，DSH 市场目录尚未到 0.5.2，需等上游每日 npm 探测（每日约 02:23 UTC 起，北京时间约 10:23；最早预计 2027-01-01 起，实际以上游运行为准）。因此**当前不可宣称 DSH 内置市场已更新到 0.5.2**，`--strict` 尚未通过；不手改目录/缓存，也不重复开 issue 或要求 dispatch。
+  - 介绍更新 PR #28667 已提交但尚未合并；合并后仅更新市场条目描述（版本仍由上游 npm 探测决定）。如果 PR 收到维护者修改意见，按评论修正后重推同一分支。
+  - SkillPie：`skillpie.cn/api/plugins/index.json` 仍不含本插件（PR #8 已关闭未合并），属 inactive channel，N/A。
 
 ## 0.5.1（2026-12-31，提示词优化器升级与结果优先面板）
 
