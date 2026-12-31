@@ -13,6 +13,7 @@ import { CSS } from './styles.js'
 
 const PAGE_SIZE = 60
 const CURATED_PAGE_SIZE = 30
+const CURATED_SEARCH_VERSION = 2
 
 function excerpt(text, max = 180) {
   const clean = String(text ?? '').replace(/\s+/g, ' ').trim()
@@ -124,6 +125,7 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
   const [packsLoading, setPacksLoading] = useState(false)
   const [packsError, setPacksError] = useState('')
   const [packsReloadKey, setPacksReloadKey] = useState(0)
+  const [hostOutdated, setHostOutdated] = useState(false)
   const [activePackId, setActivePackId] = useState(null)
   const [packDetail, setPackDetail] = useState(null)
   const [packCategory, setPackCategory] = useState('')
@@ -191,7 +193,9 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
     setPacksError('')
     apiGetPacks()
       .then(result => {
-        if (active) setPacks(result.packs || [])
+        if (!active) return
+        setPacks(result.packs || [])
+        setHostOutdated(result.searchVersion !== CURATED_SEARCH_VERSION)
       })
       .catch(failure => {
         if (active) setPacksError(failure?.message || t('pickerCuratedError'))
@@ -203,7 +207,7 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
   }, [open, branch, packsReloadKey, t])
 
   useEffect(() => {
-    if (!open || branch !== 'curated' || curatedQuery === '') {
+    if (!open || branch !== 'curated' || curatedQuery === '' || hostOutdated) {
       setSearchItems([])
       setSearchScenes([])
       setSearchTotal(0)
@@ -231,6 +235,11 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
       })
       .catch(failure => {
         if (!active || controller.signal.aborted || seq !== searchSeq.current) return
+        if (failure?.status === 404 && failure?.code === 'not_found') {
+          setHostOutdated(true)
+          setSearchError('')
+          return
+        }
         setSearchError(failure?.message || t('pickerCuratedError'))
       })
       .finally(() => {
@@ -240,7 +249,7 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
       active = false
       controller.abort()
     }
-  }, [open, branch, curatedQuery, searchReloadKey, t])
+  }, [open, branch, curatedQuery, searchReloadKey, hostOutdated, t])
 
   useEffect(() => {
     if (!open || branch !== 'curated' || activePackId === null || curatedQuery !== '') return undefined
@@ -305,6 +314,7 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
 
   function resetCuratedView() {
     setExpandedKeys(new Set())
+    setHostOutdated(false)
     setActivePackId(null)
     setPackDetail(null)
     setPackCategory('')
@@ -520,6 +530,7 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
   }
 
   function renderCuratedBranch() {
+    if (hostOutdated) return null
     if (curatedSearchActive) {
       return (
         <>
@@ -1000,6 +1011,16 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
                     </button>
                   ) : null}
                 </div>
+
+                {hostOutdated ? (
+                  <div className="mp-pick-outdated" role="alert">
+                    <AlertIcon size={18} />
+                    <div>
+                      <strong>{t('pickerHostOutdatedTitle')}</strong>
+                      <span>{t('pickerHostOutdatedHint')}</span>
+                    </div>
+                  </div>
+                ) : null}
 
                 {renderCuratedBranch()}
               </>

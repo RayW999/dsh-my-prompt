@@ -60,7 +60,7 @@
 - **精确去重**：`promptFingerprint` 对正文做 Unicode NFKC、转小写并去掉空白、标点和符号后比较。`npm run check` 会对全部活跃包做精确重复检查；任何跨包重复都会使检查失败。
 - **近似去重**：`npm run check:packs` 运行 `scripts/audit-packs.mjs`。它先做精确重复检查，再用字符 5-gram 的 Jaccard ≥ 0.72（或较短文本包含度 ≥ 0.90 且共享 80 个以上 shingle）检查**全部活跃包**的近似重复对并通过退出码强制门禁；当前为 0 对。
 - **数据约束**：`version` 形如 `1.0.0`；`id` 只用小写字母、数字和连字符；`name` ≤ 80 字符，`description` ≤ 300 字符，`category` ≤ 40 字符；可选 `aliases` 最多 40 个、每个 ≤ 40 字符（用于搜索场景识别，不是展示标签）；每条 `text` ≤ 100,000 字符；同一包内 item id 唯一。
-- **使用入口**：`GET /packs` 只返回摘要（含 `aliases`）；`GET /packs/:id?q=&category=&page=&pageSize=` 返回包内详情，`q` 仍是字面 AND/引号短语；`GET /packs/search?q=&page=&pageSize=` 跨全部活跃包搜索；`POST /library/from-pack` 收藏单条 / 全部 / 当前筛选结果。
+- **使用入口**：`GET /packs` 只返回摘要（含 `aliases`）与 `searchVersion: 2`；客户端发现 `searchVersion` 缺失（DSH 宿主进程仍在运行旧版 `index.js`）时不再把 `/packs/search` 的 404 当成“找不到精选包”，而是隐藏旧场景并显示“需要重启 DSH”的提示；`GET /packs/:id?q=&category=&page=&pageSize=` 返回包内详情，`q` 仍是字面 AND/引号短语；`GET /packs/search?q=&page=&pageSize=` 跨全部活跃包搜索；`POST /library/from-pack` 收藏单条 / 全部 / 当前筛选结果。
 - **搜索规则（v2）**：`/packs/search` 是面向“找提示词”的探索式搜索，不是严格过滤：
   - `、 , ， ; ； / |`、换行、空格以及“或 / 或者 / 还是”把查询拆成多个候选词；多个词按 **OR** 召回、按匹配分累加排序（不是“必须同时包含”）。
   - 去掉常见口语填充词/疑问词（如“做…、怎么写…、怎么规划、帮我写一份…、如何、一个/一份”等），所以“做设计”“怎么规划”“帮我写一份需求文档”会按“设计”“规划”“需求文档”处理。

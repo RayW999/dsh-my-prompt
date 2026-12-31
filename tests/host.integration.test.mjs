@@ -507,6 +507,7 @@ test('host API end to end: state, annotation, export, live update, refresh', asy
   // ---- built-in curated prompt packs -----------------------------------
   const packList = await get('/packs')
   assert.equal(packList.status, 200)
+  assert.equal(packList.body.data.searchVersion, 2)
   assert.equal(packList.body.data.packs.length, 14)
   assert.equal(packList.body.data.packs[0].id, 'requirements-zh')
   assert.equal(packList.body.data.packs[0].language, 'zh')

@@ -918,6 +918,14 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   color: var(--dsw-alias-state-error-primary); font-size: 12px;
 }
 .mp-pick-error .mp-btn { flex: none; margin-left: auto; }
+.mp-pick-outdated {
+  display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-state-warn-primary); border-radius: 11px;
+  background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+}
+.mp-pick-outdated > svg { flex: none; margin-top: 1px; color: var(--dsw-alias-state-warn-primary); }
+.mp-pick-outdated strong { display: block; font-size: 12.5px; line-height: 1.45; }
+.mp-pick-outdated span { display: block; margin-top: 3px; font-size: 11.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary); }
 @media (max-width: 460px) {
   .mp-pick-scenes { grid-template-columns: 1fr; }
   .mp-pick-popover { padding: 12px 12px 10px; }

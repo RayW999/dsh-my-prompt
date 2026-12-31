@@ -20,6 +20,8 @@ import {
 } from './library.js'
 
 export const DEFAULT_PACKS_DIR = fileURLToPath(new URL('../../content/packs/', import.meta.url))
+/** API contract version returned by GET /packs so a newer client can detect an unreloaded host. */
+export const CURATED_SEARCH_VERSION = 2
 
 const PACK_KEYS = new Set([
   'id', 'version', 'name', 'description', 'language', 'category', 'tags', 'aliases', 'order', 'items', 'source',

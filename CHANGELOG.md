@@ -15,6 +15,10 @@ All notable changes to this project are documented here.
 
 - **Curated pack set reorganized to 14 packs / 2,510 unique entries.** The twelve 20–32-item scene packs replace the six old 10-prompt packs; the CC0 collection (`open-zh`, now 2,171 after removing one near-duplicate from its 2,172 upstream entries) and 11-prompt LangGPT pack (`langgpt-zh`) remain, moved after the scene packs. The old small packs had 59 entries duplicated in the CC0 archive, and the CC0 collection itself contained one near-duplicate pair (`open-0164`/`open-0200`, “另起一份清单 / 一个清单”); active packs now have zero exact duplicates and zero near-duplicates across all packs. Saved copies from the replaced packs and removed archive entries remain ordinary saved prompts. README/DETAIL/ROADMAP, locale descriptions, content pack documentation, screenshots and `screenshots.json` were updated; release version stays 0.5.1 until the next authorized release.
 
+### Fixed
+
+- **Outdated plugin-host detection when a linked checkout updates only the client.** `GET /packs` now returns `searchVersion: 2`. If DSH is still running an older host `index.js` from memory while the browser loads the new linked `client.js`, the old host interprets `/packs/search?q=…` as `/packs/:id` with id `search` and answers 404 “找不到这个精选提示词包。” — previously surfaced as a zero-result search. The picker now withholds the stale scene list, skips the broken search call, and shows a clear “fully quit and reopen DSH” notice; a raw `404 + not_found` from `/packs/search` is treated as the same mismatch. Search itself is unchanged once the host reloads.
+
 ## [0.5.1] - 2026-12-31
 
 ### Changed

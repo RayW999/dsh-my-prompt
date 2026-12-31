@@ -169,12 +169,15 @@ function queryParams(filters = {}, page = 1, pageSize = 40) {
   return params;
 }
 async function parseError(response) {
+  let payload;
   try {
-    const payload = await response.json();
-    if (payload?.error?.message) return new Error(payload.error.message);
+    payload = await response.json();
   } catch {
   }
-  return new Error(`Request failed with HTTP ${response.status}`);
+  const error = new Error(payload?.error?.message || `Request failed with HTTP ${response.status}`);
+  error.status = response.status;
+  if (payload?.error?.code) error.code = payload.error.code;
+  return error;
 }
 async function requestJson(url, init) {
   const response = await fetch(url, { credentials: "same-origin", ...init });
@@ -2805,6 +2808,14 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   color: var(--dsw-alias-state-error-primary); font-size: 12px;
 }
 .mp-pick-error .mp-btn { flex: none; margin-left: auto; }
+.mp-pick-outdated {
+  display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-state-warn-primary); border-radius: 11px;
+  background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+}
+.mp-pick-outdated > svg { flex: none; margin-top: 1px; color: var(--dsw-alias-state-warn-primary); }
+.mp-pick-outdated strong { display: block; font-size: 12.5px; line-height: 1.45; }
+.mp-pick-outdated span { display: block; margin-top: 3px; font-size: 11.5px; line-height: 1.55; color: var(--dsw-alias-label-secondary); }
 @media (max-width: 460px) {
   .mp-pick-scenes { grid-template-columns: 1fr; }
   .mp-pick-popover { padding: 12px 12px 10px; }
@@ -3665,6 +3676,7 @@ function OptimizeComposerPanel({ matched, inputActions, closePanel, t: translate
 var import_react11 = __toESM(require("react"), 1);
 var PAGE_SIZE3 = 60;
 var CURATED_PAGE_SIZE = 30;
+var CURATED_SEARCH_VERSION = 2;
 function excerpt(text, max = 180) {
   const clean = String(text ?? "").replace(/\s+/g, " ").trim();
   return clean.length > max ? `${clean.slice(0, max).trimEnd()}…` : clean;
@@ -3732,6 +3744,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
   const [packsLoading, setPacksLoading] = (0, import_react11.useState)(false);
   const [packsError, setPacksError] = (0, import_react11.useState)("");
   const [packsReloadKey, setPacksReloadKey] = (0, import_react11.useState)(0);
+  const [hostOutdated, setHostOutdated] = (0, import_react11.useState)(false);
   const [activePackId, setActivePackId] = (0, import_react11.useState)(null);
   const [packDetail, setPackDetail] = (0, import_react11.useState)(null);
   const [packCategory, setPackCategory] = (0, import_react11.useState)("");
@@ -3791,7 +3804,9 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
     setPacksLoading(true);
     setPacksError("");
     apiGetPacks().then((result) => {
-      if (active) setPacks(result.packs || []);
+      if (!active) return;
+      setPacks(result.packs || []);
+      setHostOutdated(result.searchVersion !== CURATED_SEARCH_VERSION);
     }).catch((failure) => {
       if (active) setPacksError(failure?.message || t("pickerCuratedError"));
     }).finally(() => {
@@ -3802,7 +3817,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
     };
   }, [open, branch, packsReloadKey, t]);
   (0, import_react11.useEffect)(() => {
-    if (!open || branch !== "curated" || curatedQuery === "") {
+    if (!open || branch !== "curated" || curatedQuery === "" || hostOutdated) {
       setSearchItems([]);
       setSearchScenes([]);
       setSearchTotal(0);
@@ -3828,6 +3843,11 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
       setSearchHasMore(result.hasMore === true);
     }).catch((failure) => {
       if (!active || controller.signal.aborted || seq !== searchSeq.current) return;
+      if (failure?.status === 404 && failure?.code === "not_found") {
+        setHostOutdated(true);
+        setSearchError("");
+        return;
+      }
       setSearchError(failure?.message || t("pickerCuratedError"));
     }).finally(() => {
       if (active && seq === searchSeq.current) setSearchLoading(false);
@@ -3836,7 +3856,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
       active = false;
       controller.abort();
     };
-  }, [open, branch, curatedQuery, searchReloadKey, t]);
+  }, [open, branch, curatedQuery, searchReloadKey, hostOutdated, t]);
   (0, import_react11.useEffect)(() => {
     if (!open || branch !== "curated" || activePackId === null || curatedQuery !== "") return void 0;
     let active = true;
@@ -3894,6 +3914,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
   }, [open]);
   function resetCuratedView() {
     setExpandedKeys(/* @__PURE__ */ new Set());
+    setHostOutdated(false);
     setActivePackId(null);
     setPackDetail(null);
     setPackCategory("");
@@ -4082,6 +4103,7 @@ ${text}`);
     }), footer);
   }
   function renderCuratedBranch() {
+    if (hostOutdated) return null;
     if (curatedSearchActive) {
       return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-meta" }, /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerCount").replace("{n}", String(searchTotal))), searchItems.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerShown").replace("{shown}", String(searchItems.length)).replace("{total}", String(searchTotal))) : null, /* @__PURE__ */ import_react11.default.createElement(
         "button",
@@ -4305,7 +4327,7 @@ ${text}`);
           title: t("clearSearch")
         },
         /* @__PURE__ */ import_react11.default.createElement(XIcon, { size: 15 })
-      ) : null), renderCuratedBranch())
+      ) : null), hostOutdated ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-outdated", role: "alert" }, /* @__PURE__ */ import_react11.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react11.default.createElement("div", null, /* @__PURE__ */ import_react11.default.createElement("strong", null, t("pickerHostOutdatedTitle")), /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerHostOutdatedHint")))) : null, renderCuratedBranch())
     );
     return DocumentPortal ? import_react11.default.createElement(DocumentPortal, null, popover) : popover;
   })() : null);
@@ -4347,6 +4369,8 @@ var zh = {
   pickerCuratedEmpty: "没有匹配的精选提示词",
   pickerCuratedEmptyHint: "换个关键词，或清空搜索后按场景浏览。",
   pickerCuratedError: "加载精选提示词失败",
+  pickerHostOutdatedTitle: "需要重启 DSH 才能使用新版搜索",
+  pickerHostOutdatedHint: "当前 DSH 仍在运行旧版插件宿主：界面已更新，后台代码尚未重新加载。请完全退出 DSH（包括托盘/后台进程）后重新打开，再点“提示词”搜索。",
   pickerCuratedFooter: "精选提示词随插件内置、只读、离线可用；收藏后可在「我的提示词」里编辑。",
   pickerRelatedScenes: "相关场景",
   pickerSuggestPrefix: "也可以试试：",
@@ -4696,6 +4720,8 @@ var en = {
   pickerCuratedEmpty: "No curated prompts match",
   pickerCuratedEmptyHint: "Try another keyword, or clear the search to browse by scenario.",
   pickerCuratedError: "Could not load curated prompts",
+  pickerHostOutdatedTitle: "Restart DSH to use the updated search",
+  pickerHostOutdatedHint: "DSH is still running the previous plugin host: the interface updated, but the backend did not reload. Fully quit DSH (including tray/background processes), reopen it, then open Prompts and search again.",
   pickerCuratedFooter: "Curated prompts are bundled, read-only and offline; save a copy to edit it in My prompts.",
   pickerRelatedScenes: "Related scenarios",
   pickerSuggestPrefix: "Try:",

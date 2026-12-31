@@ -16,13 +16,16 @@ function queryParams(filters = {}, page = 1, pageSize = 40) {
 }
 
 async function parseError(response) {
+  let payload
   try {
-    const payload = await response.json()
-    if (payload?.error?.message) return new Error(payload.error.message)
+    payload = await response.json()
   } catch {
     // fall through to the status line
   }
-  return new Error(`Request failed with HTTP ${response.status}`)
+  const error = new Error(payload?.error?.message || `Request failed with HTTP ${response.status}`)
+  error.status = response.status
+  if (payload?.error?.code) error.code = payload.error.code
+  return error
 }
 
 async function requestJson(url, init) {

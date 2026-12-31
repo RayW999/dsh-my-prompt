@@ -37,6 +37,7 @@ import {
 import { DOMAIN_SPEC } from './src/host/storage.js'
 import {
   contentHash,
+  CURATED_SEARCH_VERSION,
   decorateLibraryItem,
   loadPacksFromDirectory,
   packDetail,
@@ -951,7 +952,7 @@ export function apply(ctx) {
     if (sub === '/packs') {
       if (method !== 'GET') throw new ApiError('method_not_allowed', '不支持的请求方法。', 405)
       await initPromise
-      sendData(res, { packs: packSummaries(packs) })
+      sendData(res, { packs: packSummaries(packs), searchVersion: CURATED_SEARCH_VERSION })
       return
     }
     if (sub === '/packs/search') {
