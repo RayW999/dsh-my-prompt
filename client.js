@@ -2692,6 +2692,8 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
   color: var(--dsw-alias-label-primary); font: inherit; font-size: 12.5px;
 }
+.mp-pick-search-input::-webkit-search-cancel-button,
+.mp-search-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .mp-pick-filters { display: grid; grid-template-columns: 1.05fr .85fr .8fr .95fr; gap: 6px; }
 @media (max-width: 520px) {
   .mp-pick-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2769,6 +2771,29 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); font-weight: 650;
   background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
 }
+.mp-pick-related {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 9px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; background: var(--dsw-alias-bg-base);
+}
+.mp-pick-related-label { flex: none; font-size: 10.5px; font-weight: 650; color: var(--dsw-alias-label-secondary); }
+.mp-pick-related-list { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.mp-pick-related-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px; background: transparent;
+  color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; cursor: pointer;
+}
+.mp-pick-related-chip:hover {
+  border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, transparent);
+}
+.mp-pick-related-name { font-weight: 650; }
+.mp-pick-related-count { font-size: 10px; color: var(--dsw-alias-label-secondary); }
+.mp-pick-suggest { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; margin-top: 8px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.mp-pick-suggest-chip {
+  padding: 3px 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px;
+  background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; cursor: pointer;
+}
+.mp-pick-suggest-chip:hover { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }
 .mp-pick-footer { display: flex; align-items: center; gap: 8px; justify-content: space-between; font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .mp-pick-hint { flex: 1; min-width: 0; }
 .mp-pick-state, .mp-pick-empty { padding: 18px 10px; text-align: center; font-size: 12px; color: var(--dsw-alias-label-secondary); }
@@ -3647,6 +3672,17 @@ function excerpt(text, max = 180) {
 function promptKey(item) {
   return `${item.packId ?? "saved"}:${item.id}`;
 }
+function sceneShortName(name) {
+  return String(name ?? "").split(" · ")[0];
+}
+var SEARCH_SUGGESTION_KEYS = [
+  "pickerSuggestWrite",
+  "pickerSuggestDesign",
+  "pickerSuggestPlan",
+  "pickerSuggestBrainstorm",
+  "pickerSuggestAnalyze",
+  "pickerSuggestCode"
+];
 function CuratedPromptCard({ item, t, expanded, showSource, onToggle, onInsert }) {
   const text = typeof item.text === "string" ? item.text : "";
   const isLong = text.length > 280 || text.split("\n").length > 5;
@@ -3706,6 +3742,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
   const [curatedQueryInput, setCuratedQueryInput] = (0, import_react11.useState)("");
   const [curatedQuery, setCuratedQuery] = (0, import_react11.useState)("");
   const [searchItems, setSearchItems] = (0, import_react11.useState)([]);
+  const [searchScenes, setSearchScenes] = (0, import_react11.useState)([]);
   const [searchTotal, setSearchTotal] = (0, import_react11.useState)(0);
   const [searchPage, setSearchPage] = (0, import_react11.useState)(1);
   const [searchHasMore, setSearchHasMore] = (0, import_react11.useState)(false);
@@ -3767,6 +3804,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
   (0, import_react11.useEffect)(() => {
     if (!open || branch !== "curated" || curatedQuery === "") {
       setSearchItems([]);
+      setSearchScenes([]);
       setSearchTotal(0);
       setSearchPage(1);
       setSearchHasMore(false);
@@ -3784,6 +3822,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
     apiSearchPacks(curatedQuery, 1, CURATED_PAGE_SIZE, controller.signal).then((result) => {
       if (!active || seq !== searchSeq.current) return;
       setSearchItems(result.items || []);
+      setSearchScenes(result.scenes || []);
       setSearchTotal(result.total || 0);
       setSearchPage(result.page || 1);
       setSearchHasMore(result.hasMore === true);
@@ -3863,6 +3902,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
     setCuratedQueryInput("");
     setCuratedQuery("");
     setSearchItems([]);
+    setSearchScenes([]);
     setSearchTotal(0);
     setSearchPage(1);
     setSearchHasMore(false);
@@ -3919,6 +3959,27 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
     setPackCategory("");
     setPackError("");
     setPackLoadingMore(false);
+  }
+  function openRelatedScene(packId) {
+    setExpandedKeys(/* @__PURE__ */ new Set());
+    setCuratedQueryInput("");
+    setCuratedQuery("");
+    setSearchItems([]);
+    setSearchScenes([]);
+    setSearchTotal(0);
+    setSearchPage(1);
+    setSearchHasMore(false);
+    setSearchError("");
+    setSearchLoadingMore(false);
+    setActivePackId(packId);
+    setPackDetail(null);
+    setPackCategory("");
+    setPackError("");
+    setPackLoadingMore(false);
+  }
+  function applyCuratedSuggestion(value) {
+    setCuratedQueryInput(value);
+    setCuratedQuery(value);
   }
   function toggleExpanded(key) {
     setExpandedKeys((current) => {
@@ -4032,7 +4093,27 @@ ${text}`);
         },
         /* @__PURE__ */ import_react11.default.createElement(RefreshIcon, { size: 14, className: searchLoading ? "mp-spin" : "" }),
         /* @__PURE__ */ import_react11.default.createElement("span", null, t("refresh"))
-      )), searchError !== "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react11.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react11.default.createElement("span", null, searchError), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setSearchReloadKey((key) => key + 1) }, t("retry"))) : null, searchLoading && searchItems.length === 0 && searchError === "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null, !searchLoading && searchError === "" && searchItems.length === 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerCuratedEmpty")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerCuratedEmptyHint"))) : null, searchItems.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-list" }, renderCuratedItems(searchItems, true, null)) : null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-hint" }, t("pickerCuratedFooter")), searchHasMore ? /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void loadMoreSearch(), disabled: searchLoadingMore }, searchLoadingMore ? t("loadingMore") : t("loadMore")) : null));
+      )), searchError !== "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react11.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react11.default.createElement("span", null, searchError), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setSearchReloadKey((key) => key + 1) }, t("retry"))) : null, searchScenes.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-related", "aria-label": t("pickerRelatedScenes") }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-related-label" }, t("pickerRelatedScenes")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-related-list" }, searchScenes.map((scene) => /* @__PURE__ */ import_react11.default.createElement(
+        "button",
+        {
+          type: "button",
+          key: scene.id,
+          className: "mp-pick-related-chip",
+          "data-scene-id": scene.id,
+          onClick: () => openRelatedScene(scene.id)
+        },
+        /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-related-name" }, sceneShortName(scene.name)),
+        /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-related-count" }, t("pickerSceneCount").replace("{n}", String(scene.itemCount)))
+      )))) : null, searchLoading && searchItems.length === 0 && searchError === "" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null, !searchLoading && searchError === "" && searchItems.length === 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerCuratedEmpty")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerCuratedEmptyHint")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-suggest" }, /* @__PURE__ */ import_react11.default.createElement("span", null, t("pickerSuggestPrefix")), SEARCH_SUGGESTION_KEYS.map((key) => /* @__PURE__ */ import_react11.default.createElement(
+        "button",
+        {
+          type: "button",
+          key,
+          className: "mp-pick-suggest-chip",
+          onClick: () => applyCuratedSuggestion(t(key))
+        },
+        t(key)
+      )))) : null, searchItems.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-list" }, renderCuratedItems(searchItems, true, null)) : null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-hint" }, t("pickerCuratedFooter")), searchHasMore ? /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void loadMoreSearch(), disabled: searchLoadingMore }, searchLoadingMore ? t("loadingMore") : t("loadMore")) : null));
     }
     if (activePackId !== null) {
       return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-detail-head" }, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "mp-link-btn mp-pick-back", onClick: backToScenes }, "← ", t("pickerBackScenes")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-detail-title-row" }, /* @__PURE__ */ import_react11.default.createElement("h3", { className: "mp-pick-detail-title" }, packDetail?.name || activePackSummary?.name || t("loading")), packDetail ? /* @__PURE__ */ import_react11.default.createElement("span", { className: "mp-pick-detail-count" }, t("pickerCount").replace("{n}", String(packTotal))) : null), activePackSummary?.description || packDetail?.description ? /* @__PURE__ */ import_react11.default.createElement("p", { className: "mp-pick-detail-desc" }, packDetail?.description || activePackSummary.description) : null, packDetail && packCategoryOptions.length > 0 ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "mp-pick-cats", "aria-label": t("packAllCategories") }, /* @__PURE__ */ import_react11.default.createElement(
@@ -4253,11 +4334,11 @@ var zh = {
   pickerButtonTitle: "从我的收藏或精选场景中选一条提示词",
   pickerTitle: "选择提示词",
   pickerSubtitle: "从你收藏的提示词中搜索、筛选并填入输入框。",
-  pickerCuratedSubtitle: "按场景找，2–3 次点击就能填入；也可以直接搜索全部精选。",
+  pickerCuratedSubtitle: "按场景找，2–3 次点击就能填入；也可以搜设计、计划、头脑风暴、grill-me 等。",
   pickerBranchAria: "提示词来源",
   pickerBranchCurated: "精选提示词",
   pickerBranchSaved: "我的收藏",
-  pickerCuratedSearch: "搜索场景、标题、正文或标签…（如 grill-me、PRD、代码审查）",
+  pickerCuratedSearch: "搜索场景、标题、正文或标签…（如 设计、计划、头脑风暴、grill-me）",
   pickerScenesTitle: "常用场景",
   pickerScenesHint: "先选场景，再选提示词",
   pickerMoreCollections: "更多合集",
@@ -4267,6 +4348,14 @@ var zh = {
   pickerCuratedEmptyHint: "换个关键词，或清空搜索后按场景浏览。",
   pickerCuratedError: "加载精选提示词失败",
   pickerCuratedFooter: "精选提示词随插件内置、只读、离线可用；收藏后可在「我的提示词」里编辑。",
+  pickerRelatedScenes: "相关场景",
+  pickerSuggestPrefix: "也可以试试：",
+  pickerSuggestWrite: "写需求",
+  pickerSuggestDesign: "做设计",
+  pickerSuggestPlan: "做计划",
+  pickerSuggestBrainstorm: "头脑风暴",
+  pickerSuggestAnalyze: "分析决策",
+  pickerSuggestCode: "代码审查",
   pickerSearch: "搜索标题、正文、备注、标签或分类…（支持 -词、tag:标签）",
   pickerAllCategories: "全部类别",
   pickerAllTags: "全部标签",
@@ -4594,11 +4683,11 @@ var en = {
   pickerButtonTitle: "Pick a saved prompt or a curated scenario prompt",
   pickerTitle: "Choose a prompt",
   pickerSubtitle: "Search and filter your saved prompts, then put one into the composer.",
-  pickerCuratedSubtitle: "Find by scenario in 2–3 clicks, or search all curated prompts directly.",
+  pickerCuratedSubtitle: "Find by scenario in 2–3 clicks, or search by task such as design, planning, brainstorming or grill-me.",
   pickerBranchAria: "Prompt source",
   pickerBranchCurated: "Curated",
   pickerBranchSaved: "My prompts",
-  pickerCuratedSearch: "Search scenario, title, text or tags… (e.g. grill-me, PRD, code review)",
+  pickerCuratedSearch: "Search scenarios, titles, text or tags… (e.g. design, planning, brainstorm, grill-me)",
   pickerScenesTitle: "Scenarios",
   pickerScenesHint: "Pick a scenario, then a prompt",
   pickerMoreCollections: "More collections",
@@ -4608,6 +4697,14 @@ var en = {
   pickerCuratedEmptyHint: "Try another keyword, or clear the search to browse by scenario.",
   pickerCuratedError: "Could not load curated prompts",
   pickerCuratedFooter: "Curated prompts are bundled, read-only and offline; save a copy to edit it in My prompts.",
+  pickerRelatedScenes: "Related scenarios",
+  pickerSuggestPrefix: "Try:",
+  pickerSuggestWrite: "Write requirements",
+  pickerSuggestDesign: "Design",
+  pickerSuggestPlan: "Plan",
+  pickerSuggestBrainstorm: "Brainstorm",
+  pickerSuggestAnalyze: "Analysis",
+  pickerSuggestCode: "Code review",
   pickerSearch: "Search title, text, notes, tags or category… (supports -word, tag:name)",
   pickerAllCategories: "All categories",
   pickerAllTags: "All tags",

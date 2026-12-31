@@ -23,6 +23,19 @@ function promptKey(item) {
   return `${item.packId ?? 'saved'}:${item.id}`
 }
 
+function sceneShortName(name) {
+  return String(name ?? '').split(' · ')[0]
+}
+
+const SEARCH_SUGGESTION_KEYS = [
+  'pickerSuggestWrite',
+  'pickerSuggestDesign',
+  'pickerSuggestPlan',
+  'pickerSuggestBrainstorm',
+  'pickerSuggestAnalyze',
+  'pickerSuggestCode',
+]
+
 function CuratedPromptCard({ item, t, expanded, showSource, onToggle, onInsert }) {
   const text = typeof item.text === 'string' ? item.text : ''
   const isLong = text.length > 280 || text.split('\n').length > 5
@@ -121,6 +134,7 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
   const [curatedQueryInput, setCuratedQueryInput] = useState('')
   const [curatedQuery, setCuratedQuery] = useState('')
   const [searchItems, setSearchItems] = useState([])
+  const [searchScenes, setSearchScenes] = useState([])
   const [searchTotal, setSearchTotal] = useState(0)
   const [searchPage, setSearchPage] = useState(1)
   const [searchHasMore, setSearchHasMore] = useState(false)
@@ -191,6 +205,7 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
   useEffect(() => {
     if (!open || branch !== 'curated' || curatedQuery === '') {
       setSearchItems([])
+      setSearchScenes([])
       setSearchTotal(0)
       setSearchPage(1)
       setSearchHasMore(false)
@@ -209,6 +224,7 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
       .then(result => {
         if (!active || seq !== searchSeq.current) return
         setSearchItems(result.items || [])
+        setSearchScenes(result.scenes || [])
         setSearchTotal(result.total || 0)
         setSearchPage(result.page || 1)
         setSearchHasMore(result.hasMore === true)
@@ -297,6 +313,7 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
     setCuratedQueryInput('')
     setCuratedQuery('')
     setSearchItems([])
+    setSearchScenes([])
     setSearchTotal(0)
     setSearchPage(1)
     setSearchHasMore(false)
@@ -357,6 +374,29 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
     setPackCategory('')
     setPackError('')
     setPackLoadingMore(false)
+  }
+
+  function openRelatedScene(packId) {
+    setExpandedKeys(new Set())
+    setCuratedQueryInput('')
+    setCuratedQuery('')
+    setSearchItems([])
+    setSearchScenes([])
+    setSearchTotal(0)
+    setSearchPage(1)
+    setSearchHasMore(false)
+    setSearchError('')
+    setSearchLoadingMore(false)
+    setActivePackId(packId)
+    setPackDetail(null)
+    setPackCategory('')
+    setPackError('')
+    setPackLoadingMore(false)
+  }
+
+  function applyCuratedSuggestion(value) {
+    setCuratedQueryInput(value)
+    setCuratedQuery(value)
   }
 
   function toggleExpanded(key) {
@@ -507,6 +547,28 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
             </div>
           ) : null}
 
+          {searchScenes.length > 0 ? (
+            <div className="mp-pick-related" aria-label={t('pickerRelatedScenes')}>
+              <span className="mp-pick-related-label">{t('pickerRelatedScenes')}</span>
+              <div className="mp-pick-related-list">
+                {searchScenes.map(scene => (
+                  <button
+                    type="button"
+                    key={scene.id}
+                    className="mp-pick-related-chip"
+                    data-scene-id={scene.id}
+                    onClick={() => openRelatedScene(scene.id)}
+                  >
+                    <span className="mp-pick-related-name">{sceneShortName(scene.name)}</span>
+                    <span className="mp-pick-related-count">
+                      {t('pickerSceneCount').replace('{n}', String(scene.itemCount))}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           {searchLoading && searchItems.length === 0 && searchError === '' ? (
             <div className="mp-pick-state">{t('loading')}</div>
           ) : null}
@@ -515,6 +577,19 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
             <div className="mp-pick-empty">
               <div className="mp-pick-empty-title">{t('pickerCuratedEmpty')}</div>
               <div className="mp-pick-empty-hint">{t('pickerCuratedEmptyHint')}</div>
+              <div className="mp-pick-suggest">
+                <span>{t('pickerSuggestPrefix')}</span>
+                {SEARCH_SUGGESTION_KEYS.map(key => (
+                  <button
+                    type="button"
+                    key={key}
+                    className="mp-pick-suggest-chip"
+                    onClick={() => applyCuratedSuggestion(t(key))}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
             </div>
           ) : null}
 

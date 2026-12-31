@@ -24,6 +24,8 @@ const SCENE_COUNTS = {
   'brainstorm-zh': 30,
   'analysis-zh': 30,
   'code-zh': 32,
+  'design-zh': 30,
+  'planning-zh': 30,
   'writing-zh': 28,
   'work-zh': 26,
   'learning-zh': 24,
@@ -34,10 +36,10 @@ const SCENE_COUNTS = {
 
 test('loads the bundled scenario and archive packs in the expected order', () => {
   assert.deepEqual(loaded.warnings, [])
-  assert.equal(packs.size, 12)
+  assert.equal(packs.size, 14)
   assert.deepEqual(packSummaries(packs).map(pack => pack.id), [
-    'requirements-zh', 'brainstorm-zh', 'analysis-zh', 'code-zh', 'writing-zh',
-    'work-zh', 'learning-zh', 'research-zh', 'role-zh', 'template-zh',
+    'requirements-zh', 'brainstorm-zh', 'analysis-zh', 'code-zh', 'design-zh', 'planning-zh',
+    'writing-zh', 'work-zh', 'learning-zh', 'research-zh', 'role-zh', 'template-zh',
     'open-zh', 'langgpt-zh',
   ])
   const expectedCounts = { ...SCENE_COUNTS, 'open-zh': 2171, 'langgpt-zh': 11 }
@@ -64,6 +66,10 @@ test('loads the bundled scenario and archive packs in the expected order', () =>
   assert.equal(packs.get('open-zh').source.license, 'CC0-1.0')
   assert.equal(packs.get('langgpt-zh').source.repository, 'langgptai/LangGPT')
   assert.equal(packs.get('langgpt-zh').source.license, 'Apache-2.0')
+  assert.ok(packs.get('design-zh').aliases.includes('设计'))
+  assert.ok(packs.get('planning-zh').aliases.includes('规划'))
+  assert.ok(packs.get('brainstorm-zh').aliases.includes('grill-me'))
+  assert.ok(packSummaries(packs).find(pack => pack.id === 'design-zh').aliases.includes('体验设计'))
   assert.ok(packs.get('open-zh').order >= 100)
   assert.ok(packs.get('langgpt-zh').order >= 100)
   assert.equal(packs.get('requirements-zh').items.find(item => item.id === 'req-grill-me')?.title.includes('grill-me'), true)
@@ -101,6 +107,9 @@ test('rejects malformed packs', () => {
   assert.match(packProblem({ ...pack, items: [{ ...pack.items[0], extra: true }] }), /unsupported pack item field/)
   assert.match(packProblem({ ...pack, source: { ...pack.source, extra: true } }), /unsupported pack source field/)
   assert.match(packProblem({ ...pack, source: { repository: 'x' } }), /pack source license/)
+  assert.match(packProblem({ ...pack, aliases: '设计' }), /pack aliases must be an array/)
+  assert.match(packProblem({ ...pack, aliases: ['设'.repeat(41)] }), /pack alias can have at most/)
+  assert.match(packProblem({ ...pack, aliases: Array.from({ length: 41 }, (_, i) => `alias-${i}`) }), /at most 40 aliases/)
   assert.throws(() => normalizePack({ ...pack, id: 'Bad ID' }), /lowercase id/)
 })
 
@@ -184,6 +193,58 @@ test('cross-pack search finds scenarios, prioritizes curated scenes, and paginat
   assert.equal(review.items[0].packId, 'code-zh')
   assert.ok(review.items[0].packName.includes('代码审查'))
 
+  for (const q of ['设计、计划、头脑风暴、规划', '设计 计划 头脑风暴 规划']) {
+    const multi = packSearch(packs, { q, pageSize: 30 })
+    assert.deepEqual(multi.terms, ['设计', '计划', '头脑风暴', '规划'])
+    assert.deepEqual(multi.scenes.map(scene => scene.id), ['design-zh', 'planning-zh', 'brainstorm-zh'])
+    assert.ok(multi.total > 0)
+    assert.equal(multi.items.length, 30)
+    const firstPagePacks = new Set(multi.items.map(item => item.packId))
+    assert.ok(firstPagePacks.has('design-zh'))
+    assert.ok(firstPagePacks.has('planning-zh'))
+    assert.ok(firstPagePacks.has('brainstorm-zh'))
+  }
+  for (const q of ['设计', '做设计', '设计一个系统']) {
+    const design = packSearch(packs, { q, pageSize: 10 })
+    assert.ok(design.total > 0)
+    assert.ok(design.scenes.some(scene => scene.id === 'design-zh'), q)
+    assert.equal(design.items[0].packId, 'design-zh', q)
+    assert.equal(design.scenes[0].id, 'design-zh', q)
+  }
+  for (const q of ['计划', '规划', '做计划', '怎么规划', '制定年度计划']) {
+    const planning = packSearch(packs, { q, pageSize: 10 })
+    assert.ok(planning.total > 0)
+    assert.ok(planning.scenes.some(scene => scene.id === 'planning-zh'), q)
+    assert.equal(planning.items[0].packId, 'planning-zh', q)
+    assert.equal(planning.scenes[0].id, 'planning-zh', q)
+  }
+  const specific = packSearch(packs, { q: '设计评审', pageSize: 60 })
+  assert.ok(specific.scenes.some(scene => scene.id === 'design-zh'))
+  assert.ok(specific.scenes.some(scene => scene.id === 'code-zh'))
+  assert.ok(specific.scenes.some(scene => scene.id === 'role-zh'))
+  assert.ok(specific.items.some(item => item.id === 'code-design-review'))
+  assert.ok(specific.items.some(item => item.id === 'role-design-critic'))
+  const grillMe = packSearch(packs, { q: 'grill-me', pageSize: 10 })
+  assert.ok(grillMe.scenes.some(scene => scene.id === 'brainstorm-zh'))
+  assert.ok(grillMe.items.some(item => item.id === 'brain-grill-me'))
+  assert.ok(grillMe.items.some(item => item.id === 'req-grill-me'))
+  const english = packSearch(packs, { q: 'design review', pageSize: 10 })
+  assert.ok(english.scenes.some(scene => scene.id === 'design-zh'))
+  assert.ok(english.items.every(item => item.packId !== 'open-zh'))
+  for (const [q, sceneId, topId] of [
+    ['写作', 'writing-zh', 'writing-report-structure'],
+    ['写周报', 'work-zh', 'work-weekly-report'],
+    ['帮我写一份需求文档', 'requirements-zh', 'req-prd-draft'],
+    ['帮我做个设计', 'design-zh', 'design-reliability-security'],
+    ['怎么制定年度计划', 'planning-zh', 'plan-annual-personal'],
+    ['有没有设计类的提示词', 'design-zh', 'design-journey-blueprint'],
+  ]) {
+    const result = packSearch(packs, { q, pageSize: 10 })
+    assert.ok(result.total > 0, q)
+    assert.equal(result.scenes[0].id, sceneId, q)
+    assert.equal(result.items[0].id, topId, q)
+  }
+
   const first = packSearch(packs, { q: '提示词', page: 1, pageSize: 3 })
   assert.equal(first.items.length, 3)
   assert.equal(first.hasMore, true)
@@ -198,9 +259,9 @@ test('cross-pack search finds scenarios, prioritizes curated scenes, and paginat
   assert.equal(empty.total, 0)
   assert.equal(empty.pageSize, 60)
 
-  const duplicateA = { ...packs.get('writing-zh'), id: 'dup-a', name: 'Dup A', version: '1.0.0' }
-  const duplicateB = { ...packs.get('writing-zh'), id: 'dup-b', name: 'Dup B', version: '1.0.0', order: 999 }
-  const deduped = packSearch(new Map([['dup-a', duplicateA], ['dup-b', duplicateB]]), { q: '精修改写' })
+  const duplicateA = { ...packs.get('writing-zh'), id: 'dup-a', name: 'Dup A', version: '1.0.0', items: [packs.get('writing-zh').items[0]] }
+  const duplicateB = { ...packs.get('writing-zh'), id: 'dup-b', name: 'Dup B', version: '1.0.0', order: 999, items: [packs.get('writing-zh').items[0]] }
+  const deduped = packSearch(new Map([['dup-a', duplicateA], ['dup-b', duplicateB]]), { q: '事实' })
   assert.equal(deduped.total, 1)
   assert.equal(deduped.items[0].packId, 'dup-a')
 })

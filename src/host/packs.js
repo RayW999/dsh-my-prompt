@@ -22,12 +22,14 @@ import {
 export const DEFAULT_PACKS_DIR = fileURLToPath(new URL('../../content/packs/', import.meta.url))
 
 const PACK_KEYS = new Set([
-  'id', 'version', 'name', 'description', 'language', 'category', 'tags', 'order', 'items', 'source',
+  'id', 'version', 'name', 'description', 'language', 'category', 'tags', 'aliases', 'order', 'items', 'source',
 ])
 const SOURCE_KEYS = new Set(['repository', 'url', 'upstream', 'license', 'author', 'note', 'commit'])
 const ITEM_KEYS = new Set(['id', 'title', 'text', 'category', 'tags', 'note'])
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/
+const MAX_PACK_ALIASES = 40
+const MAX_PACK_ALIAS_LENGTH = 40
 
 function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -69,6 +71,26 @@ function normalizePackSource(raw) {
   return source
 }
 
+function normalizeAliases(raw) {
+  if (!Array.isArray(raw)) throw new Error('pack aliases must be an array of strings')
+  const result = []
+  const seen = new Set()
+  for (const value of raw) {
+    if (typeof value !== 'string') throw new Error('pack aliases must be strings')
+    const alias = value.trim().replace(/\s+/g, ' ')
+    if (alias === '') continue
+    if (alias.length > MAX_PACK_ALIAS_LENGTH) {
+      throw new Error(`a pack alias can have at most ${MAX_PACK_ALIAS_LENGTH} characters`)
+    }
+    const key = alias.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    result.push(alias)
+  }
+  if (result.length > MAX_PACK_ALIASES) throw new Error(`a pack can have at most ${MAX_PACK_ALIASES} aliases`)
+  return result
+}
+
 function normalizePackItem(raw, index) {
   if (!isObject(raw)) throw new Error(`pack item ${index + 1} must be an object`)
   for (const key of Object.keys(raw)) {
@@ -105,6 +127,7 @@ export function normalizePack(raw) {
   if (raw.language !== 'zh') throw new Error('pack language must be zh')
   if (!Array.isArray(raw.items) || raw.items.length === 0) throw new Error('pack items must be a non-empty array')
   const tags = normalizeTags(raw.tags === undefined ? [] : raw.tags)
+  const aliases = raw.aliases === undefined ? [] : normalizeAliases(raw.aliases)
   const items = raw.items.map(normalizePackItem)
   const seen = new Set()
   for (const item of items) {
@@ -121,6 +144,7 @@ export function normalizePack(raw) {
     language: 'zh',
     category: cleanString(raw.category, 'pack category', LIBRARY_CATEGORY_MAX),
     tags,
+    aliases,
     order,
     items,
   }
@@ -214,6 +238,7 @@ export function packSummary(pack) {
     language: pack.language,
     category: pack.category,
     tags: pack.tags,
+    ...(Array.isArray(pack.aliases) && pack.aliases.length > 0 ? { aliases: pack.aliases } : {}),
     order: pack.order,
     itemCount: pack.items.length,
     ...(pack.source === undefined ? {} : { source: pack.source }),
@@ -290,75 +315,286 @@ export function packDetail(pack, filters = {}) {
   }
 }
 
-function packMatchScore(pack, item, lowerTerms) {
+const QUERY_SEPARATORS = /[、,，;；\/|｜\n]+|或者|还是|或/gu
+const EDGE_PUNCTUATION = /^[\s\p{P}\p{S}]+|[\s\p{P}\p{S}]+$/gu
+const QUERY_INTERNAL_FILLERS = /(?:帮我|帮忙|请问|我想|想要|想做|需要|怎么样|怎么|如何|怎样|一个|一份|一些|一下|关于|有关)/gu
+const QUERY_LEADING_FILLERS = /^(?:请问|请帮我|帮我|帮忙|我想|想要|想做|需要|怎么|如何|怎样|怎么样|能不能|可以|麻烦|给我|找一下|找找|找|来|做个|做|搞|写(?!作)|制定|列出|推荐|生成|进行|一个|一份|一些|关于|有关|我有个|我有|有个)+/u
+const QUERY_TRAILING_FILLERS = /(?:吗|呢|吧|啊|呀|嘛|的|一下|一些|看看|怎么做|怎么办|如何做|怎么搞|怎么用|怎么弄|的方法|的方案|的计划|的东西)+$/u
+const SEARCH_META_BONUS = 24
+const SEARCH_ALIAS_BONUS = 16
+const MAX_SEARCH_TERMS = 12
+
+function normalizeSearchText(value) {
+  return String(value ?? '').normalize('NFKC').toLowerCase()
+}
+
+function cleanQueryText(value) {
+  let text = normalizeSearchText(value)
+    .replace(EDGE_PUNCTUATION, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  text = text.replace(QUERY_INTERNAL_FILLERS, '').replace(/\s+/g, ' ').trim()
+  let previous
+  do {
+    previous = text
+    text = text
+      .replace(QUERY_LEADING_FILLERS, '')
+      .replace(QUERY_TRAILING_FILLERS, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+  } while (text !== previous && text !== '')
+  return text.replace(EDGE_PUNCTUATION, '').trim()
+}
+
+function buildPackSearchEntry(pack) {
+  const shortName = pack.name.split(' · ')[0]
+  return {
+    pack,
+    metaTerms: [shortName, pack.category].map(normalizeSearchText),
+    aliases: (pack.aliases ?? []).map(normalizeSearchText),
+  }
+}
+
+function metaMatchesTerm(term, text) {
+  if (text.includes(term)) return true
+  return term.length >= 3 && text.length >= 2 && term.includes(text)
+}
+
+function aliasMatchesTerm(term, alias) {
+  if (alias === term) return true
+  if (alias.length >= 2 && term.includes(alias)) return true
+  return term.length >= 3 && alias.includes(term)
+}
+
+function buildSearchTerms(query, packIndex) {
+  const raw = normalizeSearchText(query)
+  const segments = raw.split(QUERY_SEPARATORS).map(segment => segment.trim()).filter(Boolean)
+  const knownPhrase = text => packIndex.some(entry => entry.aliases.includes(text) || entry.metaTerms.includes(text))
+  const terms = []
+  const seen = new Set()
+  for (const segment of segments) {
+    const cleaned = cleanQueryText(segment)
+    if (cleaned === '') continue
+    const pieces = knownPhrase(cleaned) ? [cleaned] : cleaned.split(/\s+/).map(cleanQueryText).filter(Boolean)
+    for (const piece of pieces) {
+      if (piece === '' || seen.has(piece)) continue
+      seen.add(piece)
+      terms.push(piece)
+      if (terms.length >= MAX_SEARCH_TERMS) return terms
+    }
+  }
+  return terms
+}
+
+function conceptForTerm(term, sceneEntries) {
+  const meta = new Set()
+  const alias = new Set()
+  for (const entry of sceneEntries) {
+    if (entry.metaTerms.some(text => metaMatchesTerm(term, text))) meta.add(entry.pack.id)
+    else if (entry.aliases.some(text => aliasMatchesTerm(term, text))) alias.add(entry.pack.id)
+  }
+  return { meta, alias }
+}
+
+function itemFieldScore(item, term) {
   const title = item.title.toLowerCase()
   const tags = item.tags.map(tag => tag.toLowerCase())
   const category = item.category.toLowerCase()
   const note = item.note.toLowerCase()
   const text = item.text.toLowerCase()
-  const packTerms = [pack.name, pack.category, ...pack.tags].join('\n').toLowerCase()
   let score = 0
-  for (const term of lowerTerms) {
-    let termScore = 0
-    // A query that names a scenario pack should surface that scene first,
-    // ahead of unrelated archive entries that merely mention the phrase.
-    if (packTerms.includes(term)) termScore += 20
-    if (title.includes(term)) termScore += 12
-    if (category.includes(term) || tags.some(tag => tag.includes(term))) termScore += 6
-    if (note.includes(term)) termScore += 2
-    if (text.includes(term)) termScore += 1
-    if (termScore === 0) return 0
-    score += termScore
+  let titleHit = false
+  let strongHit = false
+  if (title.includes(term)) {
+    score += 12
+    titleHit = true
+    strongHit = true
   }
-  return score
+  if (category.includes(term) || tags.some(tag => tag.includes(term))) {
+    score += 6
+    strongHit = true
+  }
+  if (note.includes(term)) {
+    score += 2
+    strongHit = true
+  }
+  if (text.includes(term)) score += 1
+  return { score, titleHit, strongHit }
+}
+
+function matchTerm(pack, item, term, concept) {
+  let score = 0
+  let viaConcept = false
+  if (concept.meta.has(pack.id)) {
+    score += SEARCH_META_BONUS
+    viaConcept = true
+  } else if (concept.alias.has(pack.id)) {
+    score += SEARCH_ALIAS_BONUS
+    viaConcept = true
+  }
+  const field = itemFieldScore(item, term)
+  score += field.score
+  // A specific multi-character query that appears in a scene prompt's title is
+  // a strong signal (e.g. "设计评审" → the design-review prompt in code/role),
+  // so keep it visible alongside the whole related scene.
+  if (pack.order < 100 && field.titleHit && term.length >= 3) score += 10
+  if (score === 0) return null
+  return { score, viaConcept, titleHit: field.titleHit, strongHit: field.strongHit }
 }
 
 /**
- * Search every bundled pack at once for the composer picker. Results prefer
- * better field matches, then earlier (scene) packs, and collapse identical
- * prompt texts across packs.
+ * Search every bundled pack at once for the composer picker.
+ *
+ * Curated search is intentionally exploratory: list punctuation (、 , ; / or
+ * "或") and spaces separate alternative keywords, and every keyword is OR-ed
+ * with relevance scoring (items matching more or stronger fields rank first).
+ * Filler words such as "做…", "怎么…" are stripped, and a keyword can match a
+ * scene through its name/tags/aliases (e.g. "设计" or "做设计" → design pack;
+ * "计划"/"规划" → planning pack; "grill-me" → brainstorming). Items belonging
+ * to several matched scenes are interleaved so the first page represents all
+ * requested directions, and archive hits never outrank curated scene matches.
  */
 export function packSearch(packs, filters = {}) {
-  const terms = parseLiteralTerms(typeof filters.q === 'string' ? filters.q : '')
-  const lowerTerms = terms.map(term => term.toLowerCase())
   const requestedSize = Number(filters.pageSize)
   const pageSize = Number.isFinite(requestedSize) && requestedSize > 0
     ? Math.min(60, Math.floor(requestedSize))
     : 30
   const requestedPage = Number(filters.page)
   const page = Number.isFinite(requestedPage) && requestedPage > 0 ? Math.floor(requestedPage) : 1
-  if (lowerTerms.length === 0) {
-    return { query: '', items: [], total: 0, page, pageSize, hasMore: false }
-  }
   const sortedPacks = [...packs.values()]
     .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
+  const packIndex = sortedPacks.map(buildPackSearchEntry)
+  const terms = buildSearchTerms(typeof filters.q === 'string' ? filters.q : '', packIndex)
+  if (terms.length === 0) {
+    return { query: '', terms: [], scenes: [], items: [], total: 0, page, pageSize, hasMore: false }
+  }
+  const sceneEntries = packIndex.filter(entry => entry.pack.order < 100)
+  const concepts = new Map(terms.map(term => [term, conceptForTerm(term, sceneEntries)]))
+  const allConceptPackIds = new Set()
+  const packFirstTerm = new Map()
+  terms.forEach((term, termIndex) => {
+    const concept = concepts.get(term)
+    for (const id of [...concept.meta, ...concept.alias]) {
+      allConceptPackIds.add(id)
+      if (!packFirstTerm.has(id)) packFirstTerm.set(id, termIndex)
+    }
+  })
+
   const matched = []
-  const seen = new Set()
-  let order = 0
-  for (const pack of sortedPacks) {
-    for (const item of pack.items) {
-      const score = packMatchScore(pack, item, lowerTerms)
-      if (score === 0) continue
-      const fingerprint = promptFingerprint(item.text)
-      if (seen.has(fingerprint)) continue
-      seen.add(fingerprint)
-      matched.push({ score, packOrder: pack.order, order: order++, pack, item })
+  let ordinal = 0
+  for (const entry of packIndex) {
+    for (const item of entry.pack.items) {
+      let score = 0
+      let matchedTerms = 0
+      let firstTerm = -1
+      let viaConcept = false
+      let titleHit = false
+      let strongHit = false
+      for (let termIndex = 0; termIndex < terms.length; termIndex += 1) {
+        const term = terms[termIndex]
+        const hit = matchTerm(entry.pack, item, term, concepts.get(term))
+        if (!hit) continue
+        score += hit.score
+        matchedTerms += 1
+        if (firstTerm < 0) firstTerm = termIndex
+        viaConcept = viaConcept || hit.viaConcept
+        titleHit = titleHit || hit.titleHit
+        strongHit = strongHit || hit.strongHit
+      }
+      if (matchedTerms === 0) continue
+      // Once a keyword names a real scene, generic body mentions in unrelated
+      // scene/archive entries are noise. Keep only concept-scene entries and
+      // strong direct hits (title, category/tags or usage note).
+      if (allConceptPackIds.size > 0 && !viaConcept && !strongHit) continue
+      matched.push({
+        score, matchedTerms, firstTerm, viaConcept, titleHit,
+        packOrder: entry.pack.order, order: ordinal++, pack: entry.pack, item,
+      })
     }
   }
-  matched.sort((a, b) => b.score - a.score || a.packOrder - b.packOrder || a.order - b.order)
+  matched.sort((a, b) => (
+    b.score - a.score ||
+    b.matchedTerms - a.matchedTerms ||
+    a.packOrder - b.packOrder ||
+    a.order - b.order
+  ))
+  const seen = new Set()
+  const deduped = []
+  for (const entry of matched) {
+    const fingerprint = promptFingerprint(entry.item.text)
+    if (seen.has(fingerprint)) continue
+    seen.add(fingerprint)
+    deduped.push(entry)
+  }
+
+  let ordered = deduped
+  if (terms.length > 1 && allConceptPackIds.size > 1) {
+    const groups = [...allConceptPackIds]
+      .map(id => deduped.filter(entry => entry.pack.id === id))
+      .filter(group => group.length > 0)
+      .sort((a, b) => (
+        (packFirstTerm.get(a[0].pack.id) ?? 99) - (packFirstTerm.get(b[0].pack.id) ?? 99) ||
+        a[0].packOrder - b[0].packOrder
+      ))
+    const interleaved = []
+    const primary = new Set()
+    const longest = groups.reduce((max, group) => Math.max(max, group.length), 0)
+    for (let round = 0; round < longest; round += 1) {
+      for (const group of groups) {
+        const entry = group[round]
+        if (!entry) continue
+        interleaved.push(entry)
+        primary.add(entry)
+      }
+    }
+    ordered = [...interleaved, ...deduped.filter(entry => !primary.has(entry))]
+  }
+
+  let scenes
+  if (allConceptPackIds.size > 0) {
+    const conceptScenes = sceneEntries
+      .filter(entry => allConceptPackIds.has(entry.pack.id))
+      .sort((a, b) => (
+        (packFirstTerm.get(a.pack.id) ?? 99) - (packFirstTerm.get(b.pack.id) ?? 99) ||
+        a.pack.order - b.pack.order
+      ))
+      .slice(0, 4)
+      .map(entry => ({ id: entry.pack.id, name: entry.pack.name, itemCount: entry.pack.items.length }))
+    const directScenes = []
+    if (terms.length === 1 && terms[0].length >= 3) {
+      const seenSceneIds = new Set(allConceptPackIds)
+      for (const entry of deduped) {
+        if (entry.pack.order >= 100 || !entry.titleHit || seenSceneIds.has(entry.pack.id)) continue
+        seenSceneIds.add(entry.pack.id)
+        directScenes.push({ id: entry.pack.id, name: entry.pack.name, itemCount: entry.pack.items.length })
+      }
+    }
+    scenes = [...conceptScenes, ...directScenes].slice(0, 4)
+  } else {
+    const directScenes = new Map()
+    for (const entry of deduped) {
+      if (entry.pack.order >= 100 || directScenes.has(entry.pack.id)) continue
+      directScenes.set(entry.pack.id, entry)
+    }
+    scenes = [...directScenes.values()].slice(0, 4)
+      .map(entry => ({ id: entry.pack.id, name: entry.pack.name, itemCount: entry.pack.items.length }))
+  }
+
   const start = (page - 1) * pageSize
-  const items = matched.slice(start, start + pageSize).map(({ pack, item }) => ({
+  const items = ordered.slice(start, start + pageSize).map(({ pack, item }) => ({
     ...packItemView(item),
     packId: pack.id,
     packName: pack.name,
   }))
   return {
     query: terms.join(' '),
+    terms,
+    scenes,
     items,
-    total: matched.length,
+    total: ordered.length,
     page,
     pageSize,
-    hasMore: start + items.length < matched.length,
+    hasMore: start + items.length < ordered.length,
   }
 }
 

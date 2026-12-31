@@ -1,7 +1,7 @@
 {
   "name": "dsh-my-prompt",
   "version": "0.5.1",
-  "description": "A local prompt workspace for DeepSeek Harness: query-syntax history search with search scopes, duplicate-prompt merging, one saved collection, a scenario-organized Chinese prompt library with composer picker, exact copy, export and prompt optimization.",
+  "description": "A local prompt workspace for DeepSeek Harness: query-syntax history search with search scopes, duplicate-prompt merging, one saved collection, a scenario-organized Chinese prompt library (requirements, brainstorming, analysis, code review, design, planning and more) with an intent-aware composer picker, exact copy, export and prompt optimization.",
   "license": "MIT",
   "repository": {
     "type": "git",
