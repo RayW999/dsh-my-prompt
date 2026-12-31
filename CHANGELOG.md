@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here.
 
-## [Unreleased]
+## [0.5.2] - 2026-12-31
 
 ### Added
 
@@ -13,7 +13,8 @@ All notable changes to this project are documented here.
 
 ### Changed
 
-- **Curated pack set reorganized to 14 packs / 2,510 unique entries.** The twelve 20–32-item scene packs replace the six old 10-prompt packs; the CC0 collection (`open-zh`, now 2,171 after removing one near-duplicate from its 2,172 upstream entries) and 11-prompt LangGPT pack (`langgpt-zh`) remain, moved after the scene packs. The old small packs had 59 entries duplicated in the CC0 archive, and the CC0 collection itself contained one near-duplicate pair (`open-0164`/`open-0200`, “另起一份清单 / 一个清单”); active packs now have zero exact duplicates and zero near-duplicates across all packs. Saved copies from the replaced packs and removed archive entries remain ordinary saved prompts. README/DETAIL/ROADMAP, locale descriptions, content pack documentation, screenshots and `screenshots.json` were updated; release version stays 0.5.1 until the next authorized release.
+- **Curated pack set reorganized to 14 packs / 2,510 unique entries.** The twelve 20–32-item scene packs replace the six old 10-prompt packs; the CC0 collection (`open-zh`, now 2,171 after removing one near-duplicate from its 2,172 upstream entries) and 11-prompt LangGPT pack (`langgpt-zh`) remain, moved after the scene packs. The old small packs had 59 entries duplicated in the CC0 archive, and the CC0 collection itself contained one near-duplicate pair (`open-0164`/`open-0200`, “另起一份清单 / 一个清单”); active packs now have zero exact duplicates and zero near-duplicates across all packs. Saved copies from the replaced packs and removed archive entries remain ordinary saved prompts. README/DETAIL/ROADMAP, locale descriptions, content pack documentation, screenshots and `screenshots.json` were updated.
+- **Marketplace copy rewritten as six short ordered points.** `package.json`, `locale/en.json` and `locale/zh.json` descriptions now list: archive/search; the unified saved collection; 12 scenario packs (328 prompts) plus 2,171 CC0 and 11 LangGPT prompts; the composer Prompts button's two branches; the composer Optimize button; and local-first/privacy behavior. The upstream `awesome-dsh-plugin` listing description is updated in a separate PR after this release.
 
 ### Fixed
 

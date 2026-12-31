@@ -16,7 +16,7 @@ release after waking.
 - **No release actions at night**: do not run `npm publish`, `npm login`, bump
   `package.json` / `package-lock.json` version, tag a release, or update npm /
   awesome / SkillPie listings. A version bump pushed to `main` triggers the
-automatic trusted-publishing workflow. Keep the published `0.5.1` version
+automatic trusted-publishing workflow. Keep the published `0.5.2` version
   unchanged; the user will decide and release after testing.
 - Keep the product contract in `AGENTS.md`: session logs are read-only, data is
   local and owner-only, no background network/model calls, and no credentials or
@@ -83,7 +83,7 @@ Every slice must complete all gates before it is reported as done:
    Do not update README install/version claims. Commit with
    `nightly: <slice summary>` and push `main`.
 7. **CI gate**: watch the triggered GitHub Actions `Release` run. It must be
-`success` and must not publish (npm `latest` must remain `0.5.1`). If it
+`success` and must not publish (npm `latest` must remain `0.5.2`). If it
    fails, fix and rerun; if unresolvable, revert only your own commit, keep the
    tree clean, and report. Never bypass checks.
 8. **Handoff report**: write `local/nightly/YYYY-MM-DD.md` with slice and

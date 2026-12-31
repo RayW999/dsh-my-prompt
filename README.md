@@ -56,7 +56,7 @@ Synthetic demo data, rendered from the real plugin UI in an isolated local harne
 
 ## Install
 
-> Status: 0.5.1 (published on npm; latest is 0.5.1), developed and tested against DSH `0.3.0-rc.4` on Windows. Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). Published on npm as [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) (0.5.1).
+> Status: 0.5.2 (published on npm; latest is 0.5.2), developed and tested against DSH `0.3.0-rc.4` on Windows. Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). Published on npm as [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) (0.5.2).
 
 ### From npm
 
@@ -69,7 +69,7 @@ dsh plugin --profile desktop add dsh-my-prompt
 You can also install it from DSH's plugin manager. If the newest release is not picked up yet (pnpm ignores versions published in the last 24 hours), pin the version:
 
 ```sh
-dsh plugin --profile desktop add dsh-my-prompt@0.5.1
+dsh plugin --profile desktop add dsh-my-prompt@0.5.2
 ```
 
 ### From a local checkout
@@ -155,7 +155,7 @@ No runtime dependencies are loaded besides React from DSH's own module table. Th
 
 ## Status and roadmap
 
-- **Unreleased** — scenario-first curated library and search that understands intent: 12 original scene packs (328 prompts) covering requirements, brainstorming/grill-me, analysis, code review, design, planning, writing, workplace, learning, research, role-play and prompt engineering; archives retained, active packs fully deduped (2,510 unique entries); the composer **Prompts** menu has **My prompts / Curated** branches with 12 scenario tiles, **Related scenarios** chips, OR/alias-aware search (`设计、计划、头脑风暴、规划` → design + planning + brainstorm), mixed first-page results, preview and 3-click replace/append.
+- `0.5.2` — scenario-first curated library and search that understands intent: 12 original scene packs (328 prompts) covering requirements, brainstorming/grill-me, analysis, code review, design, planning, writing, workplace, learning, research, role-play and prompt engineering; archives retained, active packs fully deduped (2,510 unique entries); the composer **Prompts** menu has **My prompts / Curated** branches with 12 scenario tiles, **Related scenarios** chips, OR/alias-aware search (`设计、计划、头脑风暴、规划` → design + planning + brainstorm), mixed first-page results, preview and 3-click replace/append. Also detects a linked-checkout client/host version mismatch and asks the user to fully restart DSH instead of showing a misleading zero-result/404 state. Shipped to npm and verified from the published tarball.
 - `0.5.1` — prompt optimizer quality and result-first panel: the rewrite and review prompts now require a substantive, executable upgrade (goal/deliverable, inputs, steps or method, constraints, output format, ambiguity handling and acceptance/self-checks) instead of light copyediting, while preserving facts, intent and scope; notes are capped at four items each, and the composer panel shows the complete optimized prompt first with the diff, optimization notes and original draft collapsed. Shipped to npm and verified from the published tarball.
 - `0.5.0` — search and organization upgrade: full query syntax (exclusions, quoted phrases, tags, sessions, inclusive local-date filters), search scopes for saved prompts and the composer picker (All fields / Original text / Notes / Tags), and a **Merge duplicates** history view that folds normalized duplicate text across sessions while keeping every occurrence's exact copy and open-session actions. Shipped to npm with provenance and verified from the published tarball.
 - `0.4.2` — optimizer output budget raised to 8192 tokens per stage and HTTP timeout to 180 s for long drafts.
