@@ -2,11 +2,12 @@
 
 All notable changes to this project are documented here.
 
-## [Unreleased]
+## [0.6.1] - 2027-01-01
 
 ### Fixed
 
 - **Stable prompt-picker geometry.** The composer **Prompts** popover now opens at a fixed width and a stable viewport-derived height (up to 640px) instead of auto-sizing to the active branch's result count. Switching between **Curated** and **My prompts**, opening a scene, or changing results no longer resizes or shifts the panel under the pointer. The header and branch tabs stay fixed while only the middle `.mp-pick-scroll` region scrolls; switching branch or search/filter state scrolls the content back to top, and scrolling inside the popover no longer re-runs anchor placement. Layout is verified at 1440px and 480px in the local picker smoke, including identical popover bounds across branch switches.
+- **Scannable marketplace and npm descriptions.** Rewrote the Chinese and English descriptions used by `package.json`, `locale/*.json` and the awesome-dsh-plugin listing into short labelled sections (`【归档】` … `【界面】` / `[Archive]` … `[UI]`) separated by middle dots. awesome-dsh-plugin requires a single-line description and DSH renders it as one paragraph, so real line breaks are not allowed; the section labels and shorter clauses keep the seven feature areas scannable within that constraint.
 
 ## [0.6.0] - 2027-01-01
 

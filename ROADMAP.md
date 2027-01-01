@@ -25,6 +25,7 @@
 - **界面与主题重构**：左侧固定导航栏（品牌、四个带图标/说明/数量徽标的入口、本地优先提示）+ 右侧内容舞台；统一页面标题层级、主次按钮、KPI 卡片、卡片、工具栏、空状态、弹窗/toast、系统页编辑器与确认框；全部颜色从 DSH `--dsw-alias-*` 令牌派生，浅色/深色主题共用，并在 ≤980px / ≤620px 折叠为紧凑导航与单列内容。输入框「提示词」/「优化」浮层同步换新。
 - **主题修复**：真实 DSH 的 `--dsw-alias-brand-primary` 是黑白反差墨色（浅色近黑、深色近白），不是强调色。将 V2 强调色改为 `--dsw-alias-state-business-primary`，前景色改为 `--dsw-alias-label-primary-foreground`，危险按钮改用深红底白字，修复深色模式下主按钮/选中标签/菜单操作白底白字的问题；测试 harness 改为镜像真实 DSH 浅/深色 token，并新增 `smoke-theme` 计算样式检查。
 - **测试与素材**：新增 `tests/instructions.test.mjs`（7 项）、宿主 HTTP 集成测试、系统页端到端冒烟；重拍 README 截图并加入系统页浅色/深色与确认框；`screenshots.json` 更新为最多 8 张。已按 `docs/RELEASE_RUNBOOK.md` 发布 `0.6.0`，发布记录见 `docs/RELEASE_CHECKLIST.md`。
+- **0.6.1 补丁（2027-01-01 发布）**：固定输入框“提示词”浮层的宽度与稳定高度（最多 640px，按触发位置/视口计算），切换“精选提示词 / 我的收藏”、打开场景或结果数量变化时外框不再缩放/移位；头部、分支标签和搜索区固定，中间 `.mp-pick-scroll` 内部滚动；切换分支/搜索筛选时滚回顶部；内部滚动不触发重新定位；修复 480px 窄屏下同样保持外框尺寸。同步重排市场与 npm 介绍：因 awesome-dsh-plugin 要求描述为单行、DSH 市场以单段文本渲染，改为 `【分节标题】` + `·` 的短句布局，在不允许真实换行的约束下提升可扫读性；更新 package/locale 描述、上游介绍 PR 与 README 截图。发布记录见 `docs/RELEASE_CHECKLIST.md`。
 
 ### 已取消 / 暂不做
 

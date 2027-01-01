@@ -1,8 +1,18 @@
 # 发布与社区收录检查清单
 
-最近更新：2027-01-01 10:05 +08:00。版本 `0.6.0`（npm `latest`；DSH 市场目录待上游每日探测刷新；上游介绍 PR #28737 待审核），DSH `0.4.1-alpha.1`（项目历史基线 `0.3.0-rc.4`），Node 24 / npm 11。
+最近更新：2027-01-01 10:24 +08:00。版本 `0.6.1`（发布中；npm 与各渠道状态发布后补登），DSH `0.4.1-alpha.1`（项目历史基线 `0.3.0-rc.4`），Node 24 / npm 11。
 功能边界见 [AGENTS.md](../AGENTS.md)，路线见 [ROADMAP.md](../ROADMAP.md)。
 每次发版的渠道责任、时序与验收门禁见 [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)；发布后用 `npm run release:status` 核对，全渠道更新完成以 `npm run release:status -- --strict` 退出 0 为准。
+
+## 0.6.1（2027-01-01，提示词浮层固定尺寸与市场介绍排版）
+
+- **范围**：按用户反馈修复输入框“提示词”浮层在“精选提示词 / 我的收藏”两个分支间因结果数量不同而自动伸缩的问题；同时按用户要求重排市场/npm 介绍文案。不改 Host API、不改存储结构、不改已有功能语义。
+- **固定尺寸浮层**：`src/client/PromptPicker.jsx` 的定位逻辑改为同时设置 `height`（`max(220, min(640, rect.top - 24, innerHeight - 32))`），不再使用随内容变化的 `maxHeight`；`.mp-pick-popover` 固定 `width: min(680px, calc(100vw - 24px))`（窄屏 `calc(100vw - 16px)`）且 `overflow: hidden`，新增 `.mp-pick-scroll` 作为唯一内部滚动区。头部、分支标签、搜索区（及收藏分支的筛选/计数、底部操作）固定；精选分支的搜索/筛选/计数等随内容在内部滚动。切换分支、搜索/筛选条件时滚动区回顶部；内部滚动事件不会再触发重新定位（`place()` 忽略来自浮层内部的 scroll，并在几何未变时避免 setState）。`scrollbar-gutter: stable` 避免滚动条出现/消失导致宽度跳动。更新 `prompt-picker.png` 截图与 `docs/DETAIL.md`。
+- **介绍文案排版**：核对 awesome-dsh-plugin 规则：`contributing.md` 与 `scripts/lib/entries.mjs` 明确要求 `description.en` / `description.zh` 必须是单行、以句号结尾，换行会校验失败；DSH 市场（`dsh-client-ui-plugin-market`）把介绍渲染为普通 `<p>`（`white-space: normal`），即使写入换行也会被折叠。因此在单行约束内改写为带视觉分节的短句布局：中文 `【归档】… · 【收藏】… · 【精选】… · 【提示词】… · 【优化】… · 【系统提示词】… · 【界面】…`，英文 `[Archive] … · [Saved] … · [Curated] … · [Prompts] … · [Optimize] … · [System] … · [UI] …`，保留所有功能声明与数字（12 场景 / 328 原创 / 2,171 开源 / 11 LangGPT），末尾保留句号。更新 `package.json`（`description`）、`locale/en.json`、`locale/zh.json` 与上游 awesome 条目的 YAML 描述。
+- **自动门禁（本地，发布前）**：`npm run build`（见下方发布记录）、`npm run check`、`npm run check:packs`、`node --test --test-isolation=none tests/*.test.mjs`；13 个浏览器烟测通过，其中 `smoke-picker` 新增固定尺寸断言：1440px 下精选/收藏切换及打开场景时浮层 `left/right/top/bottom/width/height` 完全一致、内部滚动时外框不动、480px 窄屏下分支切换同样保持外框尺寸。
+- **npm 自动发布**：待推送版本提交后补登 CI run、发布时间、tarball 与解包验证结果。
+- **GitHub 版本与功能叙述**：待 npm 发布成功后创建 `v0.6.1` Release 并补登目标提交与链接；README 状态/pin 与 0.6.1 状态条目同步。
+- **市场**：发布后用 `npm run release:status` 核对 npm 镜像、awesome 目录、`dsh-plugin-catalog`、本机缓存与 GitHub 三项；0.6.0 尚未进入市场目录的等待项一并核对；上游介绍 PR #28737 更新为 0.6.1 的分节排版文案并记录状态。
 
 ## 0.6.0（2027-01-01，系统级提示词管理与全插件界面重构）
 
