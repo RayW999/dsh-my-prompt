@@ -63,7 +63,7 @@ Synthetic demo data, rendered from the real plugin UI in an isolated local harne
 
 ## Install
 
-> Status: 0.5.2 (published on npm; latest is 0.5.2), developed and tested on Windows. The in-development 0.6.0 system-instruction feature was checked against DSH `0.4.1-alpha.1` on this machine (the project's earlier baseline was `0.3.0-rc.4`). Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). Published on npm as [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) (0.5.2).
+> Status: 0.6.0 (published on npm; latest is 0.6.0), developed and tested on Windows. System-instruction behavior was checked against DSH `0.4.1-alpha.1` on this machine (the project's earlier baseline was `0.3.0-rc.4`). Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). Published on npm as [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) (0.6.0).
 
 ### From npm
 
@@ -76,7 +76,7 @@ dsh plugin --profile desktop add dsh-my-prompt
 You can also install it from DSH's plugin manager. If the newest release is not picked up yet (pnpm ignores versions published in the last 24 hours), pin the version:
 
 ```sh
-dsh plugin --profile desktop add dsh-my-prompt@0.5.2
+dsh plugin --profile desktop add dsh-my-prompt@0.6.0
 ```
 
 ### From a local checkout
@@ -111,6 +111,8 @@ After reloading, open **My prompts** (我的提示词) from the sidebar — it i
 | Update a saved curated prompt | When a pack changes, untouched copies show **Update to latest**; edited copies show a notice and are kept as-is. |
 | Export history | In **History**, use **Export** → Markdown or JSON for the currently filtered archive set. |
 | Open the source chat | History cards have **Open session**; saved prompts from history have **Source chat**. DSH opens the conversation. Jumping to the exact message is planned for a future DSH API and not guaranteed yet. |
+| Manage system instructions | Open **System instructions** in the left rail: read the three-layer loading mechanism, choose a project and working directory, and inspect the instruction chain, load order, duplicates and budgets. Select a file to edit it, **Create file** for a missing candidate, or delete it. Each save/create/delete explains scope and consequences and **requires ticking the confirmation checkbox** before submitting; hash conflicts never overwrite and offer **Reload file**. The core system-prompt layer is explanation-only. |
+| Theme and layout | The interface follows DSH light/dark themes automatically; the left rail collapses into a compact grid on narrow screens and content becomes a single column. Primary actions, selected icons and confirmation buttons use semantic theme foreground/background tokens. |
 
 ### Good to know
 
@@ -123,6 +125,8 @@ After reloading, open **My prompts** (我的提示词) from the sidebar — it i
 - **One saved collection.** Saving a history prompt copies its text and source metadata into an independent saved prompt. Tags, notes, categories, stars and edits live only on saved copies. Legacy archive favorites/tags/notes are migrated into saved prompts at startup; archive annotations then keep only hidden state.
 - Curated prompts are Chinese-only, read-only and offline. The 12 scenario packs (328 prompts) are original Chinese prompt text (project MIT) distilled from open libraries and methods; archives are the CC0-1.0 `CHENJIAMIAN/awesome-chatgpt-prompts-zh-CN` collection (upstream `f/prompts.chat`) and Apache-2.0 `langgptai/LangGPT` prompts. Each pack records repository, URL and license (with commit metadata where applicable); each scene pack also carries `aliases` used only for search resolution (Chinese synonyms and common English terms). All active packs are deduped by normalized prompt text and pass a near-duplicate audit across every pack (`npm run check:packs`). Saved copies are ordinary editable prompts; an untouched copy can follow pack updates, while an edited copy is never overwritten. Older saved copies from the replaced 10-prompt packs remain usable as ordinary saved prompts.
 - Prompt history may contain sensitive content. Everything stays local, but review exported files or screenshots before sharing them.
+- System instructions edits your real local AGENTS files: verify the path and scope before confirming; deletion cannot be undone by the plugin and files may be tracked by version control. DSH has no file watcher, so already-running sessions do not necessarily see edits immediately. The core system prompt and profile-custom budget overrides are outside this page's edit/display scope.
+- Light/dark styling is driven by DSH theme tokens: `--dsw-alias-brand-primary` is a monochrome contrast ink rather than a hue, so filled controls use the semantic accent with the matching theme foreground instead of fixed white text.
 
 ## Privacy and storage
 
@@ -162,7 +166,7 @@ No runtime dependencies are loaded besides React from DSH's own module table. Th
 
 ## Status and roadmap
 
-- `0.6.0` (**in development, not released**; npm latest remains `0.5.2`) — adds the fourth persistent tab **System instructions**: read-only explanation of how DSH loads instructions, plus editing, creating and deleting user-global and project AGENTS instruction files with hash concurrency checks, validated target paths, symlink write refusal, budget/dedupe/order hints and explicit confirmation for save, create, delete and dirty-discard. Also redesigns the whole interface: left navigation rail, four icon/description/count entries, new title hierarchy, button system, KPI cards, cards, toolbar, dialogs and composer popovers, with light/dark theme tokens and responsive narrow layouts. See the Unreleased section of [CHANGELOG.md](CHANGELOG.md).
+- `0.6.0` — **system instruction manager and interface redesign**: adds the fourth persistent tab **System instructions**, with a read-only explanation of the core system-prompt layer and an editable view of the user-global and project AGENTS instruction chains (`~/.dsh/AGENTS.md` / `~/.agents/AGENTS.md`; project `.git` root → cwd checking `AGENTS.md` / `CLAUDE.md` / `AGENTS.local.md` / `CLAUDE.local.md`). Edit, create missing files, delete, switch project/cwd, inspect load order, duplicates and budgets, and reload a conflicted file. Every mutation requires an explicit acknowledgement in a consequence dialog; saves use SHA-256 concurrency checks, edit/create/delete reject symlinks and non-regular files, and files are capped at 1 MiB. Also redesigns the whole interface: left navigation rail, four icon/description/count entries, title hierarchy, button system, KPI cards, cards, toolbar, dialogs and composer popovers, with responsive narrow layouts and light/dark theme adaptation. Fixed real DSH dark-mode blank buttons caused by treating the monochrome `brand-primary` ink as an accent fill with fixed white text; controls now use the semantic accent and theme-aware foreground. Shipped to npm and verified from the published tarball.
 - `0.5.2` — scenario-first curated library and search that understands intent: 12 original scene packs (328 prompts) covering requirements, brainstorming/grill-me, analysis, code review, design, planning, writing, workplace, learning, research, role-play and prompt engineering; archives retained, active packs fully deduped (2,510 unique entries); the composer **Prompts** menu has **My prompts / Curated** branches with 12 scenario tiles, **Related scenarios** chips, OR/alias-aware search (`设计、计划、头脑风暴、规划` → design + planning + brainstorm), mixed first-page results, preview and 3-click replace/append. Also detects a linked-checkout client/host version mismatch and asks the user to fully restart DSH instead of showing a misleading zero-result/404 state. Shipped to npm and verified from the published tarball.
 - `0.5.1` — prompt optimizer quality and result-first panel: the rewrite and review prompts now require a substantive, executable upgrade (goal/deliverable, inputs, steps or method, constraints, output format, ambiguity handling and acceptance/self-checks) instead of light copyediting, while preserving facts, intent and scope; notes are capped at four items each, and the composer panel shows the complete optimized prompt first with the diff, optimization notes and original draft collapsed. Shipped to npm and verified from the published tarball.
 - `0.5.0` — search and organization upgrade: full query syntax (exclusions, quoted phrases, tags, sessions, inclusive local-date filters), search scopes for saved prompts and the composer picker (All fields / Original text / Notes / Tags), and a **Merge duplicates** history view that folds normalized duplicate text across sessions while keeping every occurrence's exact copy and open-session actions. Shipped to npm with provenance and verified from the published tarball.

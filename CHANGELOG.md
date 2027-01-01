@@ -2,9 +2,9 @@
 
 All notable changes to this project are documented here.
 
-## [Unreleased] — 0.6.0 in development (not published)
+## [0.6.0] - 2027-01-01
 
-> Source in `main` includes the work below, but the version is still `0.5.2`; npm `latest` remains `0.5.2` until an explicitly authorized 0.6.0 release.
+Released to npm with the system instruction manager, safe AGENTS file editing, full UI redesign with real DSH light/dark theme tokens, and the dark-theme blank-button fix.
 
 ### Added
 

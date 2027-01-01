@@ -1,8 +1,21 @@
 # 发布与社区收录检查清单
 
-最近更新：2026-12-31 23:14 +08:00。版本 `0.5.2`（npm `latest`；DSH 市场目录仍为 `0.5.0`，介绍更新 PR 待审核，等待上游每日 npm 探测），DSH `0.3.0-rc.4`，Node 24 / npm 11。
+最近更新：2027-01-01 09:52 +08:00。版本 `0.6.0`（发布中；npm 与各渠道状态发布后补登），DSH `0.4.1-alpha.1`（项目历史基线 `0.3.0-rc.4`），Node 24 / npm 11。
 功能边界见 [AGENTS.md](../AGENTS.md)，路线见 [ROADMAP.md](../ROADMAP.md)。
 每次发版的渠道责任、时序与验收门禁见 [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)；发布后用 `npm run release:status` 核对，全渠道更新完成以 `npm run release:status -- --strict` 退出 0 为准。
+
+## 0.6.0（2027-01-01，系统级提示词管理与全插件界面重构）
+
+- **范围**：按用户明确要求新增第四个一级标签「系统提示词」，并在页面解释 DSH 指令加载机制后允许编辑、新建、删除用户全局与项目级 AGENTS 指令文件；同时整体重构所有插件页面的导航、层级、按钮、排版、弹窗与浅色/深色主题。修复发布前在真实 DSH 深色主题中反馈的“按钮一片白色、没有内容”问题。不改会话日志只读边界，不修改核心系统提示词，不新增外部网络请求；`0.6.0` 为 `package.json` 版本（`0.5.2` 保持已发布历史）。
+- **系统提示词管理**：核对本机 DSH `0.4.1-alpha.1` 的 `@deepseek-ai/dsh-system-prompt` / `@deepseek-ai/dsh-agent-instructions`。核心层由 `dsh-system-prompt` 与已挂载包/插件/配置按段装配，页面只读说明；用户全局只检查 `$DSH_HOME/AGENTS.md` → `$DSH_AGENTS_HOME/AGENTS.md`（默认 `~/.dsh`、`~/.agents`，仅 `AGENTS.md`）；项目层从 `.git` 最近祖先根（找不到回退 cwd）到会话 cwd 逐级检查 `AGENTS.md` → `CLAUDE.md` → `AGENTS.local.md` → `CLAUDE.local.md`。新增 `src/host/instructions.js` 与 `src/client/SystemPrompts.jsx`；页面展示三层卡片、四条机制说明、项目/工作目录选择、指令文件链、加载顺序、trim 内容去重（空文件也参与，不同目录组不折叠）、默认每链 65,536 bytes / 单文件 1 MiB 预算估算、只读/缺失/重复状态与预算条。
+- **写入安全与强制确认**：新增 owner-only 同源 API `GET /instructions?project=&cwd=`、`PUT /instructions/file`、`DELETE /instructions/file`。写入目标必须由当前归档会话 cwd 重新发现并验证项目根、cwd、目录链与白名单文件名；保存/删除要求匹配当前 SHA-256 `baseHash`（新建为 `null` 且内容非空），冲突返回 409 不覆盖；拒绝符号链接写入/删除（页面只读预览）与非普通文件；单文件上限 1 MiB。界面在保存/创建/删除前显示作用范围与后果，**必须勾选确认框**才可提交；删除用危险样式；未保存切换文件/项目/cwd/刷新会询问是否放弃；冲突提示提供“重新加载文件”（重载同一文件）。
+- **界面与主题重构**：左侧固定导航栏（品牌、四个带图标/说明/数量徽标的入口、本地优先提示）+ 内容舞台；统一标题层级、按钮体系、KPI 卡、磨砂搜索筛选栏、卡片、空状态、弹窗/toast、系统页编辑器与输入框浮层；窄屏 ≤980px / ≤620px 折叠为紧凑导航（2×2 网格）与单列。**主题修复**：真实 DSH 的 `--dsw-alias-brand-primary` 是黑白反差墨色（浅色近黑、深色近白），不是强调色；改用 `--dsw-alias-state-business-primary` 作为强调色、`--dsw-alias-label-primary-foreground` 作为主题前景色，危险按钮深红底白字，复制成功绿底深字。本地 harness 的主题 token 改为镜像真实 DSH `dsh-client-ui-theme` 浅/深色值，并新增 `smoke-theme` 计算样式可读性检查。
+- **市场介绍**：`package.json`（含 `keywords` 新增 `system-prompts`、`agents-instructions`、`ui-theme`）、`locale/en.json`、`locale/zh.json` 的描述更新为 7 点编号式简介（原 6 点 + 系统提示词管理 + 界面改版；本地优先保留在第 7 点）。`awesome-dsh-plugin` 上游条目的 `description.zh` / `description.en` 同步提交 PR 更新（沿用/新建 fork 分支，只改 `data/plugins/RayW999__dsh-my-prompt.yml`）。
+- **文档与素材**：两份 README 更新为 `0.6.0` 状态/安装 pin，补充系统提示词使用速览、留意事项与 0.6.0 状态条目；`docs/DETAIL.md` 增加「系统级提示词管理」机制、安全边界、API 与限制；`ROADMAP.md` 记录 0.6.0 交付与主题修复；`AGENTS.md` 与 `docs/NIGHTLY_WORKFLOW.md` 更新当前版本与产品契约；CHANGELOG 将 Unreleased 归档为 `[0.6.0] - 2027-01-01`。截图已用真实主题 token 重拍并新增 `system-prompts.png`、`system-prompts-dark.png`、`system-confirm.png`；`screenshots.json` 更新为 8 张（含浅/深色系统页与确认框）。
+- **自动门禁（本地，2027-01-01 09:52 +08:00）**：`npm run build`（client.js 446,302 bytes）、`npm run check`（26 files / 474 locale keys / 444 referenced strings）、`npm run check:packs`（14 packs / 2,510 items / 0 exact / 0 near-duplicate）、`node --test --test-isolation=none tests/*.test.mjs`（78/78）。此前 13 个浏览器烟测全部通过（含系统页 E2E、主题计算样式、原有功能回归；`local/` 不提交）。
+- **npm 自动发布**：待推送版本提交后补登 CI run、发布时间、tarball 与解包验证结果。
+- **GitHub 版本与功能叙述**：待 npm 发布成功后创建 `v0.6.0` Release 并补登目标提交与链接；仓库 About/topics 同步更新系统提示词与界面重构叙述。
+- **市场**：待发布后用 `npm run release:status` 核对 npm 镜像、awesome 目录、`dsh-plugin-catalog`、本机缓存与 GitHub 三项；若 2027-01-01 当日上游 npm 探测（约 02:23 UTC / 北京时间 10:23 起）仍早于本次发布时间或未刷新，按实际状态记录等待项，不以 npm 成功替代市场状态。上游介绍更新 PR 状态另行记录链接。
 
 ## 0.5.2（2026-12-31，场景精选库、意图搜索与宿主版本检测）
 

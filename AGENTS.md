@@ -28,7 +28,7 @@ Read `ROADMAP.md` before adding a feature (module boundaries and reserved storag
 - `npm run check` — manifest, locale, bundle and registration checks.
 - `npm run check:packs` — exact + near-duplicate audit across all bundled packs (2,510 unique entries currently).
 - `npm test` — host unit + HTTP integration tests (44 at the 0.4.0 baseline). In the Windows DSH sandbox the test runner's child-process spawn fails with `EPERM`; run the same suite in-process with `node --test --test-isolation=none tests/*.test.mjs`.
-- Baseline: version 0.4.0 (2026-12-22), Node 24 / npm 11, only devDependency is esbuild.
+- Current published version: `0.6.0` (2027-01-01). Node 24 / npm 11, only devDependency is esbuild.
 
 ## Release automation
 
@@ -42,5 +42,5 @@ Read `ROADMAP.md` before adding a feature (module boundaries and reserved storag
 
 - The user cancelled the daily 02:00 (`Asia/Shanghai`) dsh-my-prompt scheduled task on 2026-12-27. **Do not recreate it, and do not continue the old nightly slice loop.** `docs/NIGHTLY_WORKFLOW.md` is archived historical documentation only.
 - Do not start feature work just to "advance the roadmap" by one item. Follow the evidence-first priorities under "当前计划" in `ROADMAP.md`: measured performance work, a limited saved-prompt batch-organization slice only with a concrete need, and precise history jumps only when DSH offers a stable public API. Items marked cancelled/暂不做 remain off. The cancelled "fill composer / send to session" feature must never be built.
-- For `0.6.0`, the user explicitly approved only the system instruction manager and the full UI redesign/theme upgrade. Other 0.6 research items still require explicit user approval before any code; release still requires explicit authorization.
+- `0.6.0` (published 2027-01-01) contains the user-approved system instruction manager, full UI redesign/theme upgrade and the real-DSH-token dark-theme fix. Other 0.6 research items still require explicit user approval before any code; any future release still requires explicit authorization.
 - Release actions are never automatic during any future maintenance session; every release follows `docs/RELEASE_RUNBOOK.md` and requires explicit user authorization.
