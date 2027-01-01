@@ -62,7 +62,7 @@
 
 ## 安装
 
-> 当前发布版本 `0.6.0`（已发布到 npm，最新为 `0.6.0`），在 Windows 上开发和验证；系统提示词规则按本机 DSH `0.4.1-alpha.1` 核对（项目历史基线为 `0.3.0-rc.4`）。代码仓库：[RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt)。已发布到 npm：[`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt)（0.6.0）。
+> 当前版本 `0.6.0`（已发布到 npm，最新为 `0.6.0`），在 Windows 上开发和验证；系统提示词规则按本机 DSH `0.4.1-alpha.1` 核对（项目历史基线为 `0.3.0-rc.4`）。代码仓库：[RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt)。已发布到 npm：[`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt)（0.6.0）。
 
 ### 从 npm 安装
 

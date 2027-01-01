@@ -1,6 +1,6 @@
 # 发布与社区收录检查清单
 
-最近更新：2027-01-01 09:52 +08:00。版本 `0.6.0`（发布中；npm 与各渠道状态发布后补登），DSH `0.4.1-alpha.1`（项目历史基线 `0.3.0-rc.4`），Node 24 / npm 11。
+最近更新：2027-01-01 10:02 +08:00。版本 `0.6.0`（npm `latest`；DSH 市场目录待上游每日探测刷新；上游介绍 PR #28737 待审核），DSH `0.4.1-alpha.1`（项目历史基线 `0.3.0-rc.4`），Node 24 / npm 11。
 功能边界见 [AGENTS.md](../AGENTS.md)，路线见 [ROADMAP.md](../ROADMAP.md)。
 每次发版的渠道责任、时序与验收门禁见 [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)；发布后用 `npm run release:status` 核对，全渠道更新完成以 `npm run release:status -- --strict` 退出 0 为准。
 
@@ -13,9 +13,14 @@
 - **市场介绍**：`package.json`（含 `keywords` 新增 `system-prompts`、`agents-instructions`、`ui-theme`）、`locale/en.json`、`locale/zh.json` 的描述更新为 7 点编号式简介（原 6 点 + 系统提示词管理 + 界面改版；本地优先保留在第 7 点）。`awesome-dsh-plugin` 上游条目的 `description.zh` / `description.en` 同步提交 PR 更新（沿用/新建 fork 分支，只改 `data/plugins/RayW999__dsh-my-prompt.yml`）。
 - **文档与素材**：两份 README 更新为 `0.6.0` 状态/安装 pin，补充系统提示词使用速览、留意事项与 0.6.0 状态条目；`docs/DETAIL.md` 增加「系统级提示词管理」机制、安全边界、API 与限制；`ROADMAP.md` 记录 0.6.0 交付与主题修复；`AGENTS.md` 与 `docs/NIGHTLY_WORKFLOW.md` 更新当前版本与产品契约；CHANGELOG 将 Unreleased 归档为 `[0.6.0] - 2027-01-01`。截图已用真实主题 token 重拍并新增 `system-prompts.png`、`system-prompts-dark.png`、`system-confirm.png`；`screenshots.json` 更新为 8 张（含浅/深色系统页与确认框）。
 - **自动门禁（本地，2027-01-01 09:52 +08:00）**：`npm run build`（client.js 446,302 bytes）、`npm run check`（26 files / 474 locale keys / 444 referenced strings）、`npm run check:packs`（14 packs / 2,510 items / 0 exact / 0 near-duplicate）、`node --test --test-isolation=none tests/*.test.mjs`（78/78）。此前 13 个浏览器烟测全部通过（含系统页 E2E、主题计算样式、原有功能回归；`local/` 不提交）。
-- **npm 自动发布**：待推送版本提交后补登 CI run、发布时间、tarball 与解包验证结果。
-- **GitHub 版本与功能叙述**：待 npm 发布成功后创建 `v0.6.0` Release 并补登目标提交与链接；仓库 About/topics 同步更新系统提示词与界面重构叙述。
-- **市场**：待发布后用 `npm run release:status` 核对 npm 镜像、awesome 目录、`dsh-plugin-catalog`、本机缓存与 GitHub 三项；若 2027-01-01 当日上游 npm 探测（约 02:23 UTC / 北京时间 10:23 起）仍早于本次发布时间或未刷新，按实际状态记录等待项，不以 npm 成功替代市场状态。上游介绍更新 PR 状态另行记录链接。
+- **npm 自动发布**：提交 `086e175 release: 0.6.0 system instruction manager and ui redesign` 推送到 `main` 后，[Release run #25](https://github.com/RayW999/dsh-my-prompt/actions/runs/53071830110) 通过 OIDC trusted publishing 自动发布并 success（`Publish to npm` / `Wait for published version` / `Verify market directory presence` 全部 success）；`latest=0.6.0` 于 **2027-01-01T01:55:44.102Z**（北京时间 2027-01-01 09:55:44）生效，带 SLSA provenance attestation；`npm run release:status -- --npm-only` 通过。
+  - Tarball：`https://registry.npmjs.org/dsh-my-prompt/-/dsh-my-prompt-0.6.0.tgz`（87 files；pack 8,092,094 bytes；unpacked 13,137,954 bytes；shasum `e7dcfb6051504db9e23245bea3ee880a1c79ef2d`；integrity `sha512-W7N4YhxfpP3ZJeL3ispI2uucOq6YTRKUHzE+06INNAPZRBAMk1jLHfo4n2u4lSvAO01hEFxFi2AgfTVKCQlJTA==`）。
+  - 下载解包验证：包内 `package.json` 为 `0.6.0`、keywords 含 `system-prompts`，中文 locale 描述包含系统提示词（第 6 点）与界面改版（第 7 点），英文 locale 与 `package.json` 一致；`node scripts/check.mjs` 通过（26 files / 474 locale keys / 444 referenced strings / client 446,302 bytes）；`node scripts/audit-packs.mjs` 通过（14 packs / 2,510 items / 0 exact duplicates / 0 near-duplicates）；`node --test --test-isolation=none tests/*.test.mjs` **78/78 通过**。
+- **GitHub 版本与功能叙述**：创建 [GitHub Release v0.6.0](https://github.com/RayW999/dsh-my-prompt/releases/tag/v0.6.0)（2027-01-01T01:57:17Z 发布并成为最新版；tag `v0.6.0` 指向发布提交 `086e175ec0ede226463d50f3e72062b1e10577ae`，notes 写系统提示词管理、安全写入与确认、界面重构、深色主题修复、安装与验证说明）。GitHub main 上两份 README 已切到 `0.6.0` 并补充系统提示词使用速览/留意/状态条目；仓库 About 更新为 `Local-first prompt workspace for DeepSeek Harness: search history, merge duplicates, keep one saved collection, pick from 12 scenario-based prompt packs, optimize prompts in the composer, and manage user/project AGENTS instructions with safe confirmed edits in a redesigned light/dark interface.`，topics 新增 `system-prompts`、`agents-md`、`ui-design`。`release:status` 的 `githubRepository` / `githubRelease` 为 OK；首次检查发现 `githubReadmes` 中文项因检查脚本要求 `当前版本 \`0.6.0\`` 字样而报 stale，已把中文 README 状态行改为 `当前版本 \`0.6.0\`` 并随发布记录提交复验。
+- **市场（发布后核对 2027-01-01T01:57:56Z）**：`npm run release:status` 退出 0（npm 发布门禁），`npmRegistry` 0.6.0 OK、`npmMirror` 0.6.0 OK、`awesomeListing` 已收录 OK；`githubRepository` / `githubRelease` OK。
+  - 实时目录 `awesomeCatalog` 当前条目仍为 `0.5.0`（catalog updated 2026-12-31）；`npmCatalog` `dsh-plugin-catalog@2026.1231.44690` 仍携带 `0.5.0`；本机市场缓存为 `0.5.0`（fetched 2026-12-31T23:52:13.907Z，仅供参考，不手改）。本次 0.6.0 于 01:55:44Z 发布，早于上游每日 npm 探测（每日约 02:23 UTC / 北京时间约 10:23 起），因此按流程等待 2027-01-01 当日构建刷新后再核对；**当前不可宣称 DSH 内置市场已更新到 0.6.0**，`--strict` 尚未通过。不手改目录/缓存，也不重复开 issue 或要求 dispatch；若当日定时构建未收录再按 runbook 处理。
+  - 市场介绍更新 PR：#28667（0.5.2 的 6 点介绍）已合并；本次 0.6.0 的 7 点介绍新提交 [awesome-dsh-plugin PR #28737](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/28737)（branch `RayW999:update-dsh-my-prompt-description-060` → `main`；只改 `data/plugins/RayW999__dsh-my-prompt.yml`，+2/-2，包含新增的系统提示词第 6 点与界面改版第 7 点；当前 open，待维护者审核合并）。
+  - SkillPie：`skillpie.cn/api/plugins/index.json` 仍不含本插件（PR #8 已关闭未合并），属 inactive channel，N/A。
 
 ## 0.5.2（2026-12-31，场景精选库、意图搜索与宿主版本检测）
 
