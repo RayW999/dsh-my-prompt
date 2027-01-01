@@ -26,6 +26,10 @@ All notable changes to this project are documented here.
 - New host HTTP integration coverage verifies `/instructions`, create/update/delete persistence, 409 conflicts without disk overwrite, invalid file/directory rejection, wrong method handling and 404 after deletion.
 - Local browser harness (gitignored) gained an isolated instruction fixture, `/instructions` + `/instructions/file` test routes, wide/narrow and dark theme previews, and an end-to-end smoke covering the built-in duplicate state, edit/save confirmation gating, dirty discard, create/delete, concurrent-edit conflict + reload, project/cwd switching, reload persistence and 390px overflow checks. All existing browser smokes were updated for four tabs and pass.
 
+### Fixed
+
+- **Blank white buttons in the real DSH dark theme.** In DSH's theme (`dsh-client-ui-theme/src/styles/design-platform.css`), `--dsw-alias-brand-primary` is a monochrome contrast ink — near-black in light mode and near-white (`rgb(249,250,251)`) in dark mode — not a blue hue. The V2 redesign used it as the fill for primary buttons, active tab icons/counts, the brand mark and picker/optimizer primary actions while forcing `color: #fff`, producing white-filled controls with invisible white labels in dark mode (and similarly pale active icons). The plugin now defines local `--mp-accent` from `--dsw-alias-state-business-primary` (fallback `--dsw-alias-button-info-fill`) and `--mp-on-accent` from `--dsw-alias-label-primary-foreground` (fallback `--dsw-alias-label-primary-inverted`), so light mode renders white text on blue and dark mode renders dark ink on light blue. Danger confirmation fills use a darkened error gradient with `--dsw-alias-label-on-color` white text; the copied state uses dark ink on green; accent gradients mix with deep blue instead of cyan. The local harness now mirrors the real DSH light/dark token values (instead of a simulated blue brand token) and a computed-style `smoke-theme` checks readable foreground/background pairs for primary, danger, tab, system editor, composer trigger and picker controls in both themes.
+
 ## [0.5.2] - 2026-12-31
 
 ### Added

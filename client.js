@@ -2921,7 +2921,7 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 }
 .mp-tab:hover .mp-tab-icon { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
 .mp-tab.is-active .mp-tab-icon {
-  background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: #fff;
+  background: var(--mp-accent); border-color: var(--mp-accent); color: var(--mp-on-accent);
 }
 .mp-tab-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .mp-tab-label { font-size: 15px; line-height: 1.3; font-weight: 680; color: var(--dsw-alias-label-primary); }
@@ -2932,7 +2932,7 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.35; font-variant-numeric: tabular-nums;
 }
-.mp-tab.is-active .mp-tab-count { border-color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-brand-primary); color: #fff; }
+.mp-tab.is-active .mp-tab-count { border-color: var(--mp-accent); background: var(--mp-accent); color: var(--mp-on-accent); }
 .mp-pack-browser { display: flex; flex-direction: column; gap: 14px; }
 .mp-library-view { display: flex; flex-direction: column; gap: 12px; }
 .mp-library-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
@@ -3389,9 +3389,23 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
    surfaces. Every color derives from DSH surface/text/brand/state tokens
    so light and dark themes stay legible without separate overrides.
    ====================================================================== */
+.mp-page,
+.mp-pick-popover,
+.mp-opt-panel,
+.mp-opt-inline,
+.mp-opt-trigger,
+.mp-pick-trigger {
+  /* DSH's --dsw-alias-brand-primary is a neutral contrast ink (near-black
+     in light, near-white in dark), not a hue. Use the semantic business
+     accent for fills/links and the matching on-color foreground so dark
+     theme never paints white-on-white controls. */
+  --mp-accent: var(--dsw-alias-state-business-primary, var(--dsw-alias-button-info-fill, #4176e6));
+  --mp-on-accent: var(--dsw-alias-label-primary-foreground, var(--dsw-alias-label-primary-inverted, #fff));
+  --mp-on-danger: var(--dsw-alias-label-primary-foreground, var(--dsw-alias-label-primary-inverted, #fff));
+}
 .mp-page {
   background:
-    radial-gradient(1100px 480px at 88% -12%, color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, transparent), transparent 62%),
+    radial-gradient(1100px 480px at 88% -12%, color-mix(in srgb, var(--mp-accent) 7%, transparent), transparent 62%),
     var(--dsw-alias-bg-base);
 }
 .mp-shell {
@@ -3418,7 +3432,7 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   border-radius: 24px;
   border: 1px solid var(--dsw-alias-border-l1);
   background: linear-gradient(180deg,
-    color-mix(in srgb, var(--dsw-alias-bg-layer-1) 94%, var(--dsw-alias-brand-primary) 6%) 0%,
+    color-mix(in srgb, var(--dsw-alias-bg-layer-1) 94%, var(--mp-accent) 6%) 0%,
     var(--dsw-alias-bg-layer-1) 32%,
     var(--dsw-alias-bg-layer-1) 100%);
   box-shadow: 0 22px 50px -34px rgba(0, 0, 0, .42);
@@ -3437,11 +3451,11 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   display: grid;
   place-items: center;
   border-radius: 14px;
-  color: #fff;
+  color: var(--mp-on-accent);
   background: linear-gradient(145deg,
-    var(--dsw-alias-brand-primary),
-    color-mix(in srgb, var(--dsw-alias-brand-primary) 72%, #22d3ee 28%));
-  box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--dsw-alias-brand-primary) 75%, transparent);
+    var(--mp-accent),
+    color-mix(in srgb, var(--mp-accent) 72%, #1d4ed8 28%));
+  box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--mp-accent) 75%, transparent);
 }
 .mp-brand-copy { min-width: 0; flex: 1; }
 .mp-brand-name {
@@ -3488,11 +3502,11 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   transform: none;
 }
 .mp-rail .mp-tab.is-active {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 34%, transparent);
+  border-color: color-mix(in srgb, var(--mp-accent) 34%, transparent);
   background: linear-gradient(135deg,
-    color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, var(--dsw-alias-bg-layer-1)),
-    color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, var(--dsw-alias-bg-layer-1)));
-  box-shadow: 0 10px 22px -16px color-mix(in srgb, var(--dsw-alias-brand-primary) 65%, transparent);
+    color-mix(in srgb, var(--mp-accent) 14%, var(--dsw-alias-bg-layer-1)),
+    color-mix(in srgb, var(--mp-accent) 6%, var(--dsw-alias-bg-layer-1)));
+  box-shadow: 0 10px 22px -16px color-mix(in srgb, var(--mp-accent) 65%, transparent);
 }
 .mp-rail .mp-tab.is-active::before {
   content: '';
@@ -3502,7 +3516,7 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   bottom: 13px;
   width: 3px;
   border-radius: 999px;
-  background: var(--dsw-alias-brand-primary);
+  background: var(--mp-accent);
 }
 .mp-rail .mp-tab-icon {
   flex: none;
@@ -3516,16 +3530,16 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   color: var(--dsw-alias-label-secondary);
 }
 .mp-rail .mp-tab:hover .mp-tab-icon {
-  color: var(--dsw-alias-brand-primary);
+  color: var(--mp-accent);
   border-color: transparent;
 }
 .mp-rail .mp-tab.is-active .mp-tab-icon {
   border-color: transparent;
-  color: #fff;
+  color: var(--mp-on-accent);
   background: linear-gradient(145deg,
-    var(--dsw-alias-brand-primary),
-    color-mix(in srgb, var(--dsw-alias-brand-primary) 74%, #22d3ee 26%));
-  box-shadow: 0 6px 14px -7px color-mix(in srgb, var(--dsw-alias-brand-primary) 75%, transparent);
+    var(--mp-accent),
+    color-mix(in srgb, var(--mp-accent) 74%, #1d4ed8 26%));
+  box-shadow: 0 6px 14px -7px color-mix(in srgb, var(--mp-accent) 75%, transparent);
 }
 .mp-rail .mp-tab-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .mp-rail .mp-tab-label {
@@ -3534,7 +3548,7 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   font-weight: 680;
   color: var(--dsw-alias-label-primary);
 }
-.mp-rail .mp-tab.is-active .mp-tab-label { color: var(--dsw-alias-brand-primary); }
+.mp-rail .mp-tab.is-active .mp-tab-label { color: var(--mp-accent); }
 .mp-rail .mp-tab-desc {
   font-size: 10px;
   line-height: 1.4;
@@ -3557,9 +3571,9 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   font-variant-numeric: tabular-nums;
 }
 .mp-rail .mp-tab.is-active .mp-tab-count {
-  border-color: var(--dsw-alias-brand-primary);
-  background: var(--dsw-alias-brand-primary);
-  color: #fff;
+  border-color: var(--mp-accent);
+  background: var(--mp-accent);
+  color: var(--mp-on-accent);
 }
 .mp-rail .mp-tab-system {
   margin-top: 6px;
@@ -3641,7 +3655,7 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   font-size: 10.5px;
   font-weight: 720;
   letter-spacing: 0.12em;
-  color: var(--dsw-alias-brand-primary);
+  color: var(--mp-accent);
 }
 .mp-hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
@@ -3674,24 +3688,24 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 }
 .mp-page .mp-btn-primary {
   border-color: transparent;
-  color: #fff;
+  color: var(--mp-on-accent);
   font-weight: 660;
   background: linear-gradient(135deg,
-    var(--dsw-alias-brand-primary),
-    color-mix(in srgb, var(--dsw-alias-brand-primary) 82%, var(--dsw-alias-label-primary)));
-  box-shadow: 0 9px 20px -11px color-mix(in srgb, var(--dsw-alias-brand-primary) 80%, transparent);
+    var(--mp-accent),
+    color-mix(in srgb, var(--mp-accent) 82%, var(--dsw-alias-label-primary)));
+  box-shadow: 0 9px 20px -11px color-mix(in srgb, var(--mp-accent) 80%, transparent);
 }
 .mp-page .mp-btn-primary:hover:not(:disabled) {
   border-color: transparent;
-  color: #fff;
+  color: var(--mp-on-accent);
   filter: brightness(1.06);
   background: linear-gradient(135deg,
-    var(--dsw-alias-brand-primary),
-    color-mix(in srgb, var(--dsw-alias-brand-primary) 82%, var(--dsw-alias-label-primary)));
-  box-shadow: 0 12px 24px -11px color-mix(in srgb, var(--dsw-alias-brand-primary) 85%, transparent);
+    var(--mp-accent),
+    color-mix(in srgb, var(--mp-accent) 82%, var(--dsw-alias-label-primary)));
+  box-shadow: 0 12px 24px -11px color-mix(in srgb, var(--mp-accent) 85%, transparent);
 }
 .mp-page .mp-btn-primary.is-copied {
-  color: #fff;
+  color: #0f1115;
   border-color: transparent;
   background: var(--dsw-alias-state-success-primary);
 }
@@ -3708,24 +3722,24 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 13%, transparent);
 }
 .mp-page .mp-btn-danger-solid {
-  color: #fff;
+  color: var(--dsw-alias-label-on-color, #fff);
   border-color: transparent;
   background: linear-gradient(135deg,
-    var(--dsw-alias-state-error-primary),
-    color-mix(in srgb, var(--dsw-alias-state-error-primary) 78%, #000));
+    color-mix(in srgb, var(--dsw-alias-state-error-primary) 88%, #000),
+    color-mix(in srgb, var(--dsw-alias-state-error-primary) 68%, #000));
   box-shadow: 0 9px 20px -11px color-mix(in srgb, var(--dsw-alias-state-error-primary) 75%, transparent);
 }
 .mp-page .mp-btn-danger-solid:hover:not(:disabled) {
-  color: #fff;
+  color: var(--dsw-alias-label-on-color, #fff);
   border-color: transparent;
   background: linear-gradient(135deg,
-    var(--dsw-alias-state-error-primary),
-    color-mix(in srgb, var(--dsw-alias-state-error-primary) 78%, #000));
+    color-mix(in srgb, var(--dsw-alias-state-error-primary) 88%, #000),
+    color-mix(in srgb, var(--dsw-alias-state-error-primary) 68%, #000));
   filter: brightness(1.06);
 }
 .mp-sys-delete-btn { min-height: 30px !important; padding: 4px 9px !important; font-size: 11px !important; }
 .mp-page .mp-link-btn { font-weight: 560; border-radius: 8px; padding: 4px 7px; }
-.mp-page .mp-link-btn:hover { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); }
+.mp-page .mp-link-btn:hover { background: color-mix(in srgb, var(--mp-accent) 10%, transparent); }
 
 /* KPI cards */
 .mp-stats { gap: 12px; }
@@ -3739,15 +3753,15 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   border-color: var(--dsw-alias-border-l1);
   background: linear-gradient(160deg,
     var(--dsw-alias-bg-layer-1),
-    color-mix(in srgb, var(--dsw-alias-bg-layer-1) 92%, var(--dsw-alias-brand-primary) 8%));
+    color-mix(in srgb, var(--dsw-alias-bg-layer-1) 92%, var(--mp-accent) 8%));
   box-shadow: 0 12px 26px -24px rgba(0, 0, 0, .45);
   transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease;
 }
 .mp-stat-button:hover {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, var(--dsw-alias-border-l1));
+  border-color: color-mix(in srgb, var(--mp-accent) 32%, var(--dsw-alias-border-l1));
   background: linear-gradient(160deg,
     var(--dsw-alias-bg-layer-1),
-    color-mix(in srgb, var(--dsw-alias-bg-layer-1) 88%, var(--dsw-alias-brand-primary) 12%));
+    color-mix(in srgb, var(--dsw-alias-bg-layer-1) 88%, var(--mp-accent) 12%));
   transform: translateY(-1px);
 }
 .mp-stat-label {
@@ -3785,8 +3799,8 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   transition: border-color .16s ease, box-shadow .16s ease;
 }
 .mp-search-wrap:focus-within {
-  border-color: var(--dsw-alias-brand-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
+  border-color: var(--mp-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mp-accent) 14%, transparent);
 }
 .mp-search-input { font-size: 13.5px; }
 .mp-search-input::placeholder { opacity: .78; }
@@ -3808,9 +3822,9 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   background: color-mix(in srgb, var(--dsw-alias-bg-base) 40%, var(--dsw-alias-bg-layer-1));
 }
 .mp-chip.is-active {
-  color: var(--dsw-alias-brand-primary);
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 45%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, var(--dsw-alias-bg-layer-1));
+  color: var(--mp-accent);
+  border-color: color-mix(in srgb, var(--mp-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--mp-accent) 10%, var(--dsw-alias-bg-layer-1));
 }
 .mp-page .mp-input,
 .mp-page .mp-textarea {
@@ -3821,8 +3835,8 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 }
 .mp-page .mp-input:focus,
 .mp-page .mp-textarea:focus {
-  border-color: var(--dsw-alias-brand-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent);
+  border-color: var(--mp-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mp-accent) 13%, transparent);
 }
 .mp-page .mp-input:focus-visible,
 .mp-page .mp-textarea:focus-visible { outline: none; }
@@ -3842,9 +3856,9 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 .mp-result-meta {
   padding: 5px 10px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, transparent);
-  color: var(--dsw-alias-brand-primary);
+  border: 1px solid color-mix(in srgb, var(--mp-accent) 16%, transparent);
+  background: color-mix(in srgb, var(--mp-accent) 7%, transparent);
+  color: var(--mp-accent);
   font-size: 11px;
   font-weight: 600;
 }
@@ -3862,7 +3876,7 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
 .mp-card:hover {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 28%, var(--dsw-alias-border-l1));
+  border-color: color-mix(in srgb, var(--mp-accent) 28%, var(--dsw-alias-border-l1));
   transform: translateY(-2px);
   box-shadow: 0 22px 42px -30px rgba(0, 0, 0, .42);
 }
@@ -3877,16 +3891,16 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 }
 .mp-library-badge { padding: 3px 9px; }
 .mp-library-category {
-  color: var(--dsw-alias-brand-primary);
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent);
+  color: var(--mp-accent);
+  border-color: color-mix(in srgb, var(--mp-accent) 24%, transparent);
+  background: color-mix(in srgb, var(--mp-accent) 8%, transparent);
 }
 .mp-library-favorite { color: var(--dsw-alias-state-warn-primary); }
 .mp-seq {
   border-radius: 7px;
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
-  color: var(--dsw-alias-brand-primary);
+  background: color-mix(in srgb, var(--mp-accent) 9%, transparent);
+  border-color: color-mix(in srgb, var(--mp-accent) 20%, transparent);
+  color: var(--mp-accent);
   font-weight: 650;
 }
 .mp-card-actions { gap: 7px; padding-top: 2px; }
@@ -3901,12 +3915,12 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   border-color: var(--dsw-alias-border-l1);
   background: linear-gradient(165deg,
     var(--dsw-alias-bg-layer-1),
-    color-mix(in srgb, var(--dsw-alias-bg-layer-1) 94%, var(--dsw-alias-brand-primary) 6%));
+    color-mix(in srgb, var(--dsw-alias-bg-layer-1) 94%, var(--mp-accent) 6%));
   box-shadow: 0 16px 34px -32px rgba(0, 0, 0, .45);
   transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
 .mp-pack-card:hover {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, var(--dsw-alias-border-l1));
+  border-color: color-mix(in srgb, var(--mp-accent) 30%, var(--dsw-alias-border-l1));
   transform: translateY(-2px);
   box-shadow: 0 22px 42px -30px rgba(0, 0, 0, .42);
 }
@@ -3915,9 +3929,9 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   width: 45px;
   height: 45px;
   border-radius: 14px;
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, var(--dsw-alias-bg-layer-1));
-  color: var(--dsw-alias-brand-primary);
+  border-color: color-mix(in srgb, var(--mp-accent) 18%, transparent);
+  background: color-mix(in srgb, var(--mp-accent) 10%, var(--dsw-alias-bg-layer-1));
+  color: var(--mp-accent);
 }
 .mp-pack-title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
 .mp-pack-desc { font-size: 12.5px; line-height: 1.65; }
@@ -3949,15 +3963,15 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   border: 1px dashed color-mix(in srgb, var(--dsw-alias-border-l2) 72%, transparent);
   background: linear-gradient(160deg,
     var(--dsw-alias-bg-layer-1),
-    color-mix(in srgb, var(--dsw-alias-bg-layer-1) 94%, var(--dsw-alias-brand-primary) 6%));
+    color-mix(in srgb, var(--dsw-alias-bg-layer-1) 94%, var(--mp-accent) 6%));
 }
 .mp-empty-icon {
   width: 56px;
   height: 56px;
   border-radius: 18px;
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, var(--dsw-alias-bg-layer-1));
-  color: var(--dsw-alias-brand-primary);
+  border-color: color-mix(in srgb, var(--mp-accent) 18%, transparent);
+  background: color-mix(in srgb, var(--mp-accent) 10%, var(--dsw-alias-bg-layer-1));
+  color: var(--mp-accent);
 }
 .mp-empty-title { font-size: 18px; font-weight: 720; }
 .mp-empty-body { font-size: 13px; line-height: 1.65; }
@@ -3992,8 +4006,8 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 .mp-panel-head { padding: 4px 7px 9px; font-size: 10px; letter-spacing: .08em; }
 .mp-session-item { padding: 9px 9px; border-radius: 11px; }
 .mp-session-item.is-active {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 34%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, var(--dsw-alias-bg-layer-1));
+  border-color: color-mix(in srgb, var(--mp-accent) 34%, transparent);
+  background: color-mix(in srgb, var(--mp-accent) 9%, var(--dsw-alias-bg-layer-1));
 }
 .mp-session-title { font-size: 12.5px; }
 .mp-count-badge {
@@ -4019,16 +4033,16 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   padding: 20px 22px 14px;
   border-bottom-color: var(--dsw-alias-border-l1);
   background: linear-gradient(180deg,
-    color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, var(--dsw-alias-bg-layer-1)),
+    color-mix(in srgb, var(--mp-accent) 5%, var(--dsw-alias-bg-layer-1)),
     var(--dsw-alias-bg-layer-1));
 }
 .mp-modal-icon {
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, var(--dsw-alias-bg-layer-1));
-  color: var(--dsw-alias-brand-primary);
+  border-color: color-mix(in srgb, var(--mp-accent) 20%, transparent);
+  background: color-mix(in srgb, var(--mp-accent) 11%, var(--dsw-alias-bg-layer-1));
+  color: var(--mp-accent);
 }
 .mp-modal-title { font-size: 19px; font-weight: 730; letter-spacing: -.01em; }
 .mp-modal-subtitle { margin-top: 5px; font-size: 12px; line-height: 1.55; }
@@ -4040,14 +4054,14 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 /* composer popovers */
 .mp-opt-trigger, .mp-pick-trigger { border-radius: 10px; font-weight: 620; transition: border-color .16s ease, color .16s ease, background-color .16s ease, box-shadow .16s ease; }
 .mp-pick-trigger {
-  color: var(--dsw-alias-brand-primary);
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 28%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, var(--dsw-alias-bg-layer-1));
+  color: var(--mp-accent);
+  border-color: color-mix(in srgb, var(--mp-accent) 28%, transparent);
+  background: color-mix(in srgb, var(--mp-accent) 8%, var(--dsw-alias-bg-layer-1));
 }
 .mp-opt-trigger:hover:not(:disabled), .mp-pick-trigger:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 45%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, var(--dsw-alias-bg-layer-1));
-  box-shadow: 0 6px 14px -10px color-mix(in srgb, var(--dsw-alias-brand-primary) 70%, transparent);
+  border-color: color-mix(in srgb, var(--mp-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--mp-accent) 13%, var(--dsw-alias-bg-layer-1));
+  box-shadow: 0 6px 14px -10px color-mix(in srgb, var(--mp-accent) 70%, transparent);
 }
 .mp-opt-overlay {
   background: color-mix(in srgb, #0b1220 55%, transparent);
@@ -4068,9 +4082,9 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 }
 .mp-opt-icon, .mp-pick-icon {
   border-radius: 12px;
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, var(--dsw-alias-bg-layer-1));
-  color: var(--dsw-alias-brand-primary);
+  border-color: color-mix(in srgb, var(--mp-accent) 20%, transparent);
+  background: color-mix(in srgb, var(--mp-accent) 11%, var(--dsw-alias-bg-layer-1));
+  color: var(--mp-accent);
 }
 .mp-pick-popover {
   width: min(680px, calc(100vw - 24px));
@@ -4089,7 +4103,7 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 }
 .mp-pick-branch { border-radius: 10px; min-height: 34px; font-size: 12px; }
 .mp-pick-branch.is-active {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 26%, transparent);
+  border-color: color-mix(in srgb, var(--mp-accent) 26%, transparent);
   background: var(--dsw-alias-bg-layer-1);
   box-shadow: 0 4px 12px -8px rgba(0, 0, 0, .35);
 }
@@ -4099,8 +4113,8 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   background: color-mix(in srgb, var(--dsw-alias-bg-base) 55%, var(--dsw-alias-bg-layer-1));
 }
 .mp-pick-search:focus-within {
-  border-color: var(--dsw-alias-brand-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent);
+  border-color: var(--mp-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mp-accent) 13%, transparent);
 }
 .mp-pick-scenes { gap: 9px; }
 .mp-pick-scene {
@@ -4115,8 +4129,8 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   transition: border-color .16s ease, background-color .16s ease, transform .16s ease, box-shadow .16s ease;
 }
 .mp-pick-scene:hover {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 42%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1));
+  border-color: color-mix(in srgb, var(--mp-accent) 42%, transparent);
+  background: color-mix(in srgb, var(--mp-accent) 7%, var(--dsw-alias-bg-layer-1));
   transform: translateY(-1px);
   box-shadow: 0 12px 24px -20px rgba(0, 0, 0, .5);
 }
@@ -4129,20 +4143,20 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   transition: border-color .16s ease, background-color .16s ease;
 }
 .mp-pick-item:hover {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, var(--dsw-alias-border-l1));
+  border-color: color-mix(in srgb, var(--mp-accent) 30%, var(--dsw-alias-border-l1));
   background: var(--dsw-alias-bg-layer-1);
 }
 .mp-pick-item-title { font-size: 13.5px; font-weight: 680; }
 .mp-pick-item-full { border-radius: 10px; background: var(--dsw-alias-bg-layer-1); font-size: 12px; line-height: 1.65; }
-.mp-pick-related { border-radius: 12px; background: color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, var(--dsw-alias-bg-layer-1)); }
+.mp-pick-related { border-radius: 12px; background: color-mix(in srgb, var(--mp-accent) 5%, var(--dsw-alias-bg-layer-1)); }
 .mp-pick-error, .mp-opt-error {
   border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 42%, transparent);
   background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 6%, var(--dsw-alias-bg-layer-1));
   border-radius: 12px;
 }
 .mp-opt-section { border-radius: 14px; border-color: var(--dsw-alias-border-l1); background: color-mix(in srgb, var(--dsw-alias-bg-base) 48%, var(--dsw-alias-bg-layer-1)); }
-.mp-opt-section-result { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 36%, transparent); background: var(--dsw-alias-bg-layer-1); }
-.mp-opt-result-panel, .mp-opt-diff { border-radius: 14px; border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, transparent); }
+.mp-opt-section-result { border-color: color-mix(in srgb, var(--mp-accent) 36%, transparent); background: var(--dsw-alias-bg-layer-1); }
+.mp-opt-result-panel, .mp-opt-diff { border-radius: 14px; border-color: color-mix(in srgb, var(--mp-accent) 24%, transparent); }
 .mp-opt-diff { border-color: var(--dsw-alias-border-l1); }
 .mp-opt-original summary, .mp-opt-more > summary { font-size: 11.5px; }
 .mp-pick-popover .mp-btn,
@@ -4169,22 +4183,22 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 .mp-pick-popover .mp-btn-primary,
 .mp-opt-panel .mp-btn-primary,
 .mp-opt-inline .mp-btn-primary {
-  color: #fff;
+  color: var(--mp-on-accent);
   border-color: transparent;
   background: linear-gradient(135deg,
-    var(--dsw-alias-brand-primary),
-    color-mix(in srgb, var(--dsw-alias-brand-primary) 82%, var(--dsw-alias-label-primary)));
-  box-shadow: 0 8px 18px -11px color-mix(in srgb, var(--dsw-alias-brand-primary) 80%, transparent);
+    var(--mp-accent),
+    color-mix(in srgb, var(--mp-accent) 82%, var(--dsw-alias-label-primary)));
+  box-shadow: 0 8px 18px -11px color-mix(in srgb, var(--mp-accent) 80%, transparent);
 }
 .mp-pick-popover .mp-btn-primary:hover:not(:disabled),
 .mp-opt-panel .mp-btn-primary:hover:not(:disabled),
 .mp-opt-inline .mp-btn-primary:hover:not(:disabled) {
-  color: #fff;
+  color: var(--mp-on-accent);
   border-color: transparent;
   filter: brightness(1.06);
   background: linear-gradient(135deg,
-    var(--dsw-alias-brand-primary),
-    color-mix(in srgb, var(--dsw-alias-brand-primary) 82%, var(--dsw-alias-label-primary)));
+    var(--mp-accent),
+    color-mix(in srgb, var(--mp-accent) 82%, var(--dsw-alias-label-primary)));
 }
 .mp-pick-popover .mp-pick-item-actions .mp-btn { min-height: 29px; padding: 4px 9px; font-size: 11px; border-radius: 8px; }
 .mp-opt-trigger, .mp-pick-trigger { font-family: inherit; }
@@ -4227,9 +4241,9 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   border-radius: 22px;
   border: 1px solid var(--dsw-alias-border-l1);
   background:
-    radial-gradient(600px 200px at 100% 0%, color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent), transparent 70%),
+    radial-gradient(600px 200px at 100% 0%, color-mix(in srgb, var(--mp-accent) 8%, transparent), transparent 70%),
     linear-gradient(160deg,
-      color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, var(--dsw-alias-bg-layer-1)),
+      color-mix(in srgb, var(--mp-accent) 5%, var(--dsw-alias-bg-layer-1)),
       var(--dsw-alias-bg-layer-1) 46%);
   box-shadow: 0 22px 48px -38px rgba(0, 0, 0, .45);
 }
@@ -4254,9 +4268,9 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   display: grid;
   place-items: center;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, var(--dsw-alias-bg-layer-1));
-  color: var(--dsw-alias-brand-primary);
+  border: 1px solid color-mix(in srgb, var(--mp-accent) 22%, transparent);
+  background: color-mix(in srgb, var(--mp-accent) 11%, var(--dsw-alias-bg-layer-1));
+  color: var(--mp-accent);
 }
 .mp-sys-section-title {
   margin: 0;
@@ -4306,11 +4320,11 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   position: absolute;
   inset: 0 0 auto 0;
   height: 3px;
-  background: var(--dsw-alias-brand-primary);
+  background: var(--mp-accent);
   opacity: .75;
 }
 .mp-sys-layer.is-core::before { background: color-mix(in srgb, var(--dsw-alias-label-secondary) 58%, transparent); }
-.mp-sys-layer.is-global::before { background: var(--dsw-alias-brand-primary); }
+.mp-sys-layer.is-global::before { background: var(--mp-accent); }
 .mp-sys-layer.is-project::before { background: var(--dsw-alias-state-success-primary); }
 .mp-sys-layer-top {
   display: flex;
@@ -4368,10 +4382,10 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   white-space: nowrap;
 }
 .mp-sys-badge.is-readonly { color: var(--dsw-alias-label-secondary); border-color: var(--dsw-alias-border-l1); background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 68%, transparent); }
-.mp-sys-badge.is-editable { color: var(--dsw-alias-brand-primary); border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 26%, transparent); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); }
+.mp-sys-badge.is-editable { color: var(--mp-accent); border-color: color-mix(in srgb, var(--mp-accent) 26%, transparent); background: color-mix(in srgb, var(--mp-accent) 10%, transparent); }
 .mp-sys-badge.is-existing { color: var(--dsw-alias-state-success-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 28%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 9%, transparent); }
 .mp-sys-badge.is-missing { color: var(--dsw-alias-state-warn-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 9%, transparent); }
-.mp-sys-badge.is-order { color: var(--dsw-alias-brand-primary); border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, transparent); }
+.mp-sys-badge.is-order { color: var(--mp-accent); border-color: color-mix(in srgb, var(--mp-accent) 22%, transparent); background: color-mix(in srgb, var(--mp-accent) 7%, transparent); }
 .mp-sys-badge.is-warn { color: var(--dsw-alias-state-warn-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 9%, transparent); }
 .mp-sys-badge.is-root { color: var(--dsw-alias-label-secondary); border-color: var(--dsw-alias-border-l1); background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 60%, transparent); }
 .mp-sys-badge.is-current { color: var(--dsw-alias-state-success-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 26%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, transparent); }
@@ -4395,7 +4409,7 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   font-weight: 730;
   letter-spacing: .08em;
   text-transform: uppercase;
-  color: var(--dsw-alias-brand-primary);
+  color: var(--mp-accent);
 }
 .mp-sys-fact-value {
   font-size: 11.5px;
@@ -4456,8 +4470,8 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   transition: border-color .16s ease, box-shadow .16s ease;
 }
 .mp-sys-select-wrap:focus-within {
-  border-color: var(--dsw-alias-brand-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent);
+  border-color: var(--mp-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mp-accent) 13%, transparent);
 }
 .mp-sys-select-wrap > svg { flex: none; }
 .mp-sys-select {
@@ -4586,8 +4600,8 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   min-width: 2px;
   border-radius: inherit;
   background: linear-gradient(90deg,
-    var(--dsw-alias-brand-primary),
-    color-mix(in srgb, var(--dsw-alias-brand-primary) 55%, var(--dsw-alias-state-success-primary)));
+    var(--mp-accent),
+    color-mix(in srgb, var(--mp-accent) 55%, var(--dsw-alias-state-success-primary)));
 }
 .mp-sys-budget.is-over {
   border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 40%, transparent);
@@ -4623,8 +4637,8 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   border-radius: 50%;
 }
 .mp-sys-tree-layer-dot.is-global {
-  background: var(--dsw-alias-brand-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
+  background: var(--mp-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mp-accent) 15%, transparent);
 }
 .mp-sys-tree-layer-dot.is-project {
   background: var(--dsw-alias-state-success-primary);
@@ -4654,8 +4668,8 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 }
 .mp-sys-file:hover { background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 70%, transparent); }
 .mp-sys-file.is-selected {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 38%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, var(--dsw-alias-bg-layer-1));
+  border-color: color-mix(in srgb, var(--mp-accent) 38%, transparent);
+  background: color-mix(in srgb, var(--mp-accent) 9%, var(--dsw-alias-bg-layer-1));
 }
 .mp-sys-file.is-missing { border-color: color-mix(in srgb, var(--dsw-alias-border-l1) 70%, transparent); border-style: dashed; }
 .mp-sys-file.is-readonly { opacity: .72; }
@@ -4691,7 +4705,7 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   text-overflow: ellipsis;
 }
 .mp-sys-file.is-missing .mp-sys-file-name { color: var(--dsw-alias-label-secondary); font-weight: 550; }
-.mp-sys-file.is-selected .mp-sys-file-name { color: var(--dsw-alias-brand-primary); }
+.mp-sys-file.is-selected .mp-sys-file-name { color: var(--mp-accent); }
 .mp-sys-file-meta {
   font-size: 9.5px;
   line-height: 1.4;
@@ -4730,7 +4744,7 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.mp-sys-dir-name svg { flex: none; color: var(--dsw-alias-brand-primary); opacity: .8; }
+.mp-sys-dir-name svg { flex: none; color: var(--mp-accent); opacity: .8; }
 .mp-sys-dir-badges { display: flex; gap: 4px; flex: none; }
 .mp-sys-dir-badges .mp-sys-badge { padding: 1px 6px; font-size: 8.5px; }
 .mp-sys-tree-empty {
@@ -4778,7 +4792,7 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   padding: 16px 18px 13px;
   border-bottom: 1px solid var(--dsw-alias-border-l1);
   background: linear-gradient(180deg,
-    color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, var(--dsw-alias-bg-layer-1)),
+    color-mix(in srgb, var(--mp-accent) 5%, var(--dsw-alias-bg-layer-1)),
     var(--dsw-alias-bg-layer-1));
 }
 .mp-sys-editor-heading {
@@ -4795,9 +4809,9 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   display: grid;
   place-items: center;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, var(--dsw-alias-bg-layer-1));
-  color: var(--dsw-alias-brand-primary);
+  border: 1px solid color-mix(in srgb, var(--mp-accent) 22%, transparent);
+  background: color-mix(in srgb, var(--mp-accent) 11%, var(--dsw-alias-bg-layer-1));
+  color: var(--mp-accent);
 }
 .mp-sys-editor-title-wrap { flex: 1; min-width: 0; }
 .mp-sys-editor-title-wrap .mp-kicker { margin: 0 0 2px; font-size: 9px; letter-spacing: .08em; }
@@ -4867,11 +4881,11 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 }
 .mp-sys-readonly svg { flex: none; margin-top: 1px; color: var(--dsw-alias-state-error-primary); }
 .mp-sys-missing-note {
-  border: 1px dashed color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, var(--dsw-alias-bg-layer-1));
+  border: 1px dashed color-mix(in srgb, var(--mp-accent) 32%, transparent);
+  background: color-mix(in srgb, var(--mp-accent) 5%, var(--dsw-alias-bg-layer-1));
   color: var(--dsw-alias-label-secondary);
 }
-.mp-sys-missing-note svg { flex: none; margin-top: 1px; color: var(--dsw-alias-brand-primary); }
+.mp-sys-missing-note svg { flex: none; margin-top: 1px; color: var(--mp-accent); }
 .mp-sys-editor-body {
   flex: 1;
   display: flex;
@@ -4895,8 +4909,8 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, .05);
 }
 .mp-page .mp-sys-textarea:focus {
-  border-color: var(--dsw-alias-brand-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
+  border-color: var(--mp-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mp-accent) 15%, transparent);
 }
 .mp-page .mp-sys-textarea:focus-visible { outline: none; }
 .mp-sys-textarea:disabled { opacity: .72; cursor: not-allowed; }
@@ -4993,15 +5007,15 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   gap: 4px;
   padding: 11px 13px;
   border-radius: 13px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, var(--dsw-alias-bg-layer-1));
+  border: 1px solid color-mix(in srgb, var(--mp-accent) 24%, transparent);
+  background: color-mix(in srgb, var(--mp-accent) 6%, var(--dsw-alias-bg-layer-1));
 }
 .mp-sys-impact-title {
   font-size: 9.5px;
   font-weight: 720;
   letter-spacing: .08em;
   text-transform: uppercase;
-  color: var(--dsw-alias-brand-primary);
+  color: var(--mp-accent);
 }
 .mp-sys-impact-body {
   font-size: 12px;
@@ -5053,7 +5067,7 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   width: 16px;
   height: 16px;
   margin: 2px 0 0;
-  accent-color: var(--dsw-alias-brand-primary);
+  accent-color: var(--mp-accent);
   cursor: pointer;
 }
 .mp-sys-confirm.is-danger .mp-sys-ack {
