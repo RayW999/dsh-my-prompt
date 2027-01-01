@@ -1693,6 +1693,9 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 }
 .mp-pick-popover {
   width: min(680px, calc(100vw - 24px));
+  height: min(640px, calc(100vh - 48px));
+  max-height: none;
+  overflow: hidden;
   gap: 11px;
   padding: 16px 16px 13px;
   border-radius: 20px;
@@ -1700,6 +1703,20 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   background: var(--dsw-alias-bg-layer-1);
   box-shadow: 0 30px 80px -24px rgba(0, 0, 0, .58);
 }
+.mp-pick-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  margin-right: -4px;
+  padding-right: 4px;
+}
+.mp-pick-scroll > .mp-pick-footer { margin-top: auto; }
 .mp-pick-branches {
   gap: 4px;
   padding: 4px;

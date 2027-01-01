@@ -93,6 +93,7 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
   const DocumentPortal = typeof useDocumentPortal === 'function' ? useDocumentPortal() : null
   const buttonRef = useRef(null)
   const popoverRef = useRef(null)
+  const scrollRef = useRef(null)
   const savedSeq = useRef(0)
   const searchSeq = useRef(0)
   const packSeq = useRef(0)
@@ -273,18 +274,23 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
 
   useEffect(() => {
     if (!open) return undefined
-    function place() {
+    function place(event) {
+      // Scrolling inside the popover must not recompute (or animate) its anchor.
+      if (event?.type === 'scroll' && event.target?.nodeType && popoverRef.current?.contains(event.target)) return
       const rect = buttonRef.current?.getBoundingClientRect()
       if (!rect) return
       const width = popoverRef.current?.offsetWidth || Math.min(640, Math.max(0, window.innerWidth - 24))
       // Prefer aligning to the trigger, but never let the popover hang off
       // either side of a narrow viewport.
       const right = Math.min(Math.max(12, window.innerWidth - rect.right), Math.max(12, window.innerWidth - width - 12))
-      setAnchor({
-        right,
-        bottom: Math.max(12, window.innerHeight - rect.top + 8),
-        maxHeight: Math.max(240, Math.min(600, rect.top - 24)),
-      })
+      // A stable height keeps branch switches from resizing or moving the
+      // popover underneath the pointer. Content scrolls inside .mp-pick-scroll.
+      const height = Math.max(220, Math.min(640, rect.top - 24, window.innerHeight - 32))
+      setAnchor(current => (
+        current && current.right === right && current.bottom === Math.max(12, window.innerHeight - rect.top + 8) && current.height === height
+          ? current
+          : { right, bottom: Math.max(12, window.innerHeight - rect.top + 8), height }
+      ))
     }
     place()
     window.addEventListener('resize', place)
@@ -294,6 +300,11 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
       window.removeEventListener('scroll', place, true)
     }
   }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    scrollRef.current?.scrollTo({ top: 0 })
+  }, [open, branch, activePackId, curatedQuery, query, category, tag, scope, sort])
 
   useEffect(() => {
     if (!open) return undefined
@@ -798,7 +809,7 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
             className="mp-pick-popover"
             role="dialog"
             aria-label={t('pickerTitle')}
-            style={anchor ? { right: anchor.right, bottom: anchor.bottom, maxHeight: anchor.maxHeight } : undefined}
+            style={anchor ? { right: anchor.right, bottom: anchor.bottom, height: anchor.height } : undefined}
           >
             <header className="mp-pick-head">
               <div className="mp-pick-heading">
@@ -925,56 +936,58 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
                   </button>
                 </div>
 
-                {error !== '' ? (
-                  <div className="mp-pick-error" role="alert">
-                    <AlertIcon size={17} />
-                    <span>{error}</span>
-                    <button type="button" className="mp-btn" onClick={() => setReloadKey(key => key + 1)}>{t('retry')}</button>
-                  </div>
-                ) : null}
+                <div className="mp-pick-scroll" ref={scrollRef}>
+                  {error !== '' ? (
+                    <div className="mp-pick-error" role="alert">
+                      <AlertIcon size={17} />
+                      <span>{error}</span>
+                      <button type="button" className="mp-btn" onClick={() => setReloadKey(key => key + 1)}>{t('retry')}</button>
+                    </div>
+                  ) : null}
 
-                {loading && items.length === 0 && error === '' ? (
-                  <div className="mp-pick-state">{t('loading')}</div>
-                ) : null}
+                  {loading && items.length === 0 && error === '' ? (
+                    <div className="mp-pick-state">{t('loading')}</div>
+                  ) : null}
 
-                {!loading && error === '' && items.length === 0 ? (
-                  <div className="mp-pick-empty">
-                    <div className="mp-pick-empty-title">{t('pickerEmpty')}</div>
-                    <div className="mp-pick-empty-hint">{t('pickerEmptyHint')}</div>
-                  </div>
-                ) : null}
+                  {!loading && error === '' && items.length === 0 ? (
+                    <div className="mp-pick-empty">
+                      <div className="mp-pick-empty-title">{t('pickerEmpty')}</div>
+                      <div className="mp-pick-empty-hint">{t('pickerEmptyHint')}</div>
+                    </div>
+                  ) : null}
 
-                {items.length > 0 ? (
-                  <div className="mp-pick-list">
-                    {items.map(item => (
-                      <article key={item.id} className="mp-pick-item">
-                        <div className="mp-pick-item-head">
-                          <h3 className="mp-pick-item-title">{item.title || t('pickerUntitled')}</h3>
-                          {item.favorite === true ? <StarIcon filled size={14} className="mp-pick-star" /> : null}
-                        </div>
-                        {item.sourcePackName ? (
-                          <div className="mp-pick-item-source">{t('packFromBadge')} · {item.sourcePackName}</div>
-                        ) : null}
-                        <p className="mp-pick-item-excerpt">{excerpt(item.text)}</p>
-                        {(item.category || (Array.isArray(item.tags) && item.tags.length > 0)) ? (
-                          <div className="mp-pick-item-tags">
-                            {item.category ? <span className="mp-tag">{item.category}</span> : null}
-                            {Array.isArray(item.tags) ? item.tags.slice(0, 4).map(name => <span className="mp-tag" key={name}>{name}</span>) : null}
+                  {items.length > 0 ? (
+                    <div className="mp-pick-list">
+                      {items.map(item => (
+                        <article key={item.id} className="mp-pick-item">
+                          <div className="mp-pick-item-head">
+                            <h3 className="mp-pick-item-title">{item.title || t('pickerUntitled')}</h3>
+                            {item.favorite === true ? <StarIcon filled size={14} className="mp-pick-star" /> : null}
                           </div>
-                        ) : null}
-                        {item.note ? <div className="mp-pick-item-note">{t('pickerNote')}: {excerpt(item.note, 120)}</div> : null}
-                        <div className="mp-pick-item-actions">
-                          <button type="button" className="mp-btn mp-btn-primary" onClick={() => insert(item, false)}>
-                            {t('pickerReplace')}
-                          </button>
-                          <button type="button" className="mp-btn" onClick={() => insert(item, true)}>
-                            {t('pickerAppend')}
-                          </button>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                ) : null}
+                          {item.sourcePackName ? (
+                            <div className="mp-pick-item-source">{t('packFromBadge')} · {item.sourcePackName}</div>
+                          ) : null}
+                          <p className="mp-pick-item-excerpt">{excerpt(item.text)}</p>
+                          {(item.category || (Array.isArray(item.tags) && item.tags.length > 0)) ? (
+                            <div className="mp-pick-item-tags">
+                              {item.category ? <span className="mp-tag">{item.category}</span> : null}
+                              {Array.isArray(item.tags) ? item.tags.slice(0, 4).map(name => <span className="mp-tag" key={name}>{name}</span>) : null}
+                            </div>
+                          ) : null}
+                          {item.note ? <div className="mp-pick-item-note">{t('pickerNote')}: {excerpt(item.note, 120)}</div> : null}
+                          <div className="mp-pick-item-actions">
+                            <button type="button" className="mp-btn mp-btn-primary" onClick={() => insert(item, false)}>
+                              {t('pickerReplace')}
+                            </button>
+                            <button type="button" className="mp-btn" onClick={() => insert(item, true)}>
+                              {t('pickerAppend')}
+                            </button>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
 
                 <div className="mp-pick-footer">
                   <span className="mp-pick-hint">{t('pickerFooter')}</span>
@@ -1022,7 +1035,9 @@ export function PromptPicker({ useInput, inputActions, useDocumentPortal, t: tra
                   </div>
                 ) : null}
 
-                {renderCuratedBranch()}
+                <div className="mp-pick-scroll" ref={scrollRef}>
+                  {renderCuratedBranch()}
+                </div>
               </>
             )}
           </div>

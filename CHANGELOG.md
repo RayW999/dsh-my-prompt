@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+### Fixed
+
+- **Stable prompt-picker geometry.** The composer **Prompts** popover now opens at a fixed width and a stable viewport-derived height (up to 640px) instead of auto-sizing to the active branch's result count. Switching between **Curated** and **My prompts**, opening a scene, or changing results no longer resizes or shifts the panel under the pointer. The header and branch tabs stay fixed while only the middle `.mp-pick-scroll` region scrolls; switching branch or search/filter state scrolls the content back to top, and scrolling inside the popover no longer re-runs anchor placement. Layout is verified at 1440px and 480px in the local picker smoke, including identical popover bounds across branch switches.
+
 ## [0.6.0] - 2027-01-01
 
 Released to npm with the system instruction manager, safe AGENTS file editing, full UI redesign with real DSH light/dark theme tokens, and the dark-theme blank-button fix.

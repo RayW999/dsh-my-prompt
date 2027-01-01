@@ -4088,6 +4088,9 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
 }
 .mp-pick-popover {
   width: min(680px, calc(100vw - 24px));
+  height: min(640px, calc(100vh - 48px));
+  max-height: none;
+  overflow: hidden;
   gap: 11px;
   padding: 16px 16px 13px;
   border-radius: 20px;
@@ -4095,6 +4098,20 @@ button.mp-library-suggestion:hover { color: var(--dsw-alias-brand-primary); bord
   background: var(--dsw-alias-bg-layer-1);
   box-shadow: 0 30px 80px -24px rgba(0, 0, 0, .58);
 }
+.mp-pick-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  margin-right: -4px;
+  padding-right: 4px;
+}
+.mp-pick-scroll > .mp-pick-footer { margin-top: auto; }
 .mp-pick-branches {
   gap: 4px;
   padding: 4px;
@@ -6044,6 +6061,7 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
   const DocumentPortal = typeof useDocumentPortal === "function" ? useDocumentPortal() : null;
   const buttonRef = (0, import_react12.useRef)(null);
   const popoverRef = (0, import_react12.useRef)(null);
+  const scrollRef = (0, import_react12.useRef)(null);
   const savedSeq = (0, import_react12.useRef)(0);
   const searchSeq = (0, import_react12.useRef)(0);
   const packSeq = (0, import_react12.useRef)(0);
@@ -6204,16 +6222,14 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
   }, [open, branch, activePackId, packCategory, curatedQuery, packReloadKey, t]);
   (0, import_react12.useEffect)(() => {
     if (!open) return void 0;
-    function place() {
+    function place(event) {
+      if (event?.type === "scroll" && event.target?.nodeType && popoverRef.current?.contains(event.target)) return;
       const rect = buttonRef.current?.getBoundingClientRect();
       if (!rect) return;
       const width = popoverRef.current?.offsetWidth || Math.min(640, Math.max(0, window.innerWidth - 24));
       const right = Math.min(Math.max(12, window.innerWidth - rect.right), Math.max(12, window.innerWidth - width - 12));
-      setAnchor({
-        right,
-        bottom: Math.max(12, window.innerHeight - rect.top + 8),
-        maxHeight: Math.max(240, Math.min(600, rect.top - 24))
-      });
+      const height = Math.max(220, Math.min(640, rect.top - 24, window.innerHeight - 32));
+      setAnchor((current) => current && current.right === right && current.bottom === Math.max(12, window.innerHeight - rect.top + 8) && current.height === height ? current : { right, bottom: Math.max(12, window.innerHeight - rect.top + 8), height });
     }
     place();
     window.addEventListener("resize", place);
@@ -6223,6 +6239,10 @@ function PromptPicker({ useInput, inputActions, useDocumentPortal, t: translate 
       window.removeEventListener("scroll", place, true);
     };
   }, [open]);
+  (0, import_react12.useEffect)(() => {
+    if (!open) return;
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [open, branch, activePackId, curatedQuery, query, category, tag, scope, sort]);
   (0, import_react12.useEffect)(() => {
     if (!open) return void 0;
     function onPointerDown(event) {
@@ -6532,7 +6552,7 @@ ${text}`);
         className: "mp-pick-popover",
         role: "dialog",
         "aria-label": t("pickerTitle"),
-        style: anchor ? { right: anchor.right, bottom: anchor.bottom, maxHeight: anchor.maxHeight } : void 0
+        style: anchor ? { right: anchor.right, bottom: anchor.bottom, height: anchor.height } : void 0
       },
       /* @__PURE__ */ import_react12.default.createElement("header", { className: "mp-pick-head" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-heading" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react12.default.createElement(LibraryIcon, { size: 18 })), /* @__PURE__ */ import_react12.default.createElement("div", null, /* @__PURE__ */ import_react12.default.createElement("h2", { className: "mp-pick-title" }, t("pickerTitle")), /* @__PURE__ */ import_react12.default.createElement("p", { className: "mp-pick-sub" }, branch === "curated" ? t("pickerCuratedSubtitle") : t("pickerSubtitle")))), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-opt-close", onClick: () => setOpen(false), "aria-label": t("close"), title: t("close") }, /* @__PURE__ */ import_react12.default.createElement(XIcon, { size: 17 }))),
       /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-branches", role: "tablist", "aria-label": t("pickerBranchAria") }, /* @__PURE__ */ import_react12.default.createElement(
@@ -6629,7 +6649,7 @@ ${text}`);
         /* @__PURE__ */ import_react12.default.createElement("option", { value: "text" }, t("scopeText")),
         /* @__PURE__ */ import_react12.default.createElement("option", { value: "note" }, t("scopeNote")),
         /* @__PURE__ */ import_react12.default.createElement("option", { value: "tags" }, t("scopeTags"))
-      )), /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-meta" }, /* @__PURE__ */ import_react12.default.createElement("span", null, t("pickerCount").replace("{n}", String(total))), items.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("span", null, t("pickerShown").replace("{shown}", String(items.length)).replace("{total}", String(total))) : null, /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-link-btn mp-pick-refresh", onClick: () => setReloadKey((key) => key + 1), title: t("refresh") }, /* @__PURE__ */ import_react12.default.createElement(RefreshIcon, { size: 14, className: loading ? "mp-spin" : "" }), /* @__PURE__ */ import_react12.default.createElement("span", null, t("refresh")))), error !== "" ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react12.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react12.default.createElement("span", null, error), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, loading && items.length === 0 && error === "" ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null, !loading && error === "" && items.length === 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerEmpty")), /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerEmptyHint"))) : null, items.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-list" }, items.map((item) => /* @__PURE__ */ import_react12.default.createElement("article", { key: item.id, className: "mp-pick-item" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-head" }, /* @__PURE__ */ import_react12.default.createElement("h3", { className: "mp-pick-item-title" }, item.title || t("pickerUntitled")), item.favorite === true ? /* @__PURE__ */ import_react12.default.createElement(StarIcon, { filled: true, size: 14, className: "mp-pick-star" }) : null), item.sourcePackName ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-source" }, t("packFromBadge"), " · ", item.sourcePackName) : null, /* @__PURE__ */ import_react12.default.createElement("p", { className: "mp-pick-item-excerpt" }, excerpt(item.text)), item.category || Array.isArray(item.tags) && item.tags.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-tags" }, item.category ? /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-tag" }, item.category) : null, Array.isArray(item.tags) ? item.tags.slice(0, 4).map((name) => /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-tag", key: name }, name)) : null) : null, item.note ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-note" }, t("pickerNote"), ": ", excerpt(item.note, 120)) : null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-actions" }, /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => insert(item, false) }, t("pickerReplace")), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => insert(item, true) }, t("pickerAppend")))))) : null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-hint" }, t("pickerFooter")), hasMore ? /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void loadMoreSaved(), disabled: loadingMore }, loadingMore ? t("loadingMore") : t("loadMore")) : null)) : /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-search" }, /* @__PURE__ */ import_react12.default.createElement(SearchIcon, { size: 17, className: "mp-search-icon" }), /* @__PURE__ */ import_react12.default.createElement(
+      )), /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-meta" }, /* @__PURE__ */ import_react12.default.createElement("span", null, t("pickerCount").replace("{n}", String(total))), items.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("span", null, t("pickerShown").replace("{shown}", String(items.length)).replace("{total}", String(total))) : null, /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-link-btn mp-pick-refresh", onClick: () => setReloadKey((key) => key + 1), title: t("refresh") }, /* @__PURE__ */ import_react12.default.createElement(RefreshIcon, { size: 14, className: loading ? "mp-spin" : "" }), /* @__PURE__ */ import_react12.default.createElement("span", null, t("refresh")))), /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-scroll", ref: scrollRef }, error !== "" ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-error", role: "alert" }, /* @__PURE__ */ import_react12.default.createElement(AlertIcon, { size: 17 }), /* @__PURE__ */ import_react12.default.createElement("span", null, error), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => setReloadKey((key) => key + 1) }, t("retry"))) : null, loading && items.length === 0 && error === "" ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-state" }, t("loading")) : null, !loading && error === "" && items.length === 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty-title" }, t("pickerEmpty")), /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-empty-hint" }, t("pickerEmptyHint"))) : null, items.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-list" }, items.map((item) => /* @__PURE__ */ import_react12.default.createElement("article", { key: item.id, className: "mp-pick-item" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-head" }, /* @__PURE__ */ import_react12.default.createElement("h3", { className: "mp-pick-item-title" }, item.title || t("pickerUntitled")), item.favorite === true ? /* @__PURE__ */ import_react12.default.createElement(StarIcon, { filled: true, size: 14, className: "mp-pick-star" }) : null), item.sourcePackName ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-source" }, t("packFromBadge"), " · ", item.sourcePackName) : null, /* @__PURE__ */ import_react12.default.createElement("p", { className: "mp-pick-item-excerpt" }, excerpt(item.text)), item.category || Array.isArray(item.tags) && item.tags.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-tags" }, item.category ? /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-tag" }, item.category) : null, Array.isArray(item.tags) ? item.tags.slice(0, 4).map((name) => /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-tag", key: name }, name)) : null) : null, item.note ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-note" }, t("pickerNote"), ": ", excerpt(item.note, 120)) : null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-item-actions" }, /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn mp-btn-primary", onClick: () => insert(item, false) }, t("pickerReplace")), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => insert(item, true) }, t("pickerAppend")))))) : null), /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-footer" }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "mp-pick-hint" }, t("pickerFooter")), hasMore ? /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "mp-btn", onClick: () => void loadMoreSaved(), disabled: loadingMore }, loadingMore ? t("loadingMore") : t("loadMore")) : null)) : /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-search" }, /* @__PURE__ */ import_react12.default.createElement(SearchIcon, { size: 17, className: "mp-search-icon" }), /* @__PURE__ */ import_react12.default.createElement(
         "input",
         {
           className: "mp-pick-search-input",
@@ -6654,7 +6674,7 @@ ${text}`);
           title: t("clearSearch")
         },
         /* @__PURE__ */ import_react12.default.createElement(XIcon, { size: 15 })
-      ) : null), hostOutdated ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-outdated", role: "alert" }, /* @__PURE__ */ import_react12.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react12.default.createElement("div", null, /* @__PURE__ */ import_react12.default.createElement("strong", null, t("pickerHostOutdatedTitle")), /* @__PURE__ */ import_react12.default.createElement("span", null, t("pickerHostOutdatedHint")))) : null, renderCuratedBranch())
+      ) : null), hostOutdated ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-outdated", role: "alert" }, /* @__PURE__ */ import_react12.default.createElement(AlertIcon, { size: 18 }), /* @__PURE__ */ import_react12.default.createElement("div", null, /* @__PURE__ */ import_react12.default.createElement("strong", null, t("pickerHostOutdatedTitle")), /* @__PURE__ */ import_react12.default.createElement("span", null, t("pickerHostOutdatedHint")))) : null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "mp-pick-scroll", ref: scrollRef }, renderCuratedBranch()))
     );
     return DocumentPortal ? import_react12.default.createElement(DocumentPortal, null, popover) : popover;
   })() : null);
