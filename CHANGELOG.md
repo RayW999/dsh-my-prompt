@@ -12,6 +12,7 @@ All notable changes to this project are documented here.
 ### Changed
 
 - **Curated library now 15 packs / 2,532 unique entries** (13 scenario packs / 350 original prompts + 2 archives). README (en/zh), `docs/DETAIL.md`, `content/packs/README.md`, plan/locale descriptions and ROADMAP describe the new pack, counts, categories, attribution boundary and search behavior; `packs-overview.png` is refreshed. Released as `0.7.0`.
+- **Release workflow tolerates npm's asynchronous publish processing.** The publish-verification step now waits up to 30 minutes (was ~7 minutes) and only passes when both the version record exists and its tarball URL responds successfully. The 0.7.0 publish exposed this race: `npm publish` returned success, but the version appeared on the registry about 10 minutes later and the tarball ~15 minutes later.
 
 ## [0.6.1] - 2027-01-01
 
