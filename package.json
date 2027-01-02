@@ -1,6 +1,6 @@
 {
   "name": "dsh-my-prompt",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "[Archive] Collects the human prompts you sent in the current DSH profile with search, duplicate merging, hiding, one-click copy and session links. · [Saved] One “My prompts” collection with categories, tags, notes, stars, search, import and export. · [Curated] 13 scenario packs with 350 original prompts (including 20 classic writing frameworks and an editor prompt), plus 2,171 open-source Chinese prompts and 11 LangGPT role prompts. · [Prompts] Composer picker with Curated / My prompts branches, scenario or keyword search, full preview and replace/append. · [Optimize] Multi-round rewrite into an executable prompt with per-round diff, replace, copy and save. · [System] Inspect DSH instruction loading and edit, create or delete user and project AGENTS files after confirming scope and consequences, with hash conflict protection. · [UI] Redesigned navigation, cards and dialogs that adapt to light/dark themes and narrow screens. Local-first: no telemetry; session logs stay read-only, and only Optimize calls the current session model (the API requires current-user authentication).",
   "license": "MIT",
   "repository": {
@@ -24,6 +24,7 @@
     "prompt-library",
     "prompt-scenarios",
     "prompt-optimizer",
+    "writing-frameworks",
     "system-prompts",
     "agents-instructions",
     "ui-theme",

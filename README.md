@@ -63,9 +63,7 @@ Synthetic demo data, rendered from the real plugin UI in an isolated local harne
 
 ## Install
 
-> Status: 0.6.1 (published on npm; latest is 0.6.1), developed and tested on Windows. System-instruction behavior was checked against DSH `0.4.1-alpha.1` on this machine (the project's earlier baseline was `0.3.0-rc.4`). Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). Published on npm as [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) (0.6.1).
->
-> **Next version in development (not yet published to npm):** adds the **Writing frameworks** scene pack (20 classic writing frameworks + a bottleneck-to-framework selector + a Writing Editor master prompt, 22 prompts). The curated library becomes **15 packs** (13 scene packs + 2 archives) with **2,532 entries**; npm 0.6.1 still has 14 packs / 2,510 entries.
+> Status: 0.7.0 (published on npm; latest is 0.7.0), developed and tested on Windows. System-instruction behavior was checked against DSH `0.4.1-alpha.1` on this machine (the project's earlier baseline was `0.3.0-rc.4`). Source: [RayW999/dsh-my-prompt](https://github.com/RayW999/dsh-my-prompt). Published on npm as [`dsh-my-prompt`](https://www.npmjs.com/package/dsh-my-prompt) (0.7.0).
 
 ### From npm
 
@@ -78,7 +76,7 @@ dsh plugin --profile desktop add dsh-my-prompt
 You can also install it from DSH's plugin manager. If the newest release is not picked up yet (pnpm ignores versions published in the last 24 hours), pin the version:
 
 ```sh
-dsh plugin --profile desktop add dsh-my-prompt@0.6.1
+dsh plugin --profile desktop add dsh-my-prompt@0.7.0
 ```
 
 ### From a local checkout
@@ -170,7 +168,7 @@ No runtime dependencies are loaded besides React from DSH's own module table. Th
 
 ## Status and roadmap
 
-- Next version (**in development, not yet published**; npm latest is still `0.6.1`): adds the `writing-frameworks-zh` scene pack (22 prompts: 20 classic writing methods + bottleneck-to-framework selector + Writing Editor) with subcategories Select & direct / Openings & headlines / Structure / Sentence surgery / Context & collaboration. The curated library becomes 15 packs (13 scene packs + 2 archives) and 2,532 unique entries. Search now ranks exact scene names and exact aliases above broad substring matches so `写作框架`, `写作主编`, `BLUF`, `SCQA` and author names lead with the matching scene and item. Attribution boundary: method names, authors and sources are public facts cited as method references; prompt wording, self-checks and steps are original, and no source images, quotations or unlicensed case studies are included. The methods are not presented as proven causal effects.
+- `0.7.0` — **writing-frameworks scene pack and exact-alias search priority**: adds `writing-frameworks-zh` with 22 prompts — 20 classic writing methods (openings & headlines, structure, sentence surgery, context & collaboration) plus a bottleneck-to-framework selector and a Writing Editor master prompt; 37 search aliases including `SCQA`, `BLUF`, `AIDA`, `PASTOR`, `写作框架`, `写作主编`. `packSearch` now treats exact scene-name/category matches and exact aliases as meta-strength matches, so specific method names lead with the new pack and matching card while broad `写作` still surfaces both writing packs. The curated library is now 15 packs / 2,532 unique entries (13 scene packs / 350 original prompts + 2 archives). Public method names/authors are attribution only; prompt steps/self-checks are original and persuasion cards forbid fabricated results/testimonials/urgency. Shipped to npm and verified from the published tarball.
 
 - `0.6.1` — patch release: the composer **Prompts** popover now keeps a fixed width and a stable viewport-derived height when switching between **Curated** and **My prompts**, opening a scene or when result counts change; only its inner content area scrolls, so the panel no longer resizes or shifts under the pointer. Also reformatted the marketplace and npm descriptions into labelled sections (`[Archive]` … `[UI]`) within the single-line limit. Shipped to npm and verified from the published tarball.
 - `0.6.0` — **system instruction manager and interface redesign**: adds the fourth persistent tab **System instructions**, with a read-only explanation of the core system-prompt layer and an editable view of the user-global and project AGENTS instruction chains (`~/.dsh/AGENTS.md` / `~/.agents/AGENTS.md`; project `.git` root → cwd checking `AGENTS.md` / `CLAUDE.md` / `AGENTS.local.md` / `CLAUDE.local.md`). Edit, create missing files, delete, switch project/cwd, inspect load order, duplicates and budgets, and reload a conflicted file. Every mutation requires an explicit acknowledgement in a consequence dialog; saves use SHA-256 concurrency checks, edit/create/delete reject symlinks and non-regular files, and files are capped at 1 MiB. Also redesigns the whole interface: left navigation rail, four icon/description/count entries, title hierarchy, button system, KPI cards, cards, toolbar, dialogs and composer popovers, with responsive narrow layouts and light/dark theme adaptation. Fixed real DSH dark-mode blank buttons caused by treating the monochrome `brand-primary` ink as an accent fill with fixed white text; controls now use the semantic accent and theme-aware foreground. Shipped to npm and verified from the published tarball.

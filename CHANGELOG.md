@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here.
 
-## [Unreleased]
+## [0.7.0] - 2027-01-02
 
 ### Added
 
@@ -11,7 +11,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
-- **Curated library now 15 packs / 2,532 unique entries** (13 scenario packs / 350 original prompts + 2 archives). README (en/zh), `docs/DETAIL.md`, `content/packs/README.md`, plan/locale descriptions and ROADMAP describe the new pack, counts, categories, attribution boundary and search behavior; `packs-overview.png` is refreshed. Version stays `0.6.1` in this development commit; the package/locale copy and release notes will be finalized when the next version is cut.
+- **Curated library now 15 packs / 2,532 unique entries** (13 scenario packs / 350 original prompts + 2 archives). README (en/zh), `docs/DETAIL.md`, `content/packs/README.md`, plan/locale descriptions and ROADMAP describe the new pack, counts, categories, attribution boundary and search behavior; `packs-overview.png` is refreshed. Released as `0.7.0`.
 
 ## [0.6.1] - 2027-01-01
 

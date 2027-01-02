@@ -1,8 +1,20 @@
 # 发布与社区收录检查清单
 
-最近更新：2027-01-01 10:32 +08:00。版本 `0.6.1`（npm `latest`；DSH 市场目录仍为 `0.5.0`，等待上游每日探测刷新；上游介绍 PR #28737 已更新分节排版文案、待审核），DSH `0.4.1-alpha.1`（项目历史基线 `0.3.0-rc.4`），Node 24 / npm 11。
+最近更新：2027-01-02 22:37 +08:00。版本 `0.7.0`（发布中；npm 与各渠道状态发布后补登），DSH `0.4.1-alpha.1`（项目历史基线 `0.3.0-rc.4`），Node 24 / npm 11。
 功能边界见 [AGENTS.md](../AGENTS.md)，路线见 [ROADMAP.md](../ROADMAP.md)。
 每次发版的渠道责任、时序与验收门禁见 [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)；发布后用 `npm run release:status` 核对，全渠道更新完成以 `npm run release:status -- --strict` 退出 0 为准。
+
+## 0.7.0（2027-01-02，写作框架场景包与精确别名搜索）
+
+- **范围**：按用户提供并明确要求接入的两份本地写作框架材料，新增第 13 个原创场景包 `writing-frameworks-zh`（22 条）；同时改进跨包搜索的精确术语/精确别名优先排序，确保 `写作框架`、`写作主编`、`SCQA`、`BLUF` 等查询先命中新包。不修改存储结构、不改 Host 文件 API、不改界面代码（`client.js` 未变），不改变会话日志只读与本地优先边界。
+- **评估与取舍**：两份材料的价值在「20 套框架的系统覆盖 + 判据/模板/自检 + 按卡点选框架决策表 + 写作主编总控 + 来源诚实边界」。接入为：`wf-editor`（写作主编：先判卡点、最多选 1–2 个框架、保留原意/事实/口吻、不编造、报告 3 处改动与自检）、`wf-selector`（四类地图与卡点决策表）以及 20 套方法各 1 条；子分类 5 个：选择与总控 2、开头与标题 4（BLUF、关键词主题、4U、滑梯式写作）、结构骨架 6（金字塔原理、SCQA、AIDA、PAS、PASTOR、皮克斯故事法则）、句子手术 6（奥格威写作备忘录、奥威尔六条、海明威星报规范、津瑟去冗、像说话一样写作、为忙碌的读者写作）、载体与协作 4（Stripe 写作文化、亚马逊六页备忘录、Basecamp 写作规则、Google 技术写作）。不复制原图版式、人物照片、原整理者自拟示例改写或未授权素材；不引入需要跨会话持久记忆但插件无相应能力的设计；不把方法宣传为已证实因果效果。
+- **内容与搜索**：每条提示词含输入占位符、步骤、输出格式、自检与“不得编造事实/数据/案例/优惠”约束；AIDA/PAS/PASTOR/4U 明确禁止虚构效果、客户评价、资质或虚假紧迫感。新包 37 个别名。`packSearch` 将精确别名与场景短名/分类同等视为 `meta`（+24）并用于 `scenes` 优先排序，仅靠包含关系命中的别名仍为 `alias`（+16）；`searchVersion` 仍为 2，接口形状不变。
+- **精选库计数**：15 个包 / 2,532 条唯一正文（13 个原创场景包 350 条 + open-zh 2,171 条 + langgpt-zh 11 条）。`package.json`、`locale/en.json`、`locale/zh.json` 描述同步为 13 个场景 / 350 条；`package.json` keywords 增加 `writing-frameworks`。
+- **文档与素材**：README（中英）、`docs/DETAIL.md`、`content/packs/README.md`、`ROADMAP.md`、`AGENTS.md`、`docs/NIGHTLY_WORKFLOW.md`、CHANGELOG（`[0.7.0] - 2027-01-02`）更新；`packs-overview.png` 等截图重拍为 15 个提示词包；`tests/packs.test.mjs` 增加新包 22 条/5 子分类/22 组框架查询断言，`tests/host.integration.test.mjs` 更新 15 包与 `/packs/writing-frameworks-zh`、HTTP 搜索断言。
+- **自动门禁（本地，2027-01-02 22:36 +08:00）**：`npm run build`（client.js 447,454 bytes，无变化）、`npm run check`（26 files / 474 locale keys / 444 referenced strings）、`npm run check:packs`（15 packs / 2,532 items / 0 exact / 0 near-duplicate）、`node --test --test-isolation=none tests/*.test.mjs`（79/79）；13 个浏览器烟测全部通过（已适配 15 个包 / 13 个场景卡片的计数；含提示词浮层固定尺寸与主题检查）。旧 0.6.1 与 0.6.0 的 npm/GitHub 记录保留在下方历史小节。
+- **npm 自动发布**：待推送版本提交后补登 CI run、发布时间、tarball 与解包验证结果。
+- **GitHub 版本与功能叙述**：待 npm 发布成功后创建 `v0.7.0` Release 并补登目标提交与链接；仓库 About/topics 与两份 README 同步当前功能叙述；市场介绍 PR #28737 更新为 0.7.0 的 13 场景 / 350 条文案并记录状态。
+- **市场**：发布后用 `npm run release:status` 核对 npm 镜像、awesome 目录、`dsh-plugin-catalog`、本机缓存与 GitHub 三项；记录 0.6.x 与 0.7.0 在市场目录中的实际版本，未刷新时按 runbook 如实记录等待项。
 
 ## 0.6.1（2027-01-01，提示词浮层固定尺寸与市场介绍排版）
 
