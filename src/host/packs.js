@@ -391,11 +391,15 @@ function buildSearchTerms(query, packIndex) {
 function conceptForTerm(term, sceneEntries) {
   const meta = new Set()
   const alias = new Set()
+  const exactAlias = new Set()
   for (const entry of sceneEntries) {
     if (entry.metaTerms.some(text => metaMatchesTerm(term, text))) meta.add(entry.pack.id)
-    else if (entry.aliases.some(text => aliasMatchesTerm(term, text))) alias.add(entry.pack.id)
+    else if (entry.aliases.some(text => aliasMatchesTerm(term, text))) {
+      alias.add(entry.pack.id)
+      if (entry.aliases.includes(term)) exactAlias.add(entry.pack.id)
+    }
   }
-  return { meta, alias }
+  return { meta, alias, exactAlias }
 }
 
 function itemFieldScore(item, term) {
@@ -427,7 +431,7 @@ function itemFieldScore(item, term) {
 function matchTerm(pack, item, term, concept) {
   let score = 0
   let viaConcept = false
-  if (concept.meta.has(pack.id)) {
+  if (concept.meta.has(pack.id) || concept.exactAlias.has(pack.id)) {
     score += SEARCH_META_BONUS
     viaConcept = true
   } else if (concept.alias.has(pack.id)) {
@@ -474,11 +478,15 @@ export function packSearch(packs, filters = {}) {
   const concepts = new Map(terms.map(term => [term, conceptForTerm(term, sceneEntries)]))
   const allConceptPackIds = new Set()
   const packFirstTerm = new Map()
+  const packConceptRank = new Map()
   terms.forEach((term, termIndex) => {
     const concept = concepts.get(term)
     for (const id of [...concept.meta, ...concept.alias]) {
       allConceptPackIds.add(id)
       if (!packFirstTerm.has(id)) packFirstTerm.set(id, termIndex)
+      const rank = concept.meta.has(id) || concept.exactAlias.has(id) ? 0 : 1
+      const previous = packConceptRank.get(id)
+      if (previous === undefined || rank < previous) packConceptRank.set(id, rank)
     }
   })
 
@@ -557,6 +565,7 @@ export function packSearch(packs, filters = {}) {
     const conceptScenes = sceneEntries
       .filter(entry => allConceptPackIds.has(entry.pack.id))
       .sort((a, b) => (
+        (packConceptRank.get(a.pack.id) ?? 1) - (packConceptRank.get(b.pack.id) ?? 1) ||
         (packFirstTerm.get(a.pack.id) ?? 99) - (packFirstTerm.get(b.pack.id) ?? 99) ||
         a.pack.order - b.pack.order
       ))

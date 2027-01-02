@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+### Added
+
+- **Writing-frameworks scene pack (`writing-frameworks-zh`, 22 prompts).** Adds a thirteenth original scenario pack built from the user's two writing-framework research documents: 20 classic writing methods each become an executable Chinese rewrite/writing prompt, plus a bottleneck-to-framework selector (`wf-selector`: four-category map and decision table) and a Writing Editor master prompt (`wf-editor`: diagnose first, pick at most 1–2 frameworks, preserve facts/voice, never fabricate, report three key changes and self-checks). Categories: 选择与总控 (2), 开头与标题 (4: BLUF, subject-line keywords, 4U, Slippery Slide), 结构骨架 (6: Pyramid Principle, SCQA, AIDA, PAS, PASTOR, Pixar story spine), 句子手术 (6: Ogilvy memo, Orwell’s six rules, Hemingway Star Copy Style, Zinsser clutter-cutting, Write Like You Talk, Writing for Busy Readers), 载体与协作 (4: Stripe writing culture, Amazon six-page memo, Basecamp rules, Google technical writing). Every prompt carries input placeholders, ordered steps, output format, constraints against invented facts/data/quotes, and self-checks; persuasion frameworks explicitly forbid fabricated results, testimonials, credentials or fake urgency. The pack cites public method names/authors/sources as attribution only; its wording and self-checks are original, with no source images, quotations, case studies or the source documents' rewritten examples copied.
+- **Exact-alias scene priority in curated search.** `packSearch` now treats exact scene-name/category matches and exact aliases as `meta`-strength concepts (+24) and ranks them ahead of substring-only alias matches, both in item scoring and `scenes` ordering. Queries such as `写作框架`, `写作主编`, `经典写作法`, `SCQA`, `BLUF`, `AIM`-style author names and method names lead with `writing-frameworks-zh` and the matching card, while broad queries like `写作` still surface both `writing-zh` and `writing-frameworks-zh`. The API shape and `searchVersion: 2` stay unchanged.
+
+### Changed
+
+- **Curated library now 15 packs / 2,532 unique entries** (13 scenario packs / 350 original prompts + 2 archives). README (en/zh), `docs/DETAIL.md`, `content/packs/README.md`, plan/locale descriptions and ROADMAP describe the new pack, counts, categories, attribution boundary and search behavior; `packs-overview.png` is refreshed. Version stays `0.6.1` in this development commit; the package/locale copy and release notes will be finalized when the next version is cut.
+
 ## [0.6.1] - 2027-01-01
 
 ### Fixed

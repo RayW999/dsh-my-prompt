@@ -32,14 +32,15 @@ const SCENE_COUNTS = {
   'research-zh': 24,
   'role-zh': 20,
   'template-zh': 24,
+  'writing-frameworks-zh': 22,
 }
 
 test('loads the bundled scenario and archive packs in the expected order', () => {
   assert.deepEqual(loaded.warnings, [])
-  assert.equal(packs.size, 14)
+  assert.equal(packs.size, 15)
   assert.deepEqual(packSummaries(packs).map(pack => pack.id), [
     'requirements-zh', 'brainstorm-zh', 'analysis-zh', 'code-zh', 'design-zh', 'planning-zh',
-    'writing-zh', 'work-zh', 'learning-zh', 'research-zh', 'role-zh', 'template-zh',
+    'writing-zh', 'work-zh', 'learning-zh', 'research-zh', 'role-zh', 'template-zh', 'writing-frameworks-zh',
     'open-zh', 'langgpt-zh',
   ])
   const expectedCounts = { ...SCENE_COUNTS, 'open-zh': 2171, 'langgpt-zh': 11 }
@@ -69,11 +70,46 @@ test('loads the bundled scenario and archive packs in the expected order', () =>
   assert.ok(packs.get('design-zh').aliases.includes('设计'))
   assert.ok(packs.get('planning-zh').aliases.includes('规划'))
   assert.ok(packs.get('brainstorm-zh').aliases.includes('grill-me'))
+  assert.ok(packs.get('writing-frameworks-zh').aliases.includes('SCQA'))
+  assert.ok(packs.get('writing-frameworks-zh').aliases.includes('金字塔原理'))
   assert.ok(packSummaries(packs).find(pack => pack.id === 'design-zh').aliases.includes('体验设计'))
   assert.ok(packs.get('open-zh').order >= 100)
   assert.ok(packs.get('langgpt-zh').order >= 100)
   assert.equal(packs.get('requirements-zh').items.find(item => item.id === 'req-grill-me')?.title.includes('grill-me'), true)
   assert.equal(packs.get('brainstorm-zh').items.find(item => item.id === 'brain-grill-me')?.tags.includes('grill-me'), true)
+  assert.equal(packs.get('writing-frameworks-zh').items.find(item => item.id === 'wf-editor')?.category, '选择与总控')
+  assert.equal(packs.get('writing-frameworks-zh').items.find(item => item.id === 'wf-pastor')?.tags.includes('PASTOR'), true)
+  assert.match(packs.get('writing-frameworks-zh').source.note, /公开写作方法|原创/)
+})
+
+test('ships the writing-frameworks scene pack with 20 frameworks plus editor and selector', () => {
+  const pack = packs.get('writing-frameworks-zh')
+  assert.equal(pack.order, 13)
+  assert.equal(pack.category, '写作方法')
+  assert.equal(pack.items.length, 22)
+  const categoryCounts = {}
+  for (const item of pack.items) categoryCounts[item.category] = (categoryCounts[item.category] ?? 0) + 1
+  assert.deepEqual(categoryCounts, {
+    选择与总控: 2,
+    开头与标题: 4,
+    结构骨架: 6,
+    句子手术: 6,
+    载体与协作: 4,
+  })
+  for (const id of ['wf-editor', 'wf-selector', 'wf-bluf', 'wf-4u', 'wf-sugarman', 'wf-pyramid', 'wf-scqa', 'wf-aida', 'wf-pas', 'wf-pastor', 'wf-pixar', 'wf-ogilvy', 'wf-orwell', 'wf-hemingway', 'wf-zinsser', 'wf-paul-graham', 'wf-busy-readers', 'wf-stripe', 'wf-six-page', 'wf-basecamp', 'wf-google-tech-writing']) {
+    const item = pack.items.find(entry => entry.id === id)
+    assert.ok(item, `missing ${id}`)
+    assert.ok(item.text.length >= 300, `${id} text too short`)
+    assert.ok(item.note.length > 0, `${id} note missing`)
+    assert.ok(item.tags.length > 0, `${id} tags missing`)
+  }
+  assert.match(pack.items.find(entry => entry.id === 'wf-editor').text, /保留原意、事实/)
+  assert.match(pack.items.find(entry => entry.id === 'wf-pastor').text, /不冒充真实客户证言/)
+  assert.match(pack.items.find(entry => entry.id === 'wf-4u').text, /虚构倒计时/)
+  assert.match(pack.items.find(entry => entry.id === 'wf-zinsser').text, /删前 \/ 删后字数/)
+  const detail = packDetail(pack, { category: '结构骨架' })
+  assert.equal(detail.total, 6)
+  assert.deepEqual(detail.items.map(item => item.id).sort(), ['wf-aida', 'wf-pas', 'wf-pastor', 'wf-pixar', 'wf-pyramid', 'wf-scqa'])
 })
 
 test('has no duplicate prompt text across all bundled packs', () => {
@@ -232,7 +268,7 @@ test('cross-pack search finds scenarios, prioritizes curated scenes, and paginat
   assert.ok(english.scenes.some(scene => scene.id === 'design-zh'))
   assert.ok(english.items.every(item => item.packId !== 'open-zh'))
   for (const [q, sceneId, topId] of [
-    ['写作', 'writing-zh', 'writing-report-structure'],
+    ['写作', 'writing-zh', 'wf-editor'],
     ['写周报', 'work-zh', 'work-weekly-report'],
     ['帮我写一份需求文档', 'requirements-zh', 'req-prd-draft'],
     ['帮我做个设计', 'design-zh', 'design-reliability-security'],
@@ -242,6 +278,36 @@ test('cross-pack search finds scenarios, prioritizes curated scenes, and paginat
     const result = packSearch(packs, { q, pageSize: 10 })
     assert.ok(result.total > 0, q)
     assert.equal(result.scenes[0].id, sceneId, q)
+    assert.equal(result.items[0].id, topId, q)
+  }
+  for (const [q, packId, topId] of [
+    ['写作框架', 'writing-frameworks-zh', 'wf-selector'],
+    ['写作主编', 'writing-frameworks-zh', 'wf-editor'],
+    ['改稿', 'writing-frameworks-zh', 'wf-editor'],
+    ['BLUF', 'writing-frameworks-zh', 'wf-bluf'],
+    ['金字塔原理', 'writing-frameworks-zh', 'wf-pyramid'],
+    ['SCQA', 'writing-frameworks-zh', 'wf-scqa'],
+    ['AIDA', 'writing-frameworks-zh', 'wf-aida'],
+    ['PAS', 'writing-frameworks-zh', 'wf-pas'],
+    ['PASTOR', 'writing-frameworks-zh', 'wf-pastor'],
+    ['皮克斯故事法则', 'writing-frameworks-zh', 'wf-pixar'],
+    ['4U', 'writing-frameworks-zh', 'wf-4u'],
+    ['奥格威', 'writing-frameworks-zh', 'wf-ogilvy'],
+    ['奥威尔', 'writing-frameworks-zh', 'wf-orwell'],
+    ['海明威', 'writing-frameworks-zh', 'wf-hemingway'],
+    ['津瑟', 'writing-frameworks-zh', 'wf-zinsser'],
+    ['保罗·格雷厄姆', 'writing-frameworks-zh', 'wf-paul-graham'],
+    ['六页备忘录', 'writing-frameworks-zh', 'wf-six-page'],
+    ['滑梯式写作', 'writing-frameworks-zh', 'wf-sugarman'],
+    ['关键词主题', 'writing-frameworks-zh', 'wf-subject-keywords'],
+    ['Basecamp', 'writing-frameworks-zh', 'wf-basecamp'],
+    ['Stripe 写作文化', 'writing-frameworks-zh', 'wf-stripe'],
+    ['Google 技术写作', 'writing-frameworks-zh', 'wf-google-tech-writing'],
+    ['忙碌的读者', 'writing-frameworks-zh', 'wf-busy-readers'],
+  ]) {
+    const result = packSearch(packs, { q, pageSize: 10 })
+    assert.ok(result.total > 0, q)
+    assert.equal(result.scenes[0].id, packId, q)
     assert.equal(result.items[0].id, topId, q)
   }
 
